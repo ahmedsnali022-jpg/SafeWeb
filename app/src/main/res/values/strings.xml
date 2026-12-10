@@ -669,7 +669,7 @@
     <string name="safeweb_block_permanent_confirm">Block it permanently</string>
     <string name="safeweb_pending_title">Sites waiting out a countdown</string>
     <string name="safeweb_pending_none">No site is waiting out a countdown.</string>
-    <string name="safeweb_pending_item">%1$s — unlocks in %2$s</string>
+    <string name="safeweb_pending_item">%1$s, unlocks in %2$s</string>
     <string name="safeweb_pending_block">Block permanently</string>
     <string name="safeweb_pending_setting">Sites waiting out a countdown</string>
     <string name="safeweb_pending_count">%1$d waiting</string>
