@@ -1,0 +1,221 @@
+# Adult keyword list for on-page text blocking.
+# Build: 2026-12-11. Arabic (MSA and dialect), English, and Arabizi.
+#
+# HOW TO READ THIS FILE
+#   Lines starting with '#' are group headers, not terms. The matcher must skip them.
+#   One term per line. Terms are lowercase; Arabic is unvocalised.
+#   Groups A-G are the shipping set. Group H is medium confidence: OFF by default.
+#
+# HOW TO MATCH (this matters more than the list)
+#   Normalise first: strip Arabic diacritics and tatweel, unify alef forms
+#   (أ إ آ -> ا), ى -> ي, ة -> ه, lowercase Latin, collapse whitespace.
+#   Then match on token boundaries, never raw substring, because:
+#     - "sex" sits inside Essex, Sussex, sexism, sexuality;
+#     - "نيك" sits inside نيكولاس (Nicholas), "كس" inside كسب وكسر وكساء,
+#       "زب" inside زبدة وزبون, "مني" inside مني (from me).
+#   For Arabic, allow the clitics ال و ب ل ف ك يا ها in front of a term, so
+#   السكس and والسكس match سكس. That is why Arabic terms are stored bare.
+#   Anything under 5 characters must never be matched inside a longer word.
+
+# === A. English: explicit acts and body terms (high confidence) =============
+porn
+porno
+pornos
+pornography
+pornographic
+pornstar
+pornstars
+hentai
+cumshot
+cumshots
+blowjob
+blowjobs
+handjob
+handjobs
+deepthroat
+gangbang
+threesome
+foursome
+creampie
+bukkake
+milf
+gilf
+anal sex
+anal porn
+hardcore porn
+softcore porn
+incest porn
+teen porn
+teen sex
+amateur porn
+amateur sex
+gay porn
+lesbian porn
+arab porn
+arab sex
+sex video
+sex videos
+sex tape
+sex tapes
+sex chat
+sex cam
+sex cams
+webcam sex
+live sex
+live porn
+free porn
+free sex
+masturbation
+masturbate
+masturbating
+orgasm
+orgasms
+dildo
+dildos
+vibrator
+vibrators
+sex toy
+sex toys
+butt plug
+bdsm
+bondage
+dominatrix
+camgirl
+camgirls
+webcam girls
+erotic
+erotica
+erotic massage
+happy ending massage
+nude photos
+nude pics
+naked girls
+naked women
+
+# === B. English: adult brands and platforms (high confidence) ===============
+onlyfans
+chaturbate
+pornhub
+xvideos
+xnxx
+xhamster
+redtube
+youporn
+spankbang
+livejasmin
+bongacams
+stripchat
+jerkmate
+brazzers
+naughtyamerica
+bangbros
+
+# === C. English: paid adult services (high confidence) ======================
+prostitute
+prostitutes
+prostitution
+hooker
+hookers
+whore
+whores
+escort service
+escort agency
+call girl
+call girls
+callgirls
+swinger
+swingers
+strip club
+stripper
+strippers
+
+# === D. Arabic: explicit terms (high confidence) ============================
+سكس
+سيكس
+بورنو
+إباحية
+إباحي
+عاهرة
+عاهرات
+عريان
+عريانة
+نيك
+نياك
+نياكة
+منيك
+منيوك
+طيز
+سحاق
+سحاقية
+خلاعة
+خليعة
+جنس فموي
+جنس شرجي
+جنس جماعي
+ممارسة الجنس
+أفلام سكس
+مقاطع سكس
+صور سكس
+فيديو سكس
+
+# === E. Arabic: prostitution and paid services (high confidence) ============
+دعارة
+بغاء
+مومس
+مومسات
+قحبة
+قحاب
+شرموطة
+شراميط
+شرمطة
+شرموط
+قواد
+قوادة
+
+# === F. Arabizi and transliterated Arabic (high confidence) =================
+seks
+siks
+seks arabi
+seks masri
+arab seks
+porno arabi
+sharmota
+sharmouta
+sharmout
+3ahra
+3ahera
+3ahira
+9ahba
+2ahba
+nayek
+nayak
+nayaka
+manayek
+manyouk
+teez
+zebi
+
+# === H. Medium confidence: OFF by default ===================================
+# Real signals, but each one also appears in ordinary text: news, medicine,
+# religion, film criticism or product copy. Enable only if recall matters more
+# than precision, and only with strict token matching.
+sex
+nude
+naked
+adult video
+adult videos
+adult content
+escort
+anal
+cum
+slut
+whorehouse
+لواط
+شاذ جنسيا
+فحش
+محارم
+عرص
+خول
+كس
+زب
+مني
