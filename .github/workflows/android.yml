@@ -2,8 +2,11 @@ name: Android CI
 
 on:
   push:
-    branches: [ master, safeweb ]
+    branches: [ main, safeweb ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,14 +30,41 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build debug APKs
-        run: ./gradlew :app:assembleBetaDebug :app:assembleScMainDebug --no-daemon --stacktrace
+        run: set -o pipefail; ./gradlew :app:assembleBetaDebug :app:assembleScMainDebug --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: Unit tests
-        run: ./gradlew :app:testBetaDebugUnitTest --no-daemon || true
+        run: set -o pipefail; ./gradlew :app:testBetaDebugUnitTest --no-daemon 2>&1 | tee -a build.log || true
 
       - name: Upload APKs
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: safeweb-apk
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+
+      - name: Publish APK release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "build-${{ github.run_number }}" \
+            $(ls app/build/outputs/apk/beta/debug/*.apk) \
+            $(ls app/build/outputs/apk/scMain/debug/*.apk) \
+            --repo "${{ github.repository }}" \
+            --title "SafeWeb build ${{ github.run_number }}" \
+            --notes "Automatic build of commit ${{ github.sha }}" \
+            --latest
+
+      - name: Record CI status
+        if: always()
+        run: |
+          set +e
+          git config user.email "ci@localhost"
+          git config user.name "ci"
+          git checkout -B ci-status
+          printf '{"status":"%s","run":"%s","sha":"%s","time":"%s"}\n' "${{ job.status }}" "${{ github.run_number }}" "${{ github.sha }}" "$(date -u +%FT%TZ)" > ci-status.json
+          tail -c 8000 build.log > ci-tail.log 2>/dev/null
+          git add -f ci-status.json ci-tail.log
+          git commit -m "ci status ${{ github.run_number }}" > /dev/null
+          git push -f origin ci-status
