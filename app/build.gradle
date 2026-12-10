@@ -100,8 +100,8 @@ android {
     }
     androidResources {
         // The four policy tables are random bytes: compressing them wastes build time and
-        // gains nothing, and leaving them stored lets the app map them straight off disk.
-        noCompress 'bin'
+        // gains nothing.
+        noCompress += ['bin']
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
