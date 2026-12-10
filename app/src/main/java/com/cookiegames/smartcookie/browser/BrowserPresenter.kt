@@ -164,7 +164,11 @@ class BrowserPresenter(
         logger.log(TAG, "deleting tab...")
         val tabToDelete = tabsModel.getTabAtPosition(position) ?: return
 
-        recentTabModel.addClosedTab(tabToDelete.saveState())
+        // SafeWeb: a blocked page must not come back through recent tabs.
+        val closedUrl = tabToDelete.url
+        if (!com.safeweb.browser.policy.BlockedUrls.isBlocked(tabToDelete.context, closedUrl)) {
+            recentTabModel.addClosedTab(tabToDelete.saveState())
+        }
 
         if(!back && tabToDelete.isNewTab) tabToDelete.isNewTab = false
 
