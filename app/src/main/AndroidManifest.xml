@@ -187,6 +187,17 @@
             </intent-filter>
         </activity>
 
+        <!-- SafeWeb: Chrome Custom Tabs provider, so apps that open links in a custom tab
+             can hand them to this browser and keep the allowlist, block page and SafeSearch. -->
+        <service
+            android:name="com.safeweb.browser.customtabs.SafeWebCustomTabsService"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.support.customtabs.action.CustomTabsService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

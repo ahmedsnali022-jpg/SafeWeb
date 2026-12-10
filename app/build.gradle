@@ -4,6 +4,14 @@ plugins {
     id 'jacoco'
 }
 
+// SafeWeb: signing material lives outside the repo in keystore.properties (git-ignored).
+// Without that file the release build is simply unsigned, which is what CI does.
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace 'com.cookiegames.smartcookie'
     compileSdk 37
@@ -189,6 +197,9 @@ dependencies {
 
     // webview tools
     implementation 'androidx.webkit:webkit:1.12.1'
+
+    // custom tabs provider
+    implementation 'androidx.browser:browser:1.8.0'
 
 }
 
