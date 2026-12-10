@@ -123,6 +123,17 @@ $refresh
           background:#1b1e24; color:#f0c674; font-variant-numeric:tabular-nums; }
   .warn { color:#f0a674; font-size:.85rem; }
   footer { margin-top:2rem; color:#5d6472; font-size:.75rem; }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; }
+    body { background:#f6f7f9; color:#16181d; }
+    .host { background:#eceef2; border-color:#d7dae0; color:#3a3f49; }
+    p { color:#4a505b; }
+    a { background:#ffffff; border-color:#d7dae0; color:#16181d; }
+    a:active { background:#eceef2; }
+    .wait { background:#ffffff; border-color:#d7dae0; color:#8a5a00; }
+    .warn { color:#a34b00; }
+    footer { color:#7b828f; }
+  }
 </style></head>
 <body><main>
   <h1>$headline</h1>
@@ -149,6 +160,11 @@ $refresh
          background:#14161a; color:#e7e9ee; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   main { max-width:34rem; padding:2rem 1.5rem; }
   a { color:#8ab4f8; }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; }
+    body { background:#f6f7f9; color:#16181d; }
+    a { color:#1a56b3; }
+  }
 </style></head>
 <body><main>
   <p>That link switched SafeSearch off. Loading the same search with it back on.</p>

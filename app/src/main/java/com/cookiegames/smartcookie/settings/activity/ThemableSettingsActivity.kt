@@ -19,7 +19,13 @@ abstract class ThemableSettingsActivity : AppCompatPreferenceActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         injector.inject(this)
-        themeId = userPreferences.useTheme
+        themeId = if (userPreferences.themeFollowSystem) {
+            val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            if (night) AppTheme.DARK else AppTheme.LIGHT
+        } else {
+            userPreferences.useTheme
+        }
 
         // set the theme
         when (themeId) {

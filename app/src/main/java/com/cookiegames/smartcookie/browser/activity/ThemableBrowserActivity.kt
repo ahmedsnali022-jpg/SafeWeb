@@ -1,6 +1,7 @@
 package com.cookiegames.smartcookie.browser.activity
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -31,13 +32,24 @@ abstract class ThemableBrowserActivity : AppCompatActivity() {
     @StyleRes
     protected open fun provideThemeOverride(): Int? = null
 
+    /**
+     * SafeWeb: light and dark are both real, and the phone's own dark mode decides until the
+     * user picks a theme in settings.
+     */
+    protected fun effectiveTheme(): AppTheme {
+        if (!userPreferences.themeFollowSystem) return userPreferences.useTheme
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        return if (night) AppTheme.DARK else AppTheme.LIGHT
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         injector.inject(this)
-        themeId = userPreferences.useTheme
+        themeId = effectiveTheme()
         showTabsInDrawer = userPreferences.showTabsInDrawer
 
         // set the theme
-        setTheme(provideThemeOverride() ?: when (userPreferences.useTheme) {
+        setTheme(provideThemeOverride() ?: when (themeId) {
             AppTheme.LIGHT -> R.style.Theme_LightTheme
             AppTheme.DARK -> R.style.Theme_DarkTheme
             AppTheme.BLACK -> R.style.Theme_BlackTheme
@@ -87,7 +99,7 @@ abstract class ThemableBrowserActivity : AppCompatActivity() {
         resetPreferences()
         shouldRunOnResumeActions = true
         val drawerTabs = userPreferences.showTabsInDrawer
-        if (themeId != userPreferences.useTheme || showTabsInDrawer != drawerTabs) {
+        if (themeId != effectiveTheme() || showTabsInDrawer != drawerTabs) {
             restart()
         }
     }

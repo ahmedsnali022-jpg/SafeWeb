@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
     <PreferenceCategory android:title="@string/theme_settings">
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="theme_follow_system"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_theme_following_summary"
+            android:title="@string/safeweb_theme_following_title"/>
         <Preference
             android:key="app_theme"
             android:singleLineTitle="false"

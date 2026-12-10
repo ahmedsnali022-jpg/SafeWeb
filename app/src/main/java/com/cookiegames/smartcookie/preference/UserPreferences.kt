@@ -341,6 +341,9 @@ class UserPreferences @Inject constructor(
     var hostsRemoteFile by preferences.nullableStringPreference(HOSTS_REMOTE_FILE)
 
     var darkModeExtension by preferences.booleanPreference(DARK_MODE, false)
+
+    /** SafeWeb: follow the phone's dark mode until the user picks a theme themselves. */
+    var themeFollowSystem by preferences.booleanPreference(THEME_FOLLOW_SYSTEM, true)
     var translateExtension by preferences.booleanPreference(TRANSLATE, false)
 
     // The color of the main navbar
@@ -440,6 +443,7 @@ private const val URL_BOX_CONTENTS = "urlContent"
 private const val INVERT_COLORS = "invertColors"
 private const val READING_TEXT_SIZE = "readingTextSize"
 private const val THEME = "Theme"
+private const val THEME_FOLLOW_SYSTEM = "theme_follow_system"
 private const val TEXT_ENCODING = "textEncoding"
 private const val CLEAR_WEB_STORAGE_EXIT = "clearWebStorageExit"
 private const val SHOW_TABS_IN_DRAWER = "showTabsInDrawer"

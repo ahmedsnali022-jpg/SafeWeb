@@ -41,8 +41,18 @@ class ThemeSettingsFragment : AbstractSettingsFragment() {
 
         clickableDynamicPreference(
                 preference = SETTINGS_THEME,
-                summary = userPreferences.useTheme.toDisplayString(),
+                summary = themeSummary(),
                 onClick = ::showThemePicker
+        )
+
+        switchPreference(
+                preference = SETTINGS_FOLLOW_SYSTEM,
+                isChecked = userPreferences.themeFollowSystem,
+                onCheckChange = {
+                    userPreferences.themeFollowSystem = it
+                    val intent = Intent(activity, MainActivity::class.java)
+                    startActivity(intent)
+                }
         )
 
         clickablePreference(
@@ -77,6 +87,15 @@ class ThemeSettingsFragment : AbstractSettingsFragment() {
     })
 
 
+    /** The row says what is in force, whether the phone or a picked theme decides. */
+    private fun themeSummary(): String {
+        if (!userPreferences.themeFollowSystem) return userPreferences.useTheme.toDisplayString()
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        return getString(R.string.safeweb_theme_following,
+                getString(if (night) R.string.dark_theme else R.string.light_theme))
+    }
+
     private fun showThemePicker(summaryUpdater: SummaryUpdater) {
         val currentTheme = userPreferences.useTheme
         MaterialAlertDialogBuilder(requireContext()).apply {
@@ -84,6 +103,7 @@ class ThemeSettingsFragment : AbstractSettingsFragment() {
             val values = AppTheme.values().map { Pair(it, it.toDisplayString()) }
             withSingleChoiceItems(values, userPreferences.useTheme) {
                 userPreferences.useTheme = it
+                userPreferences.themeFollowSystem = false
                 summaryUpdater.updateSummary(it.toDisplayString())
             }
             setPositiveButton(resources.getString(R.string.action_ok)) { _, _ ->
@@ -151,6 +171,7 @@ class ThemeSettingsFragment : AbstractSettingsFragment() {
     companion object {
         private const val SETTINGS_THEME = "app_theme"
         private const val SETTINGS_NAVBAR_COL = "navbar_col"
+        private const val SETTINGS_FOLLOW_SYSTEM = "theme_follow_system"
         private const val SETTINGS_DARK_MODE = "dark_mode"
         private const val SETTINGS_BLACK_STATUS = "black_status_bar"
         private const val SETTINGS_STARTPAGE = "startpage_theme"

@@ -673,4 +673,7 @@
     <string name="safeweb_pending_block">Block permanently</string>
     <string name="safeweb_pending_setting">Sites waiting out a countdown</string>
     <string name="safeweb_pending_count">%1$d waiting</string>
+    <string name="safeweb_theme_following_title">Follow the phone\'s dark mode</string>
+    <string name="safeweb_theme_following_summary">On by default. Turning it off lets you pick a theme below and keeps it whatever the phone does.</string>
+    <string name="safeweb_theme_following">Following the phone: %1$s</string>
 </resources>
