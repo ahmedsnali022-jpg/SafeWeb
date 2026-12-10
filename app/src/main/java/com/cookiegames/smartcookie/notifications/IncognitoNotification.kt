@@ -56,7 +56,7 @@ class IncognitoNotification(
         }
 
         val incognitoNotification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_notification_incognito)
+            .setSmallIcon(R.drawable.ic_stat_safeweb)
             .setContentTitle(context.resources.getQuantityString(R.plurals.notification_incognito_running_title, number, number))
             .setContentIntent(PendingIntent.getActivity(context, 0, incognitoIntent, flags))
             .setContentText(context.getString(R.string.notification_incognito_running_message))
