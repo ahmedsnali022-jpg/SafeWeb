@@ -84,10 +84,6 @@
         android:id="@+id/action_add_bookmark"
         android:title="@string/action_add_bookmark"/>
     <item
-        android:icon="@drawable/ic_action_reading"
-        android:id="@+id/action_reading_mode"
-        android:title="@string/reading_mode"/>
-    <item
         android:icon="@drawable/ic_round_settings"
         android:id="@+id/action_settings"
         android:title="@string/settings"/>

@@ -69,15 +69,5 @@
             android:scaleType="center"
             app:srcCompat="@drawable/state_ic_bookmark" />
 
-        <ImageView
-            android:id="@+id/action_reading"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/reading_mode"
-            android:scaleType="center"
-            app:srcCompat="@drawable/ic_action_reading" />
-
     </LinearLayout>
 </LinearLayout>

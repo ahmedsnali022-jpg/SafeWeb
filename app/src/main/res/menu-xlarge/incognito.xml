@@ -44,10 +44,6 @@
         android:title="@string/action_bookmarks"/>
 
     <item
-        android:id="@+id/action_reading_mode"
-        android:icon="@drawable/ic_action_reading"
-        android:title="@string/reading_mode"/>
-    <item
         android:icon="@drawable/ic_action_back"
         android:id="@+id/quit_private"
         android:title="@string/quit_private"/>

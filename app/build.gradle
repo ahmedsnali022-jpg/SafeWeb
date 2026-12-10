@@ -2,7 +2,6 @@ plugins {
     id 'com.google.devtools.ksp'
     id 'com.android.application'
     id 'jacoco'
-    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
@@ -109,12 +108,8 @@ android {
     }
     buildFeatures {
         viewBinding = true
-        compose = true
         buildConfig = true
         resValues = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
     }
 }
 
@@ -144,7 +139,6 @@ dependencies {
     implementation 'org.jsoup:jsoup:1.22.2'
 
     implementation 'androidx.cardview:cardview:1.0.0'
-    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
     androidTestImplementation 'androidx.test:rules:1.6.1'
     androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.7.0'
@@ -193,28 +187,9 @@ dependencies {
     // color picker
     implementation 'com.github.QuadFlask:colorpicker:0.0.15'
 
-    // reading mode
-    implementation 'net.dankito.readability4j:readability4j:1.0.8'
-
     // webview tools
     implementation 'androidx.webkit:webkit:1.12.1'
 
-    // onboarding
-    implementation 'com.github.AppIntro:AppIntro:6.2.0'
-
-    // memory leak analysis
-    final def leakCanaryVersion = '2.13'
-    debugImplementation "com.squareup.leakcanary:leakcanary-android:$leakCanaryVersion"
-
-    // code editor
-    implementation 'com.github.ahmadaghazadeh:CodeEditor:1.0.17'
-
-    // compose
-    implementation 'androidx.compose.ui:ui:1.8.3'
-    implementation 'androidx.compose.material:material:1.8.3'
-    implementation 'androidx.compose.ui:ui-tooling:1.8.3'
-    implementation 'androidx.compose.runtime:runtime:1.8.3'
-    implementation 'androidx.compose.foundation:foundation:1.8.3'
 }
 
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {

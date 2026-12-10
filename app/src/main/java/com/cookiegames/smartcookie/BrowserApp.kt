@@ -6,7 +6,6 @@ import android.content.Context
 import android.os.Build
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatDelegate
-import com.cookiegames.smartcookie.database.bookmark.BookmarkExporter
 import com.cookiegames.smartcookie.database.bookmark.BookmarkRepository
 import com.cookiegames.smartcookie.device.BuildInfo
 import com.cookiegames.smartcookie.device.BuildType
@@ -19,7 +18,6 @@ import com.cookiegames.smartcookie.preference.DeveloperPreferences
 import com.cookiegames.smartcookie.utils.FileUtils
 import com.cookiegames.smartcookie.utils.MemoryLeakUtils
 import com.cookiegames.smartcookie.utils.installMultiDex
-import android.os.StrictMode
 import com.google.android.material.color.DynamicColors
 import io.reactivex.Scheduler
 import io.reactivex.Single
@@ -46,17 +44,6 @@ class BrowserApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        if (BuildConfig.DEBUG) {
-            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder()
-                    .detectAll()
-                    .penaltyLog()
-                    .build())
-            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder()
-                    .detectAll()
-                    .penaltyLog()
-                    .build())
-        }
-
         if (Build.VERSION.SDK_INT >= 28) {
             if (getProcessName() == "$packageName:incognito") {
                 WebView.setDataDirectorySuffix("incognito")
@@ -96,14 +83,8 @@ class BrowserApp : Application() {
                 .build()
         injector.inject(this)
 
-        Single.fromCallable(bookmarkModel::count)
-                .filter { it == 0L }
-                .flatMapCompletable {
-                    val assetsBookmarks = BookmarkExporter.importBookmarksFromAssets(this@BrowserApp)
-                    bookmarkModel.addBookmarkList(assetsBookmarks)
-                }
-                .subscribeOn(databaseScheduler)
-                .subscribe()
+        // SafeWeb: no first-run seeding. Upstream copied a set of default bookmarks into the
+        // database the first time the app started; a single-purpose browser starts empty.
         if (buildInfo.buildType == BuildType.DEBUG) {
             WebView.setWebContentsDebuggingEnabled(true)
         }

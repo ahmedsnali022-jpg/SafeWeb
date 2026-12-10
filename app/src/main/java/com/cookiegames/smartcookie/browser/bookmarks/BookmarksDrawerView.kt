@@ -33,7 +33,6 @@ import com.cookiegames.smartcookie.extensions.drawable
 import com.cookiegames.smartcookie.extensions.inflater
 import com.cookiegames.smartcookie.favicon.FaviconModel
 import com.cookiegames.smartcookie.preference.UserPreferences
-import com.cookiegames.smartcookie.reading.activity.ReadingActivity
 import com.cookiegames.smartcookie.utils.isSpecialUrl
 import io.reactivex.Scheduler
 import io.reactivex.Single
@@ -123,11 +122,6 @@ class BookmarksDrawerView @JvmOverloads constructor(
             }
         }
         addBookmarkView?.setOnClickListener { uiController.bookmarkButtonClicked() }
-        findViewById<View>(R.id.action_reading).setOnClickListener {
-            getTabsManager().currentTab?.url?.let {
-                ReadingActivity.launch(context, it, false)
-            }
-        }
 
         bookmarkAdapter = BookmarkListAdapter(
                 context,

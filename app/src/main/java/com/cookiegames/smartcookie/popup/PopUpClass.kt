@@ -45,13 +45,11 @@ import com.cookiegames.smartcookie.extensions.drawable
 import com.cookiegames.smartcookie.extensions.snackbar
 import com.cookiegames.smartcookie.history.HistoryActivity
 import com.cookiegames.smartcookie.preference.UserPreferences
-import com.cookiegames.smartcookie.reading.activity.ReadingActivity
 import com.cookiegames.smartcookie.settings.activity.SettingsActivity
 import com.cookiegames.smartcookie.utils.IntentUtils
 import com.cookiegames.smartcookie.utils.Utils
 import com.cookiegames.smartcookie.utils.isSpecialUrl
 import com.cookiegames.smartcookie.utils.stringContainsItemFromList
-import com.github.ahmadaghazadeh.editor.widget.CodeEditor
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.net.URL
 import javax.inject.Inject
@@ -170,7 +168,6 @@ class PopUpClass {
                 MenuDividerClass(),
                 MenuItemClass("find_in_page", R.string.action_find, R.drawable.ic_search, true),
                 MenuItemClass("copy_link", R.string.dialog_copy_link, R.drawable.ic_content_copy_black, true),
-                MenuItemClass("reading_mode", R.string.reading_mode, R.drawable.ic_action_reading, true),
                 MenuDividerClass(),
                 MenuItemClass("page_tools", R.string.dialog_tools_title, R.drawable.ic_page_tools, true),
                 MenuItemClass("add_to_homepage", R.string.action_add_to_homescreen, R.drawable.ic_round_smartphone, true),
@@ -186,7 +183,6 @@ class PopUpClass {
                 MenuItemClass("add_to_homepage", R.string.action_add_to_homescreen, R.drawable.ic_round_smartphone, true),
                 MenuDividerClass(),
                 MenuItemClass("bookmarks", R.string.action_bookmarks, R.drawable.ic_action_star, true),
-                MenuItemClass("reading_mode", R.string.reading_mode, R.drawable.ic_action_reading, true),
                 MenuDividerClass(),
                 MenuItemClass("settings", R.string.settings, R.drawable.ic_round_settings, true),
                 MenuItemClass("exit_private", R.string.quit_private, R.drawable.incognito_mode, true)
@@ -240,11 +236,6 @@ class PopUpClass {
                     }
                 }
                 "bookmarks" -> activity.openBookmarksDrawer() // 9 - Bookmarks
-                "reading_mode" -> {
-                    if (currentUrl != null) { // 10 - Reading mode
-                        ReadingActivity.launch(view.context, currentUrl, false)
-                    }
-                }
                 "page_tools" -> {
                     val currentTab = activity.tabsManager.currentTab ?: return@setOnItemClickListener
                     val isAllowedAds = allowListModel.isUrlAllowedAds(currentTab.url)
@@ -315,35 +306,6 @@ class PopUpClass {
                                 builder.show()
                             }
 
-                        },
-                        DialogItem(
-                            icon = activity.drawable(R.drawable.ic_baseline_code),
-                            title = R.string.page_source
-
-                        ) {
-                            currentTab.webView?.evaluateJavascript("""(function() {
-                        return "<html>" + document.getElementsByTagName('html')[0].innerHTML + "</html>";
-                     })()""".trimMargin()) {
-                                // Hacky workaround for weird WebView encoding bug
-                                var name = it?.replace("\\u003C", "<")
-                                name = name?.replace("\\n", System.getProperty("line.separator").toString())
-                                name = name?.replace("\\t", "")
-                                name = name?.replace("\\\"", "\"")
-                                name = name?.substring(1, name.length - 1);
-
-                                val builder = MaterialAlertDialogBuilder(activity)
-                                val inflater = activity.layoutInflater
-                                builder.setTitle(R.string.page_source)
-                                val dialogLayout = inflater.inflate(R.layout.dialog_view_source, null)
-                                val editText = dialogLayout.findViewById<CodeEditor>(R.id.dialog_multi_line)
-                                editText.setText(name, 1)
-                                builder.setView(dialogLayout)
-                                builder.setPositiveButton("OK") { _, _ ->
-                                    editText.setText(editText.text?.toString()?.replace("\'", "\\\'"), 1);
-                                    currentTab.loadUrl("javascript:(function() { document.documentElement.innerHTML = '" + editText.text.toString() + "'; })()")
-                                }
-                                builder.show()
-                            }
                         },
                         DialogItem(
                             icon = activity.drawable(R.drawable.ic_block),
