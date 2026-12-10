@@ -9,16 +9,22 @@ package com.safeweb.browser.policy
  *  2. [disablingValue] spots a link that carries the "off" value, so the gate can put
  *     the strict value back instead of letting the page honour it.
  *
- * Values: Google `safe=active`, Bing `adlt=strict`, DuckDuckGo `kp=1`, Yahoo `vm=r`,
- * Yandex `family=1`, Searx `safesearch=2`, Startpage `safesearch=strict`.
- * Engines with no URL parameter (Ecosia, Ekoru, Ask, Baidu, Naver) cannot be forced this
- * way; they are listed in [NO_URL_PARAMETER] so the gap is visible in the code.
+ * Values, and how sure each one is:
+ *   VERIFIED   Google `safe=active` (not "strict": Google ignores that value),
+ *              Bing `adlt=strict`, DuckDuckGo `kp=1`.
+ *   UNVERIFIED Yahoo `vm=r`, Yandex `family=1`, Startpage `safesearch=strict`,
+ *              Searx `safesearch=2`. Plausible, not confirmed against the providers'
+ *              own documentation; if one is wrong the engine ignores the parameter and
+ *              SafeSearch falls back to that engine's default.
+ *   NO URL PARAMETER Ecosia, Ekoru, Ask, Baidu, Naver: cannot be forced this way.
+ *              Listed in [NO_URL_PARAMETER] so the gap is visible in the code.
  */
 object SafeSearch {
 
     private class Rule(val key: String, val strict: String, val offValues: Set<String>)
 
     val NO_URL_PARAMETER = listOf("Ecosia", "Ekoru", "Ask", "Baidu", "Naver")
+    val UNVERIFIED = listOf("Yahoo vm=r", "Yandex family=1", "Startpage safesearch=strict", "Searx safesearch=2")
 
     private fun ruleFor(host: String, path: String): Rule? = when {
         isGoogle(host) && path.startsWith("/search") ->

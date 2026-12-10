@@ -1,0 +1,162 @@
+package com.safeweb.browser.policy
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/**
+ * Tests over the shipped tables and the policy rules. The tables are read straight from
+ * app/src/main/assets/policy, so a rebuilt table is tested by the next CI run.
+ */
+class PolicyTest {
+
+    private val assets = File("src/main/assets/policy")
+
+    private fun policy(): BrowserPolicy = BrowserPolicy(
+        noExceptionFiles = listOf(File(assets, "hard-block-h64.bin")),
+        allowFile = File(assets, "safe-domains-h64.bin"),
+        sharedHostingFile = File(assets, "shared-hosting-h64.bin"),
+        essentialsFile = File(assets, "essentials-h64.bin"),
+    )
+
+    @Test
+    fun tableSizesMatchTheManifest() {
+        val manifest = File(assets, "MANIFEST.txt").readText()
+        val p = policy()
+        assertEquals("safe-domains", countIn(manifest, "safe-domains-h64.bin"), p.allowCount)
+        assertEquals("hard-block", countIn(manifest, "hard-block-h64.bin"), p.hardBlockCount)
+        assertEquals("essentials", countIn(manifest, "essentials-h64.bin"), p.essentialsCount)
+        assertEquals("shared-hosting", countIn(manifest, "shared-hosting-h64.bin"), p.sharedHostingCount)
+    }
+
+    /** A signed comparison silently misses about half of each table, so check both halves. */
+    @Test
+    fun everyTableValueIsFound() {
+        for (name in listOf(
+            "hard-block-h64.bin", "safe-domains-h64.bin",
+            "shared-hosting-h64.bin", "essentials-h64.bin",
+        )) {
+            val file = File(assets, name)
+            val table = HashTable(file)
+            val bytes = file.readBytes()
+            val values = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            val n = bytes.size / 8
+            val step = maxOf(1, n / 500)
+            var i = 0
+            while (i < n) {
+                val v = values.getLong(i * 8)
+                assertTrue("$name misses its own value at $i", table.containsHash(v))
+                i += step
+            }
+        }
+    }
+
+    @Test
+    fun tldGrantsCoverEverythingUnderThem() {
+        val p = policy()
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("anything-at-all.gov"))
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("new-dept.gov.eg"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("anything.casino"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("anything.xxx"))
+    }
+
+    @Test
+    fun hardBlockBeatsEverythingElse() {
+        val p = policy()
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("xvideos.com"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("www.facebook.com"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("x.com"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("web.telegram.org"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("omegle.com"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("tinder.com"))
+    }
+
+    @Test
+    fun essentialsAndAllowlistAndSharedHosting() {
+        val p = policy()
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("eta.gov.eg"))
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("nbe.com.eg"))
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("wikipedia.org"))
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("youtube.com"))
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("telegram.org"))
+        assertEquals(NavBlockReason.SHARED_HOSTING, p.navigationDecision("sites.google.com"))
+        assertEquals(NavBlockReason.SHARED_HOSTING, p.navigationDecision("gateway.pinata.cloud"))
+        assertEquals(NavBlockReason.NOT_LISTED, p.navigationDecision("random-nothing-abc123.com"))
+    }
+
+    @Test
+    fun subresourcesPassUnlessHardBlocked() {
+        val p = policy()
+        assertEquals(Decision.ALLOW, p.decide("cdn.example-nowhere.com", isTopLevel = false))
+        assertEquals(Decision.BLOCK, p.decide("xvideos.com", isTopLevel = false))
+        assertEquals(Decision.BLOCK, p.decide("random-nothing-abc123.com", isTopLevel = true))
+    }
+
+    // ---- SafeSearch ----------------------------------------------------------------
+
+    @Test
+    fun safeSearchIsForcedAndIdempotent() {
+        assertTrue(SafeSearch.enforce("https://www.google.com/search?q=cats").contains("safe=active"))
+        assertTrue(SafeSearch.enforce("https://www.google.com/search?q=cats&safe=off").contains("safe=active"))
+        assertFalse(SafeSearch.enforce("https://www.google.com/search?q=cats&safe=off").contains("safe=off"))
+        assertTrue(SafeSearch.enforce("https://www.google.com.eg/search?q=cats").contains("safe=active"))
+        assertTrue(SafeSearch.enforce("https://www.bing.com/search?q=cats").contains("adlt=strict"))
+        assertTrue(SafeSearch.enforce("https://duckduckgo.com/?q=cats").contains("kp=1"))
+        assertTrue(SafeSearch.enforce("https://search.yahoo.com/search?p=cats").contains("vm=r"))
+        assertTrue(SafeSearch.enforce("https://searx.be/?q=cats").contains("safesearch=2"))
+        assertEquals("https://example.com/?q=cats", SafeSearch.enforce("https://example.com/?q=cats"))
+        val once = SafeSearch.enforce("https://www.google.com/search?q=cats&safe=off")
+        assertEquals(once, SafeSearch.enforce(once))
+    }
+
+    @Test
+    fun safeSearchOffValuesAreSpotted() {
+        assertEquals("off", SafeSearch.disablingValue("https://www.bing.com/search?q=x&adlt=off"))
+        assertEquals("-1", SafeSearch.disablingValue("https://duckduckgo.com/?q=x&kp=-1"))
+        assertEquals("off", SafeSearch.disablingValue("https://www.google.com/search?q=x&safe=off"))
+        assertEquals("0", SafeSearch.disablingValue("https://searx.be/?q=x&safesearch=0"))
+        assertNull(SafeSearch.disablingValue("https://www.google.com/search?q=x&safe=active"))
+        assertNull(SafeSearch.disablingValue("https://example.com/?safe=off"))
+    }
+
+    // ---- proxy classes -------------------------------------------------------------
+
+    private val allowed = setOf("wikipedia.org", "google.com", "bbc.co.uk")
+    private fun isAllowed(host: String) = host in allowed || allowed.any { host.endsWith(".$it") }
+    private fun kind(url: String) = ProxyClass.classify(url, ::isAllowed)?.kind
+
+    @Test
+    fun translatorAndCacheAndIpfsAreCaught() {
+        assertEquals(ProxyClass.Kind.TRANSLATOR, kind("https://example-com.translate.goog/page"))
+        assertEquals(ProxyClass.Kind.TRANSLATOR, kind("https://translate.google.com/translate?sl=auto&u=https://evil.example"))
+        assertEquals(ProxyClass.Kind.CACHE, kind("https://webcache.googleusercontent.com/search?q=cache:x"))
+        assertEquals(ProxyClass.Kind.CACHE, kind("https://web.archive.org/web/2020/https://xvideos.com"))
+        assertEquals(ProxyClass.Kind.CACHE, kind("https://archive.ph/abc"))
+        assertNull(kind("https://web.archive.org/"))
+        assertEquals(ProxyClass.Kind.IPFS, kind("https://ipfs.io/ipfs/Qm123"))
+        assertEquals(ProxyClass.Kind.IPFS, kind("https://bafy123.ipfs.dweb.link/"))
+    }
+
+    @Test
+    fun urlBoxIsCaughtOnlyWhenTheTargetIsNotAllowed() {
+        assertEquals(ProxyClass.Kind.URL_BOX, kind("https://someproxy.example/?url=https://xvideos.com"))
+        assertEquals(ProxyClass.Kind.URL_BOX, kind("https://someproxy.example/https://xvideos.com/x"))
+        assertNull(kind("https://someproxy.example/?url=https://wikipedia.org"))
+        assertNull(kind("https://www.google.com/search?q=https://xvideos.com"))
+        assertNull(kind("https://example.com/?q=cats"))
+    }
+}
+
+/** Pulls "964,303" style counts out of the shipped MANIFEST. */
+private fun countIn(manifest: String, fileName: String): Int {
+    val line = manifest.lineSequence().firstOrNull { it.contains(fileName) } ?: return -1
+    val number = Regex("([0-9][0-9,]*)").find(line.substringAfter(fileName))?.groupValues?.get(1)
+        ?: Regex("([0-9][0-9,]*)").find(line)?.groupValues?.get(1)
+        ?: return -1
+    return number.replace(",", "").toInt()
+}
