@@ -62,7 +62,9 @@ object ProxyClass {
 
     /** Query parameters that commonly carry "fetch this URL for me". */
     private val PROXY_PARAMS = setOf(
-        "url", "u", "uri", "q", "link", "goto", "go", "dest", "destination", "target",
+        // Deliberately no "q": it is the commonest generic query parameter, and a search
+        // page carrying a URL in q is a search, not a proxy.
+        "url", "u", "uri", "link", "goto", "go", "dest", "destination", "target",
         "proxy", "fetch", "load", "open", "view", "page", "site", "href", "src", "ref",
         "addr", "address", "web", "remote", "visit", "browse",
     )
@@ -101,9 +103,14 @@ object ProxyClass {
         return null
     }
 
+    /** Hosts whose job includes redirecting to somewhere else; the redirect gets checked. */
+    private val REDIRECTOR_HOSTS = setOf("youtube.com", "youtu.be", "googleusercontent.com")
+
     private fun embeddedTarget(uri: Parsed, host: String): String? {
-        // A search page carries the query in the URL; it is not fetching it.
-        if (SafeSearch.isSearchUrl(uri.prefix + uri.path + "?" + uri.rawQuery)) return null
+        // A search engine carries the query, and its result links, in the URL; it is not
+        // fetching the page itself. The destination is checked when it is navigated to.
+        if (SafeSearch.isSearchHost(host)) return null
+        if (host in REDIRECTOR_HOSTS || REDIRECTOR_HOSTS.any { host.endsWith(".$it") }) return null
 
         val path = uri.path
         if (path.contains("://")) {

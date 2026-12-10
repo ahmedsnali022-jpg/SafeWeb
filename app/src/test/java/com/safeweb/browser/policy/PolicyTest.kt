@@ -149,6 +149,11 @@ class PolicyTest {
         assertNull(kind("https://someproxy.example/?url=https://wikipedia.org"))
         assertNull(kind("https://www.google.com/search?q=https://xvideos.com"))
         assertNull(kind("https://example.com/?q=cats"))
+        // A search engine's own result redirector is not a proxy: the destination is
+        // checked as its own navigation.
+        assertNull(kind("https://www.google.com/url?q=https://xvideos.com&sa=D"))
+        assertNull(kind("https://www.bing.com/ck/a?u=https://xvideos.com"))
+        assertNull(kind("https://www.youtube.com/redirect?q=https://xvideos.com"))
     }
 }
 

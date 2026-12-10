@@ -1,7 +1,5 @@
 package com.safeweb.browser.policy
 
-import android.net.Uri
-
 /**
  * The block page. Deliberately has no "proceed" control: every way out is a separate,
  * slow route (password, countdown, or the AI hook) that the app has to act on itself.
@@ -25,8 +23,8 @@ object BlockPage {
         detail: String? = null,
     ): String {
         val safeHost = escape(host)
-        val encodedHost = Uri.encode(host)
-        val encodedUrl = Uri.encode(url)
+        val encodedHost = encode(host)
+        val encodedUrl = encode(url)
 
         val headline = "Blocked"
         val text = when {
@@ -167,6 +165,12 @@ $refresh
 
     private fun link(href: String, label: String) =
         "<a href=\"${escape(href)}\">${escape(label)}</a>"
+
+    private fun encode(text: String): String = try {
+        java.net.URLEncoder.encode(text, "UTF-8")
+    } catch (e: Exception) {
+        ""
+    }
 
     private fun escape(text: String): String = text
         .replace("&", "&amp;")

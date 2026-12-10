@@ -51,6 +51,17 @@ object SafeSearch {
     fun isSearx(host: String): Boolean =
         host.contains("searx") || host.contains("searxng")
 
+    /** True for a search engine host on any path, including its result redirector. */
+    fun isSearchHost(host: String): Boolean {
+        val h = host.lowercase().trimEnd('.')
+        return isGoogle(h) || (h == "bing.com" || h.endsWith(".bing.com")) ||
+                h == "duckduckgo.com" || h.endsWith(".duckduckgo.com") ||
+                h.startsWith("search.yahoo.com") || h.startsWith("search.yahoo.co") ||
+                h == "yandex.ru" || h.endsWith(".yandex.ru") ||
+                h == "yandex.com" || h.endsWith(".yandex.com") || h == "ya.ru" ||
+                h == "startpage.com" || h.endsWith(".startpage.com") || isSearx(h)
+    }
+
     fun isSearchUrl(url: String): Boolean {
         val parsed = parse(url) ?: return false
         return ruleFor(parsed.host, parsed.path) != null
