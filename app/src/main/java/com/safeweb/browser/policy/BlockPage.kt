@@ -39,13 +39,18 @@ object BlockPage {
                         "somewhere else and hands it over, so the site you would be reading is " +
                         "not the site this browser is talking to. There is no way past this page " +
                         "for this address."
+            reason == NavBlockReason.WORD ->
+                "This page contains a word on the block list, so the page is closed. The site " +
+                        "itself is not blocked: other pages on it can still open."
             reason == NavBlockReason.SHARED_HOSTING ->
                 "This is anonymous shared hosting, where anyone can publish a page under " +
                         "someone else's domain. Pages on shared hosting never open in this browser."
             else -> "This site is not on your allowlist."
         }
 
-        val blockedHard = reason == NavBlockReason.HARD_BLOCKED || reason == NavBlockReason.PROXY
+        val blockedHard = reason == NavBlockReason.HARD_BLOCKED ||
+            reason == NavBlockReason.PROXY ||
+            reason == NavBlockReason.WORD
 
         val actions = StringBuilder()
         if (policyError == null && !blockedHard) {

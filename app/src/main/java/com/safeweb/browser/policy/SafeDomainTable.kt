@@ -91,6 +91,9 @@ enum class NavBlockReason {
     SHARED_HOSTING,
     HARD_BLOCKED,
     PROXY,
+
+    /** The page text itself contained a blocked word. The site is not blacklisted. */
+    WORD,
 }
 
 /**

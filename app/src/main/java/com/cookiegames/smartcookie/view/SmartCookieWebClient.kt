@@ -8,6 +8,9 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.MailTo
 import android.net.Uri
+import com.safeweb.browser.policy.BlockPage
+import com.safeweb.browser.policy.NavBlockReason
+import com.safeweb.browser.words.WordFilterStore
 import android.net.http.SslError
 import android.os.Build
 import android.os.Handler
@@ -338,6 +341,11 @@ class SmartCookieWebClient(
     }
 
     override fun onPageFinished(view: WebView, url: String) {
+        // SafeWeb: the word filter. The visible text is read once the page has loaded, matched
+        // against the bundled list and the user's own words, and a hit closes the page with the
+        // final block page. The site itself is not blacklisted.
+        checkPageText(view, url)
+
         if(url.contains(BuildConfig.APPLICATION_ID + "/files/homepage.html")  || url.contains(BuildConfig.APPLICATION_ID + "/files/incognito.html")) {
             val preferenceArray = arrayListOf(userPreferences.link1, userPreferences.link2, userPreferences.link3, userPreferences.link4)
             for(i in 1..4){
@@ -1128,4 +1136,39 @@ class SmartCookieWebClient(
         private const val PASSWORD_PASS_MINUTES = 15
 
     }
+    private fun checkPageText(view: WebView, url: String) {
+        if (!userPreferences.wordFilterEnabled) return
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        view.evaluateJavascript(extractVisibleTextJs()) { raw ->
+            val text = jsonToText(raw)
+            if (text.isEmpty()) return@evaluateJavascript
+            val hit = WordFilterStore.filter(activity, userPreferences).firstMatch(text)
+            if (hit != null) {
+                val host = runCatching { Uri.parse(url).host }.getOrNull() ?: url
+                val page = BlockPage.html(
+                    host = host,
+                    url = url,
+                    reason = NavBlockReason.WORD,
+                    countdownMs = 0L,
+                    hasPassword = false,
+                    countdownMinutes = 0,
+                    tampered = false,
+                )
+                view.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
+            }
+        }
+    }
+
+    private fun jsonToText(raw: String?): String {
+        if (raw == null || raw == "null") return ""
+        return runCatching {
+            val value = org.json.JSONTokener(raw).nextValue()
+            if (value is String) value else ""
+        }.getOrDefault("")
+    }
+
+    private fun extractVisibleTextJs(): String =
+        "(function(){try{var b=document.body;if(!b){return '';}var t=b.innerText||'';" +
+            "if(t.length>40000){t=t.substring(0,40000);}return t;}catch(e){return '';}})()"
+
 }
