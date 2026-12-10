@@ -84,6 +84,12 @@ class BrowserApp : Application() {
             }
         }
 
+        // SafeWeb: load the four block tables off the main thread, so the first page load
+        // does not wait on a 14 MB copy out of assets.
+        Thread {
+            com.safeweb.browser.policy.DomainPolicy.load(applicationContext)
+        }.apply { isDaemon = true; name = "safeweb-policy" }.start()
+
         applicationComponent = DaggerAppComponent.builder()
                 .application(this)
                 .buildInfo(createBuildInfo())

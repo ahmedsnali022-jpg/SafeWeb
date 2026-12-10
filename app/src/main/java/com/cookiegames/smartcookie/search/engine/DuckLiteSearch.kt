@@ -9,6 +9,6 @@ import com.cookiegames.smartcookie.R
  */
 class DuckLiteSearch : BaseSearchEngine(
     "file:///android_asset/duckduckgo.webp",
-    "https://duckduckgo.com/lite/?t=lightning&q=",
+    "https://duckduckgo.com/lite/?t=lightning&kp=1&q=",
     R.string.search_engine_duckduckgo_lite
 )

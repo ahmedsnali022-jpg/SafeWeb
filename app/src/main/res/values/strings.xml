@@ -644,5 +644,23 @@
 
     <string name="no_installed_app">No installed app can open this file</string>
     <string name="data_scheme">Images stored as Base64 data cannot currently be downloaded</string>
+    <!-- SafeWeb -->
+    <string name="safeweb_password_hint">Password</string>
+    <string name="safeweb_enter_password">Enter password</string>
+    <string name="safeweb_wrong_password">Wrong password</string>
+    <string name="safeweb_wait_title">Wait before opening?</string>
+    <string name="safeweb_wait_message">The wait is %1$d minutes. When it ends the site opens for %2$d minutes. The wait keeps running if the app is closed, and clearing the app data does not reset it.</string>
+    <string name="safeweb_ai_not_ready">The AI check is not built yet</string>
+    <string name="safeweb_set_password">Set the unlock password</string>
+    <string name="safeweb_change_password">Change the unlock password</string>
+    <string name="safeweb_password_set">Password set</string>
+    <string name="safeweb_countdown_length">Wait length</string>
+    <string name="safeweb_pass_length">Time open after a wait or password</string>
+    <string name="safeweb_policy">Block list</string>
+    <string name="safeweb_policy_ready">%1$d allowed, %2$d hard-blocked, %3$d essentials, %4$d shared hosting. Build %5$s.</string>
+    <string name="safeweb_policy_failed">Block list did not load: %1$s</string>
+    <string name="safeweb_minutes">%1$d minutes</string>
+    <string name="safeweb_days">%1$d days</string>
+    <string name="safeweb_download_blocked">That file is on the hard-block list</string>
     <!-- finish pages -->
 </resources>

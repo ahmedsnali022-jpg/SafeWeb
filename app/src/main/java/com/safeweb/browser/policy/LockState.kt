@@ -1,0 +1,336 @@
+package com.safeweb.browser.policy
+
+import android.content.Context
+import android.util.Base64
+import android.util.Log
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.Mac
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * The unlock state: per-host countdowns, per-host passes, and the unlock password.
+ *
+ * It is written to app-private storage AND mirrored outside it, because "Clear storage"
+ * wipes app-private files and that would otherwise reset a running countdown. The
+ * mirrors live in the app's media directories (Android/media/<pkg>), which survive a
+ * data clear. On read every copy is merged with the most restrictive value winning, so
+ * deleting one copy cannot shorten a wait.
+ *
+ * Each file is `<hmac-hex>\n<json>`. A file whose signature does not verify is ignored
+ * and flagged, so editing the countdown by hand does not unlock anything.
+ *
+ * Residual holes, by design of Android, not of this class:
+ *  - a file manager can delete the media-dir copies (Andoff should block file managers),
+ *  - changing the system clock backwards is detected and compensated, but changing it
+ *    forward past a deadline is not (Andoff should lock date/time).
+ */
+class LockState private constructor(private val context: Context) {
+
+    data class Snapshot(
+        val countdowns: MutableMap<String, Long> = mutableMapOf(),
+        val passes: MutableMap<String, Long> = mutableMapOf(),
+        var salt: String = "",
+        var hash: String = "",
+        var countdownMinutes: Int = DEFAULT_COUNTDOWN_MINUTES,
+        var passMinutes: Int = 10,
+        var lastSeen: Long = 0L,
+    )
+
+    private val lock = Any()
+    private var snapshot: Snapshot = Snapshot()
+    private var loaded = false
+    private var sawBadSignature = false
+
+    fun tampered(): Boolean = synchronized(lock) { ensureLoaded(); sawBadSignature }
+
+    // ---- countdown / pass ------------------------------------------------------------
+
+    /** Milliseconds left on a running countdown for this host, 0 when none is running. */
+    fun countdownRemaining(host: String): Long = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        var best = 0L
+        for (suffix in suffixes(host)) {
+            val deadline = snapshot.countdowns[suffix] ?: continue
+            if (deadline > now) best = maxOf(best, deadline - now)
+        }
+        best
+    }
+
+    /** Milliseconds left on an active pass for this host, 0 when there is none. */
+    fun passRemaining(host: String): Long = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        var best = 0L
+        for (suffix in suffixes(host)) {
+            val expiry = snapshot.passes[suffix] ?: continue
+            if (expiry > now) best = maxOf(best, expiry - now)
+        }
+        best
+    }
+
+    fun hasPass(host: String): Boolean = passRemaining(host) > 0
+
+    fun startCountdown(host: String) = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        val deadline = now + snapshot.countdownMinutes * 60_000L
+        for (suffix in suffixes(host)) {
+            val existing = snapshot.countdowns[suffix] ?: 0L
+            if (deadline > existing) snapshot.countdowns[suffix] = deadline
+        }
+        snapshot.lastSeen = now
+        persist()
+    }
+
+    fun grantPass(host: String, minutes: Int = -1) = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        val length = if (minutes > 0) minutes else snapshot.passMinutes
+        val expiry = now + length * 60_000L
+        for (suffix in suffixes(host)) {
+            snapshot.countdowns.remove(suffix)
+            snapshot.passes[suffix] = expiry
+        }
+        snapshot.lastSeen = now
+        persist()
+    }
+
+    // ---- settings --------------------------------------------------------------------
+
+    fun countdownMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.countdownMinutes }
+
+    /** The wait is a week to a month. Anything shorter is not a wait, it is a tap. */
+    fun setCountdownMinutes(minutes: Int) = synchronized(lock) {
+        ensureLoaded()
+        snapshot.countdownMinutes = minutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
+        persist()
+    }
+
+    /**
+     * Cancelling a wait restarts it from the beginning, it does not shorten it. Returns
+     * the full length now running.
+     */
+    fun cancelCountdown(host: String): Long = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        val deadline = now + snapshot.countdownMinutes * 60_000L
+        for (suffix in suffixes(host)) {
+            snapshot.countdowns[suffix] = deadline
+        }
+        snapshot.lastSeen = now
+        persist()
+        deadline - now
+    }
+
+    fun passMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.passMinutes }
+
+    fun setPassMinutes(minutes: Int) = synchronized(lock) {
+        ensureLoaded()
+        snapshot.passMinutes = minutes.coerceIn(1, 120)
+        persist()
+    }
+
+    // ---- password --------------------------------------------------------------------
+
+    fun hasPassword(): Boolean = synchronized(lock) { ensureLoaded(); snapshot.hash.isNotEmpty() }
+
+    fun setPassword(password: String) = synchronized(lock) {
+        ensureLoaded()
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        snapshot.salt = Base64.encodeToString(salt, Base64.NO_WRAP)
+        snapshot.hash = Base64.encodeToString(pbkdf2(password, salt), Base64.NO_WRAP)
+        persist()
+    }
+
+    fun checkPassword(password: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        if (snapshot.hash.isEmpty()) return false
+        val salt = Base64.decode(snapshot.salt, Base64.NO_WRAP)
+        val expected = Base64.decode(snapshot.hash, Base64.NO_WRAP)
+        MessageDigest.isEqual(expected, pbkdf2(password, salt))
+    }
+
+    // ---- storage ---------------------------------------------------------------------
+
+    private fun ensureLoaded() {
+        if (loaded) return
+        loaded = true
+        val merged = Snapshot()
+        var any = false
+        for (file in stateFiles()) {
+            val parsed = readFile(file) ?: continue
+            any = true
+            for ((k, v) in parsed.countdowns) {
+                merged.countdowns[k] = maxOf(merged.countdowns[k] ?: 0L, v)
+            }
+            for ((k, v) in parsed.passes) {
+                val existing = merged.passes[k]
+                merged.passes[k] = if (existing == null) v else minOf(existing, v)
+            }
+            if (merged.hash.isEmpty() && parsed.hash.isNotEmpty()) {
+                merged.salt = parsed.salt
+                merged.hash = parsed.hash
+            }
+            merged.countdownMinutes = maxOf(
+                merged.countdownMinutes,
+                parsed.countdownMinutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
+            )
+            merged.passMinutes = minOf(merged.passMinutes, parsed.passMinutes)
+            merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
+        }
+        snapshot = merged
+        if (!any) return
+        // A clock set backwards must not shorten a wait: shift every deadline forward.
+        val now = System.currentTimeMillis()
+        if (snapshot.lastSeen > now + 60_000L) {
+            val skew = snapshot.lastSeen - now
+            for (k in snapshot.countdowns.keys.toList()) {
+                snapshot.countdowns[k] = snapshot.countdowns[k]!! + skew
+            }
+            for (k in snapshot.passes.keys.toList()) {
+                snapshot.passes[k] = snapshot.passes[k]!! + skew
+            }
+        }
+        sweepExpired(now)
+    }
+
+    /** Countdowns that have run out turn into one pass, once. */
+    private fun sweepExpired(now: Long) {
+        val expired = snapshot.countdowns.filterValues { it <= now }
+        if (expired.isEmpty()) return
+        for ((host, deadline) in expired) {
+            snapshot.countdowns.remove(host)
+            val expiry = deadline + snapshot.passMinutes * 60_000L
+            val existing = snapshot.passes[host] ?: 0L
+            if (expiry > existing) snapshot.passes[host] = expiry
+        }
+        persist()
+    }
+
+    private fun persist() {
+        sweepExpired(System.currentTimeMillis())
+        val payload = JSONObject().apply {
+            put("v", 1)
+            put("countdowns", jsonOf(snapshot.countdowns))
+            put("passes", jsonOf(snapshot.passes))
+            put("salt", snapshot.salt)
+            put("hash", snapshot.hash)
+            put("countdownMinutes", snapshot.countdownMinutes)
+            put("passMinutes", snapshot.passMinutes)
+            put("lastSeen", snapshot.lastSeen)
+        }.toString()
+        val signed = sign(payload) + "\n" + payload
+        for (file in stateFiles()) {
+            try {
+                file.parentFile?.mkdirs()
+                val temp = File(file.parentFile, file.name + ".tmp")
+                temp.writeText(signed)
+                if (file.exists()) file.delete()
+                if (!temp.renameTo(file)) throw java.io.IOException("rename failed")
+            } catch (e: Exception) {
+                Log.w(TAG, "cannot write lock state to ${file.absolutePath}: ${e.message}")
+            }
+        }
+    }
+
+    private fun readFile(file: File): Snapshot? {
+        if (!file.isFile) return null
+        return try {
+            val text = file.readText()
+            val split = text.indexOf('\n')
+            if (split <= 0) return null
+            val sig = text.substring(0, split)
+            val payload = text.substring(split + 1)
+            if (sig != sign(payload)) {
+                Log.w(TAG, "lock state at ${file.absolutePath} failed its signature check")
+                sawBadSignature = true
+                return null
+            }
+            val json = JSONObject(payload)
+            val snap = Snapshot()
+            json.optJSONObject("countdowns")?.let { obj ->
+                for (key in obj.keys()) snap.countdowns[key.lowercase()] = obj.optLong(key)
+            }
+            json.optJSONObject("passes")?.let { obj ->
+                for (key in obj.keys()) snap.passes[key.lowercase()] = obj.optLong(key)
+            }
+            snap.salt = json.optString("salt", "")
+            snap.hash = json.optString("hash", "")
+            snap.countdownMinutes = json.optInt("countdownMinutes", DEFAULT_COUNTDOWN_MINUTES)
+            snap.passMinutes = json.optInt("passMinutes", 10)
+            snap.lastSeen = json.optLong("lastSeen", 0L)
+            snap
+        } catch (e: Exception) {
+            Log.w(TAG, "cannot read lock state at ${file.absolutePath}: ${e.message}")
+            null
+        }
+    }
+
+    private fun stateFiles(): List<File> {
+        val files = mutableListOf(File(context.filesDir, FILE_NAME))
+        context.getExternalMediaDirs()?.forEach { dir ->
+            if (dir != null) files.add(File(dir, FILE_NAME))
+        }
+        return files
+    }
+
+    companion object {
+        private const val TAG = "LockState"
+        private const val FILE_NAME = "safeweb-lock.json"
+        private const val HMAC_KEY = "safeweb-lock-state-v1-9f2c6a1d4b7e"
+        private const val ITERATIONS = 60_000
+        const val MIN_COUNTDOWN_MINUTES = 7 * 24 * 60
+        const val MAX_COUNTDOWN_MINUTES = 30 * 24 * 60
+        const val DEFAULT_COUNTDOWN_MINUTES = 7 * 24 * 60
+
+        @Volatile
+        private var instance: LockState? = null
+
+        fun get(context: Context): LockState =
+            instance ?: synchronized(this) {
+                instance ?: LockState(context.applicationContext).also { instance = it }
+            }
+
+        private fun suffixes(host: String): List<String> {
+            val out = ArrayList<String>(4)
+            var h = host.lowercase().trimEnd('.')
+            while (h.isNotEmpty()) {
+                out.add(h)
+                val dot = h.indexOf('.')
+                if (dot < 0) break
+                h = h.substring(dot + 1)
+            }
+            return out
+        }
+
+        private fun sign(payload: String): String {
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(HMAC_KEY.toByteArray(), "HmacSHA256"))
+            return mac.doFinal(payload.toByteArray()).joinToString("") { "%02x".format(it) }
+        }
+
+        private fun jsonOf(map: Map<String, Long>): JSONObject {
+            val obj = JSONObject()
+            for ((k, v) in map) obj.put(k, v)
+            return obj
+        }
+
+        private fun pbkdf2(password: String, salt: ByteArray): ByteArray {
+            val spec = PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256)
+            // PBKDF2WithHmacSHA256 only exists from API 26; older devices get SHA1, which
+            // is still a slow salted KDF and is only guarding a local unlock screen.
+            val algorithm = try {
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            } catch (e: java.security.NoSuchAlgorithmException) {
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
+            }
+            return algorithm.generateSecret(spec).encoded
+        }
+    }
+}

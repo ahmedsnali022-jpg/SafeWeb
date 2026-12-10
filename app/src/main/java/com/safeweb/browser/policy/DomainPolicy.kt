@@ -1,0 +1,133 @@
+package com.safeweb.browser.policy
+
+import android.content.Context
+import android.util.Log
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+
+/**
+ * Holds the one [BrowserPolicy] instance for the process.
+ *
+ * The tables ship in assets/policy/ next to classes.json, which says which file plays
+ * which role. Nothing here assumes a file name: a rebuilt table can add a class or move
+ * one, and only classes.json changes.
+ *
+ * The tables are copied once into app-private storage so they can be memory-mapped. Each
+ * copy is size-checked against the asset, so a rebuilt table with a different size is
+ * re-copied automatically.
+ *
+ * Failure is not silent: if the tables cannot be loaded, [state] is [PolicyState.Failed]
+ * and the browser shows a policy-error page instead of the web. It never falls back to
+ * "no policy", because that would quietly turn the blocking off.
+ */
+object DomainPolicy {
+
+    private const val TAG = "DomainPolicy"
+    private const val ASSET_DIR = "policy"
+    private const val CLASSES = "classes.json"
+
+    const val HARD_BLOCK = "hard-block-h64.bin"
+    const val ALLOWLIST = "safe-domains-h64.bin"
+    const val SHARED_HOSTING = "shared-hosting-h64.bin"
+    const val ESSENTIALS = "essentials-h64.bin"
+
+    /** Which table is which class, straight out of the shipped data. */
+    class Classes(
+        val noException: List<String>,
+        val allow: String,
+        val essentials: String,
+        val sharedHosting: String,
+        val version: String,
+    ) {
+        fun all(): List<String> = (noException + allow + essentials + sharedHosting).distinct()
+    }
+
+    sealed class PolicyState {
+        class Ready(val policy: BrowserPolicy, val classes: Classes) : PolicyState()
+        class Failed(val reason: String) : PolicyState()
+        object Loading : PolicyState()
+    }
+
+    @Volatile
+    private var current: PolicyState = PolicyState.Loading
+
+    @Volatile
+    private var stamp: String = "unloaded"
+
+    @Synchronized
+    fun load(context: Context): PolicyState {
+        val existing = current
+        if (existing is PolicyState.Ready) return existing
+        if (existing is PolicyState.Failed) return existing
+
+        return try {
+            val dir = File(context.filesDir, "policy")
+            if (!dir.exists() && !dir.mkdirs()) throw IOException("cannot create ${dir.absolutePath}")
+            val classes = readClasses(context)
+            for (name in classes.all()) install(context, dir, name)
+            val policy = BrowserPolicy(
+                noExceptionFiles = classes.noException.map { File(dir, it) },
+                allowFile = File(dir, classes.allow),
+                sharedHostingFile = File(dir, classes.sharedHosting),
+                essentialsFile = File(dir, classes.essentials),
+            )
+            stamp = classes.version
+            Log.i(TAG, "policy loaded: allow=${policy.allowCount} noException=${policy.hardBlockCount} " +
+                    "shared=${policy.sharedHostingCount} essentials=${policy.essentialsCount}")
+            PolicyState.Ready(policy, classes).also { current = it }
+        } catch (e: Exception) {
+            Log.e(TAG, "policy failed to load", e)
+            PolicyState.Failed(e.message ?: e.javaClass.simpleName).also { current = it }
+        }
+    }
+
+    fun state(context: Context): PolicyState = load(context)
+
+    /** Build stamp of the shipped tables, for the settings screen and the block page. */
+    fun stamp(): String = stamp
+
+    private fun readClasses(context: Context): Classes {
+        val text = context.assets.open("$ASSET_DIR/$CLASSES").bufferedReader().use { it.readText() }
+        val json = JSONObject(text)
+
+        fun list(key: String, fallback: String): List<String> {
+            val array = json.optJSONArray(key) ?: return listOf(fallback)
+            val out = ArrayList<String>(array.length())
+            for (i in 0 until array.length()) {
+                val name = array.optString(i)
+                if (name.isNotBlank()) out.add(name)
+            }
+            return if (out.isEmpty()) listOf(fallback) else out
+        }
+
+        return Classes(
+            noException = list("noException", HARD_BLOCK),
+            allow = list("allow", ALLOWLIST).first(),
+            essentials = list("essentials", ESSENTIALS).first(),
+            sharedHosting = list("sharedHosting", SHARED_HOSTING).first(),
+            version = json.optString("version", "unknown"),
+        )
+    }
+
+    private fun install(context: Context, dir: File, name: String) {
+        val assetLength = context.assets.openFd("$ASSET_DIR/$name").use { it.length }
+        val target = File(dir, name)
+        if (target.exists() && target.length() == assetLength) return
+
+        val temp = File(dir, "$name.tmp")
+        context.assets.open("$ASSET_DIR/$name").use { input ->
+            FileOutputStream(temp).use { output ->
+                input.copyTo(output, 64 * 1024)
+                output.fd.sync()
+            }
+        }
+        if (temp.length() != assetLength) {
+            temp.delete()
+            throw IOException("$name copied short: ${temp.length()} != $assetLength")
+        }
+        if (target.exists() && !target.delete()) throw IOException("cannot replace $name")
+        if (!temp.renameTo(target)) throw IOException("cannot rename $name into place")
+    }
+}

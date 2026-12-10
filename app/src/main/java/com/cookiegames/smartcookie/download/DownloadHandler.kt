@@ -4,6 +4,9 @@
 
 package com.cookiegames.smartcookie.download
 
+import android.widget.Toast
+import com.safeweb.browser.policy.DomainPolicy
+
 import android.app.*
 import android.content.*
 import android.content.pm.PackageManager
@@ -48,6 +51,16 @@ class DownloadHandler @Inject constructor(
         context: Activity, manager: UserPreferences, url: String, userAgent: String,
         contentDisposition: String?, mimeType: String, contentSize: String
     ) {
+        // SafeWeb: downloads go through DownloadManager, which never passes through
+        // WebViewClient.shouldInterceptRequest, so the hard-block table is checked here too.
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+        if (host != null) {
+            val state = DomainPolicy.state(context)
+            if (state is DomainPolicy.PolicyState.Ready && state.policy.hardBlocked(host)) {
+                Toast.makeText(context, R.string.safeweb_download_blocked, Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
         logger.log(TAG, "DOWNLOAD: Trying to download from URL: $url")
         logger.log(TAG, "DOWNLOAD: Content disposition: $contentDisposition")
         logger.log(TAG, "DOWNLOAD: MimeType: $mimeType")

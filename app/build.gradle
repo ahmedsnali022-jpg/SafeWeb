@@ -17,8 +17,8 @@ android {
     defaultConfig {
         minSdkVersion project.minSdkVersion
         targetSdkVersion project.targetSdkVersion
-        versionName "17.0"
-        versionCode 153
+        versionName "1.0"
+        versionCode 1
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -29,7 +29,7 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles 'proguard-project.txt'
-            testCoverageEnabled true
+            testCoverageEnabled false
         }
 
         release {
@@ -60,18 +60,18 @@ android {
     productFlavors {
         scMain {
             dimension "capabilities"
-            applicationId "com.cookiegames.smartcookie"
-            resValue "string", "app_name", "SmartCookieWeb"
+            applicationId "com.safeweb.browser"
+            resValue "string", "app_name", "SafeWeb"
         }
         stable {
             dimension "capabilities"
-            applicationId "com.cookiegames.smartcookie"
-            resValue "string", "app_name", "SmartCookieWeb"
+            applicationId "com.safeweb.browser"
+            resValue "string", "app_name", "SafeWeb"
         }
         beta {
             dimension 'capabilities'
-            applicationId 'com.cookiejarapps.smartcookiebeta'
-            resValue "string", "app_name", "SmartCookieWeb beta"
+            applicationId 'com.safeweb.browser.beta'
+            resValue "string", "app_name", "SafeWeb beta"
             versionCode 16
             versionName "17.0-beta4"
         }
@@ -83,6 +83,11 @@ android {
 
     packagingOptions {
         exclude '.readme'
+    }
+    androidResources {
+        // The four policy tables are random bytes: compressing them wastes build time and
+        // gains nothing, and leaving them stored lets the app map them straight off disk.
+        noCompress 'bin'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11

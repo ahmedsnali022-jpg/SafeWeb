@@ -10,6 +10,6 @@ import com.cookiegames.smartcookie.R
  */
 class YandexSearch : BaseSearchEngine(
     "file:///android_asset/yandex.webp",
-    "https://yandex.ru/yandsearch?lr=21411&text=",
+    "https://yandex.ru/yandsearch?lr=21411&family=1&text=",
     R.string.search_engine_yandex
 )

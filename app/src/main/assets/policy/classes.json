@@ -1,0 +1,15 @@
+{
+  "version": "2026-12-11",
+  "noException": [
+    "hard-block-h64.bin"
+  ],
+  "allow": [
+    "safe-domains-h64.bin"
+  ],
+  "essentials": [
+    "essentials-h64.bin"
+  ],
+  "sharedHosting": [
+    "shared-hosting-h64.bin"
+  ]
+}

@@ -1,0 +1,134 @@
+package com.safeweb.browser.policy
+
+/**
+ * The proxy classes, as classes rather than as domains on a list.
+ *
+ * A page the browser can reach must either be the site itself or a page whose content
+ * the browser itself fetched. Everything here breaks that: the content is fetched by
+ * somebody else's server and handed over as if it were that server's own page, so the
+ * allowlist never sees the real destination.
+ *
+ *  - TRANSLATOR: translate.goog and the translate front ends fetch the target page and
+ *    re-serve it. Stopped by: host class, always blocked, no countdown.
+ *  - CACHE: webcache, Wayback playback, archive.today and the memento aggregators serve
+ *    a stored copy of an arbitrary page. Stopped by: host class for the cache-only hosts,
+ *    path rule for web.archive.org (its own UI still opens; a playback does not).
+ *  - IPFS: gateways serve arbitrary content addressed by hash, so no hostname carries the
+ *    meaning. Stopped by: /ipfs/ and /ipns/ paths on any host, and the `<cid>.ipfs.`
+ *    subdomain gateways.
+ *  - URL_BOX: a page with its own address bar whose form posts the target URL, and the
+ *    server fetches it. Stopped by: any navigation whose URL carries an absolute URL for
+ *    a host that is not allowed; the target cannot be reached, so the box is useless.
+ *    A link to an allowed host still passes, because proxying an allowed page changes
+ *    nothing.
+ *  - EMBEDDED_BROWSER: a page that draws a mini browser in an iframe. Stopped by the
+ *    frame rule in PolicyGate (every iframe/document request is checked as a navigation),
+ *    and by URL_BOX when the iframe is fed by a server-side fetch.
+ *
+ * What this cannot catch, and the report says so: a proxy whose target is hidden in an
+ * opaque token (base64, an id, a POST body) or fetched by a page served from an
+ * allowlisted host with no URL in the address. That is what the hard-block list of known
+ * proxy domains is still for.
+ */
+object ProxyClass {
+
+    enum class Kind { TRANSLATOR, CACHE, IPFS, URL_BOX }
+
+    data class Hit(val kind: Kind, val detail: String)
+
+    private val TRANSLATOR_HOSTS = setOf(
+        "translate.google.com",
+        "translate.googleusercontent.com",
+        "translate.yandex.com",
+        "translate.yandex.ru",
+        "translatetheweb.com",
+    )
+
+    private val CACHE_HOSTS = setOf(
+        "webcache.googleusercontent.com",
+        "cache.google.com",
+        "cc.bingj.com",
+        "cachedview.nl",
+        "cachedview.com",
+        "cachedpages.com",
+        "timetravel.mementoweb.org",
+        "archive.ph",
+        "archive.today",
+        "archive.is",
+        "archive.li",
+        "archive.md",
+        "archive.vn",
+    )
+
+    /** Query parameters that commonly carry "fetch this URL for me". */
+    private val PROXY_PARAMS = setOf(
+        "url", "u", "uri", "q", "link", "goto", "go", "dest", "destination", "target",
+        "proxy", "fetch", "load", "open", "view", "page", "site", "href", "src", "ref",
+        "addr", "address", "web", "remote", "visit", "browse",
+    )
+
+    fun classify(url: String, isAllowed: (String) -> Boolean): Hit? {
+        val uri = parse(url) ?: return null
+        val host = uri.host
+        val path = uri.path
+
+        if (path.startsWith("/ipfs/") || path.startsWith("/ipns/")) {
+            return Hit(Kind.IPFS, "an IPFS gateway path")
+        }
+        if (host.contains(".ipfs.") || host.contains(".ipns.")) {
+            return Hit(Kind.IPFS, "an IPFS gateway subdomain")
+        }
+
+        if (host.endsWith(".translate.goog")) {
+            return Hit(Kind.TRANSLATOR, "a translated copy of another site")
+        }
+        if (host in TRANSLATOR_HOSTS) {
+            return Hit(Kind.TRANSLATOR, "a translator that fetches the page for you")
+        }
+
+        if (host in CACHE_HOSTS) {
+            return Hit(Kind.CACHE, "a cache or archive that serves stored copies of pages")
+        }
+        if ((host == "web.archive.org" || host == "archive.org") && path.startsWith("/web/")) {
+            return Hit(Kind.CACHE, "a Wayback playback of another page")
+        }
+
+        // A URL in the address that points somewhere not allowed: this is a URL box.
+        val target = embeddedTarget(uri, host)
+        if (target != null && !isAllowed(target)) {
+            return Hit(Kind.URL_BOX, "a link that asks a server to fetch $target")
+        }
+        return null
+    }
+
+    private fun embeddedTarget(uri: Parsed, host: String): String? {
+        // A search page carries the query in the URL; it is not fetching it.
+        if (SafeSearch.isSearchUrl(uri.prefix + uri.path + "?" + uri.rawQuery)) return null
+
+        val path = uri.path
+        if (path.contains("://")) {
+            hostOf(path.substringAfter("://"))?.let { if (it != host) return it }
+        }
+
+        for (pair in uri.rawQuery.split("&")) {
+            if (pair.isEmpty()) continue
+            val name = pair.substringBefore("=").lowercase()
+            if (name !in PROXY_PARAMS) continue
+            val value = uri.param(name) ?: continue
+            val candidate = when {
+                value.startsWith("http://", true) || value.startsWith("https://", true) -> value
+                value.startsWith("//") -> "https:$value"
+                else -> continue
+            }
+            val targetHost = parse(candidate)?.host ?: continue
+            if (targetHost != host && targetHost.isNotEmpty()) return targetHost
+        }
+        return null
+    }
+
+    private fun hostOf(rest: String): String? {
+        val trimmed = rest.substringBefore('/').substringBefore('?').substringBefore('#')
+        if (trimmed.isEmpty()) return null
+        return trimmed.substringBefore(':').lowercase().takeIf { it.contains('.') }
+    }
+}

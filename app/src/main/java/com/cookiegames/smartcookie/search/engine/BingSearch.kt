@@ -10,6 +10,6 @@ import com.cookiegames.smartcookie.R
  */
 class BingSearch : BaseSearchEngine(
     "file:///android_asset/bing.webp",
-    "https://www.bing.com/search?q=",
+    "https://www.bing.com/search?adlt=strict&q=",
     R.string.search_engine_bing
 )

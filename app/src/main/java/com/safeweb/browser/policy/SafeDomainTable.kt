@@ -1,0 +1,155 @@
+// In-app policy for the four shipped tables (assets/policy/*.bin):
+//   hard-block-h64.bin        blocked on every request, navigation or subresource:
+//                             adult content, gambling, DoH/VPN/Tor/proxy bypass, and
+//                             the adult and gambling TLDs. 824,358 entries, 6.3 MB.
+//   safe-domains-h64.bin      may open as a top-level page. 964,874 entries, 7.7 MB.
+//   shared-hosting-h64.bin    never a top-level page (anonymous hosting), but its
+//                             content still loads as a subresource. 220 entries.
+//   essentials-h64.bin        allowed even though not popular: .gov, .gov.eg,
+//                             Egyptian banks, telecom, utilities. 18,042 entries.
+//
+// All four files are: N * 8 bytes, each a 64-bit FNV-1a hash of a domain, little-endian,
+// sorted ascending as UNSIGNED 64-bit values.
+//
+// An entry may be a full domain or a bare TLD ("gov", "gov.eg", "casino"). A bare TLD
+// entry is a grant for everything under it, which is how every .gov and .gov.eg domain
+// is allowed and how whole adult TLDs are blocked.
+//
+// Kotlin Long is signed, so every comparison here must be unsigned. A signed comparison
+// silently breaks lookups for roughly half of the table.
+
+package com.safeweb.browser.policy
+
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.channels.FileChannel
+
+object DomainHash {
+    private const val FNV_OFFSET = -0x340d631b7bdddcdbL // 0xcbf29ce484222325 as a signed Long
+    private const val FNV_PRIME = 0x100000001b3L
+
+    /** FNV-1a, 64-bit, over the UTF-8 bytes of the lowercased domain. */
+    fun of(domain: String): Long {
+        var h = FNV_OFFSET
+        for (b in domain.lowercase().toByteArray(Charsets.UTF_8)) {
+            h = h xor (b.toLong() and 0xffL)
+            h *= FNV_PRIME
+        }
+        return h
+    }
+
+    /** Kotlin Long is signed; comparing as unsigned is what the table is sorted by. */
+    fun unsignedLess(a: Long, b: Long): Boolean =
+        (a xor Long.MIN_VALUE) < (b xor Long.MIN_VALUE)
+}
+
+/** One memory-mapped hash table. */
+class HashTable(file: File) {
+    private val buf: ByteBuffer = file.inputStream().channel
+        .map(FileChannel.MapMode.READ_ONLY, 0, file.length())
+        .order(ByteOrder.LITTLE_ENDIAN)
+    private val size: Int = (file.length() / 8).toInt()
+
+    private fun has(target: Long): Boolean {
+        var lo = 0
+        var hi = size - 1
+        while (lo <= hi) {
+            val mid = (lo + hi) ushr 1
+            val v = buf.getLong(mid * 8)
+            if (v == target) return true
+            if (DomainHash.unsignedLess(v, target)) lo = mid + 1 else hi = mid - 1
+        }
+        return false
+    }
+
+    /** Direct membership test on a hash value. Used by the table tests. */
+    fun containsHash(value: Long): Boolean = has(value)
+
+    /**
+     * True if the host, or any parent suffix of it, is in the table. The walk goes all
+     * the way down to the last label so a bare TLD entry matches every host under it.
+     */
+    fun matches(host: String): Boolean {
+        var h = host.lowercase().trimEnd('.')
+        if (h.isEmpty()) return false
+        while (true) {
+            if (has(DomainHash.of(h))) return true
+            val dot = h.indexOf('.')
+            if (dot < 0) return false
+            h = h.substring(dot + 1)
+        }
+    }
+}
+
+enum class Decision { ALLOW, BLOCK }
+
+/** Why a navigation was blocked, so the block page can say something true. */
+enum class NavBlockReason {
+    NONE,
+    NOT_LISTED,
+    SHARED_HOSTING,
+    HARD_BLOCKED,
+    PROXY,
+}
+
+/**
+ * The policy. Which file plays which role is read from assets/policy/classes.json rather
+ * than assumed here, so a rebuilt table can add a class (or move one) without touching
+ * this code. The roles are:
+ *  - "noException": blocked on every request and never offered a countdown or password.
+ *    Adult, gambling, proxy and (from the next rebuild) the social posting sites.
+ *  - "allow": may open as a page.
+ *  - "essentials": allowed even though not popular.
+ *  - "sharedHosting": never a page, still loads as a subresource.
+ */
+class BrowserPolicy(
+    noExceptionFiles: List<File>,
+    allowFile: File,
+    sharedHostingFile: File,
+    essentialsFile: File,
+) {
+    private val hardBlock = noExceptionFiles.map { HashTable(it) }
+    private val allow = HashTable(allowFile)
+    private val sharedHosting = HashTable(sharedHostingFile)
+    private val essentials = HashTable(essentialsFile)
+
+    val hardBlockCount: Int = noExceptionFiles.sumOf { (it.length() / 8).toInt() }
+    val allowCount: Int = (allowFile.length() / 8).toInt()
+    val sharedHostingCount: Int = (sharedHostingFile.length() / 8).toInt()
+    val essentialsCount: Int = (essentialsFile.length() / 8).toInt()
+
+    /** The no-exception tables, checked on every single request. */
+    fun hardBlocked(host: String): Boolean = hardBlock.any { it.matches(host) }
+
+    /**
+     * Order matters:
+     *  1. The hard-block table wins on every request, navigation or subresource, so an
+     *     allowed page cannot pull adult content in as an image, video or script, and
+     *     cannot reach a proxy mirror. Nothing overrides it.
+     *  2. Subresources that are not on the hard-block table always load. Gating them
+     *     breaks pages that pull scripts, fonts or images from an unlisted CDN.
+     *  3. Navigations: essentials allow (.gov, .gov.eg, Egyptian banks and utilities,
+     *     checked before the allowlist so government domains are never shadowed);
+     *     shared hosting blocks (sites.google.com, storage.googleapis.com and the
+     *     other page hosts sit under allowlisted apexes and must lose their page);
+     *     the allowlist allows; everything else is blocked.
+     */
+    fun decide(host: String, isTopLevel: Boolean): Decision {
+        if (hardBlocked(host)) return Decision.BLOCK
+        if (!isTopLevel) return Decision.ALLOW
+        if (essentials.matches(host)) return Decision.ALLOW
+        if (sharedHosting.matches(host)) return Decision.BLOCK
+        if (allow.matches(host)) return Decision.ALLOW
+        return Decision.BLOCK
+    }
+
+    /** Same order as [decide], but says why. */
+    fun navigationDecision(host: String): NavBlockReason {
+        if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
+        if (essentials.matches(host)) return NavBlockReason.NONE
+        if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
+        if (allow.matches(host)) return NavBlockReason.NONE
+        return NavBlockReason.NOT_LISTED
+    }
+}

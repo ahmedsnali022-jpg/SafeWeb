@@ -19,6 +19,8 @@ import com.cookiegames.smartcookie.extensions.withSingleChoiceItems
 import com.cookiegames.smartcookie.preference.UserPreferences
 import com.cookiegames.smartcookie.settings.activity.SettingsActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.safeweb.browser.policy.DomainPolicy
+import com.safeweb.browser.policy.LockState
 import javax.inject.Inject
 
 /**
@@ -60,6 +62,30 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 preference = SETTINGS_PASSWORD,
                 summary = userPreferences.passwordChoice.toSummary(),
                 onClick = ::showPasswordPicker
+        )
+
+        // SafeWeb: the allowlist is always on, so these are the only knobs that exist.
+        val lock = LockState.get(requireContext())
+        clickableDynamicPreference(
+                preference = SETTINGS_LOCKGRAM_STATUS,
+                summary = safewebPolicySummary(),
+                onClick = { }
+        )
+        clickableDynamicPreference(
+                preference = SETTINGS_LOCKGRAM_PASSWORD,
+                summary = if (lock.hasPassword()) getString(R.string.safeweb_change_password)
+                          else getString(R.string.safeweb_set_password),
+                onClick = { updater -> showSafewebPassword(lock, updater) }
+        )
+        clickableDynamicPreference(
+                preference = SETTINGS_LOCKGRAM_COUNTDOWN,
+                summary = getString(R.string.safeweb_days, lock.countdownMinutes() / (24 * 60)),
+                onClick = { updater -> showSafewebMinutes(lock, updater, true) }
+        )
+        clickableDynamicPreference(
+                preference = SETTINGS_LOCKGRAM_PASS,
+                summary = getString(R.string.safeweb_minutes, lock.passMinutes()),
+                onClick = { updater -> showSafewebMinutes(lock, updater, false) }
         )
         val prefs: SharedPreferences? = activity?.getSharedPreferences("com.cookiegames.smartcookie", MODE_PRIVATE)
 
@@ -235,8 +261,68 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
     }
 
 
+    private fun safewebPolicySummary(): String {
+        return when (val state = DomainPolicy.state(requireContext())) {
+            is DomainPolicy.PolicyState.Ready -> getString(
+                    R.string.safeweb_policy_ready,
+                    state.policy.allowCount,
+                    state.policy.hardBlockCount,
+                    state.policy.essentialsCount,
+                    state.policy.sharedHostingCount,
+                    DomainPolicy.stamp()
+            )
+            is DomainPolicy.PolicyState.Failed -> getString(R.string.safeweb_policy_failed, state.reason)
+            else -> getString(R.string.safeweb_policy_failed, "loading")
+        }
+    }
+
+    private fun showSafewebPassword(lock: LockState, updater: SummaryUpdater) {
+        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
+        val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
+        input.setHint(R.string.safeweb_password_hint)
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_set_password)
+                .setView(dialogView)
+                .setPositiveButton(R.string.action_ok) { _, _ ->
+                    val password = input.text.toString()
+                    if (password.isEmpty()) {
+                        Toast.makeText(activity, R.string.safeweb_wrong_password, Toast.LENGTH_SHORT).show()
+                    } else {
+                        lock.setPassword(password)
+                        Toast.makeText(activity, R.string.safeweb_password_set, Toast.LENGTH_SHORT).show()
+                        updater.updateSummary(getString(R.string.safeweb_change_password))
+                    }
+                }
+                .setNegativeButton(R.string.action_back, null)
+                .show()
+    }
+
+    private fun showSafewebMinutes(lock: LockState, updater: SummaryUpdater, countdown: Boolean) {
+        val options = if (countdown) intArrayOf(7, 14, 21, 30).map { it * 24 * 60 }.toIntArray()
+                      else intArrayOf(5, 10, 15, 30)
+        val labels = options.map {
+            if (countdown) getString(R.string.safeweb_days, it / (24 * 60))
+            else getString(R.string.safeweb_minutes, it)
+        }.toTypedArray()
+        val current = if (countdown) lock.countdownMinutes() else lock.passMinutes()
+        val checked = options.indexOf(current).let { if (it < 0) 0 else it }
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(if (countdown) R.string.safeweb_countdown_length else R.string.safeweb_pass_length)
+                .setSingleChoiceItems(labels, checked) { dialog, which ->
+                    if (countdown) lock.setCountdownMinutes(options[which]) else lock.setPassMinutes(options[which])
+                    updater.updateSummary(labels[which])
+                    dialog.dismiss()
+                }
+                .setNegativeButton(R.string.action_back, null)
+                .show()
+    }
+
     companion object {
         private const val SETTINGS_SITE_BLOCK = "siteblock"
         private const val SETTINGS_PASSWORD = "password"
+        private const val SETTINGS_LOCKGRAM_STATUS = "safeweb_policy_status"
+        private const val SETTINGS_LOCKGRAM_PASSWORD = "safeweb_password"
+        private const val SETTINGS_LOCKGRAM_COUNTDOWN = "safeweb_countdown"
+        private const val SETTINGS_LOCKGRAM_PASS = "safeweb_pass"
     }
 }

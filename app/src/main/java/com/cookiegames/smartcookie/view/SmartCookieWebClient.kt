@@ -45,6 +45,9 @@ import com.cookiegames.smartcookie.utils.IntentUtils
 import com.cookiegames.smartcookie.utils.ProxyUtils
 import com.cookiegames.smartcookie.utils.Utils
 import com.cookiegames.smartcookie.utils.Utils.buildErrorPage
+import com.safeweb.browser.policy.AiUnlock
+import com.safeweb.browser.policy.PolicyGate
+import com.safeweb.browser.policy.SafeSearch
 import com.cookiegames.smartcookie.utils.isSpecialUrl
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.reactivex.Observable
@@ -73,7 +76,9 @@ class SmartCookieWebClient(
     private val intentUtils = IntentUtils(activity)
     private val emptyResponseByteArray: ByteArray = byteArrayOf()
     private var urlLoaded = ""
-    private var lastBlockedDomain = ""
+
+    /** SafeWeb's allowlist / hard-block gate. One per WebView. */
+    private val gate = PolicyGate(activity)
 
     private var knownUndetectedVideoUrls: Array<String> = arrayOf("xvideos.com")
 
@@ -169,19 +174,20 @@ class SmartCookieWebClient(
 
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        // SafeWeb: the allowlist and hard-block decision, on every request. Returning a
+        // response here means the WebView never fetches the URL at all.
+        gate.intercept(request)?.let { return it }
+
         if (shouldRequestBeBlocked(currentUrl, request.url.toString())) {
             val empty = ByteArrayInputStream(emptyResponseByteArray)
-            if(request.isForMainFrame && request.url.host.toString() != lastBlockedDomain){
-                if(userPreferences.useTheme == AppTheme.LIGHT){
+            if (request.isForMainFrame) {
+                if (userPreferences.useTheme == AppTheme.LIGHT) {
                     color = ""
                 }
-                lastBlockedDomain = request.url.host.toString()
-                return WebResourceResponse("text/html", "UTF-8", ByteArrayInputStream(Utils.buildBlockPage(activity, color, activity.resources.getString(R.string.page_blocked), activity.resources.getString(R.string.page_blocked_adblocker), request.url.toString(), true).toByteArray()))
+                // No proceed button, and no "this host was already blocked once" shortcut:
+                // the block page comes back on every load, not only the first one.
+                return WebResourceResponse("text/html", "UTF-8", ByteArrayInputStream(Utils.buildBlockPage(activity, color, activity.resources.getString(R.string.page_blocked), activity.resources.getString(R.string.page_blocked_adblocker), request.url.toString(), false).toByteArray()))
             }
-            else if(request.isForMainFrame){
-                return null
-            }
-
             return WebResourceResponse("text/plain", "utf-8", empty)
         }
         return super.shouldInterceptRequest(view, request)
@@ -900,6 +906,19 @@ class SmartCookieWebClient(
         shouldOverrideLoading(view, url) || super.shouldOverrideUrlLoading(view, url)
 
     private fun shouldOverrideLoading(view: WebView, url: String): Boolean {
+        // SafeWeb block-page links (password, countdown, AI, back). These never load.
+        if (handleSafeWebUrl(url)) {
+            return true
+        }
+
+        // SafeSearch is not optional: every search navigation carries the strict value,
+        // including links that try to switch it off.
+        val forcedSearch = SafeSearch.enforce(url)
+        if (forcedSearch != url) {
+            view.loadUrl(forcedSearch)
+            return true
+        }
+
         // Check if configured proxy is available
         if (!proxyUtils.isProxyReady(activity)) {
             // User has been notified
@@ -1029,9 +1048,84 @@ class SmartCookieWebClient(
         return errorCodeMessageCodes
     }
 
+    /**
+     * Handles the safeweb:// links the block page offers. Nothing here can be reached
+     * from a web page: the scheme only appears on pages this app generated.
+     */
+    private fun handleSafeWebUrl(url: String): Boolean {
+        val command = gate.parseCommand(url) ?: return false
+        when (command) {
+            is PolicyGate.Command.Back -> smartCookieView.goBack()
+            is PolicyGate.Command.Unlock -> when (command.kind) {
+                PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
+                PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
+                PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
+                PolicyGate.Command.Unlock.Kind.AI -> requestAiVerdict(command.host, command.url)
+            }
+        }
+        return true
+    }
+
+    private fun promptForPassword(host: String) {
+        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
+        val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
+        input.setHint(R.string.safeweb_password_hint)
+        MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.safeweb_enter_password))
+                .setView(dialogView)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    if (gate.lock().checkPassword(input.text.toString())) {
+                        gate.lock().grantPass(host, PASSWORD_PASS_MINUTES)
+                        smartCookieView.reload()
+                    } else {
+                        activity.snackbar(R.string.safeweb_wrong_password)
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
+
+    private fun confirmCountdown(host: String) {
+        val waitMinutes = gate.lock().countdownMinutes()
+        val passMinutes = gate.lock().passMinutes()
+        MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.safeweb_wait_title))
+                .setMessage(activity.getString(R.string.safeweb_wait_message, waitMinutes, passMinutes))
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    gate.lock().startCountdown(host)
+                    smartCookieView.reload()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
+
+    private fun restartCountdown(host: String) {
+        gate.lock().cancelCountdown(host)
+        smartCookieView.reload()
+    }
+
+    private fun requestAiVerdict(host: String, url: String) {
+        val provider = AiUnlock.provider
+        if (provider == null) {
+            activity.snackbar(R.string.safeweb_ai_not_ready)
+            return
+        }
+        provider.request(activity, host, url) { allowed ->
+            activity.runOnUiThread {
+                if (allowed) {
+                    gate.lock().grantPass(host, PASSWORD_PASS_MINUTES)
+                    smartCookieView.reload()
+                }
+            }
+        }
+    }
+
     companion object {
 
         private const val TAG = "SmartCookieWebClient"
+
+        /** How long a password or an AI verdict opens a host for. */
+        private const val PASSWORD_PASS_MINUTES = 15
 
     }
 }

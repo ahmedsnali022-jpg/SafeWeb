@@ -14,4 +14,23 @@
             android:singleLineTitle="false"
             android:title="@string/enter_password" />
     </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/safeweb_policy">
+        <Preference
+            android:key="safeweb_policy_status"
+            android:singleLineTitle="false"
+            android:title="@string/safeweb_policy" />
+        <Preference
+            android:key="safeweb_password"
+            android:singleLineTitle="false"
+            android:title="@string/safeweb_set_password" />
+        <Preference
+            android:key="safeweb_countdown"
+            android:singleLineTitle="false"
+            android:title="@string/safeweb_countdown_length" />
+        <Preference
+            android:key="safeweb_pass"
+            android:singleLineTitle="false"
+            android:title="@string/safeweb_pass_length" />
+    </PreferenceCategory>
 </PreferenceScreen>

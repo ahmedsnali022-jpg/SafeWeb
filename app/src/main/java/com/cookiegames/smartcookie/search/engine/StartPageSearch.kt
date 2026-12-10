@@ -7,6 +7,6 @@ import com.cookiegames.smartcookie.R
  */
 class StartPageSearch : BaseSearchEngine(
     "file:///android_asset/startpage.webp",
-    "https://startpage.com/do/search?language=english&query=",
+    "https://startpage.com/do/search?language=english&safesearch=strict&query=",
     R.string.search_engine_startpage
 )

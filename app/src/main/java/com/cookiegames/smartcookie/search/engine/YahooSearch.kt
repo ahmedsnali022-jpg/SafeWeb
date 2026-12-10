@@ -10,6 +10,6 @@ import com.cookiegames.smartcookie.R
  */
 class YahooSearch : BaseSearchEngine(
     "file:///android_asset/yahoo.webp",
-    "https://search.yahoo.com/search?p=",
+    "https://search.yahoo.com/search?vm=r&p=",
     R.string.search_engine_yahoo
 )

@@ -1,0 +1,31 @@
+Lockgram domain policy tables
+Build: 2026-12-10/11 inputs, repo commit e78b184
+
+Shipped binaries:
+  safe-domains-h64.bin      964,303 domains   7,714,424 B
+  hard-block-h64.bin        834,877 entries   6,679,016 B
+  essentials-h64.bin         18,042 entries     144,336 B
+  shared-hosting-h64.bin        220 entries       1,760 B
+  total 14,539,536 B
+
+Not included: safe-domains.txt and hard-block.txt, the plain-text dumps of the
+two big tables (they would take the archive past 20 MB). fetch_and_build.sh
+regenerates them from the same inputs.
+
+Format of every .bin: N * 8 bytes, FNV-1a 64-bit hash of the lowercased domain
+over UTF-8, little-endian uint64, sorted ascending as unsigned. A bare TLD entry
+is a grant for everything under it. Lookup order and Kotlin:
+lockgram-allowlist/lookup/SafeDomainTable.kt.
+
+sha256:
+  da642e255d337203fd20d33187e3fdce7f26f42b106c2d34f9e61ef7bc518c58      144336  tables/essentials-h64.bin
+  37a9ad49712c71603ebdab5fe30ac2c12140afdabb9a4a03a30dfd3d96359165      108857  tables/essentials-stats.json
+  eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
+  f12d90d53af957d3552147ee3f65ac1b532c383fc8a0c1d2a6a45fdb948ebc60     6679016  tables/hard-block-h64.bin
+  d575c1e633ef320bac544357e14ae5e0229c5561432183ff2c932f0b5789ce57         747  tables/hard-block-stats.json
+  095f8142b0e60645d3a90ed260f3456e64a51a6e60e7184f452cd009d2852dd6     7714424  tables/safe-domains-h64.bin
+  c2ea7f15434afe49f08884a7a8c7353ffc761fb708bab9ca64c83caece006473      750545  tables/safe-domains-removed.txt
+  361e8655f0975989204a400472323d0425188b4121f5af1f65b3d04e752973bc        7835  tables/safe-domains-stats.json
+  4958ce355dedd658f92c8bbde52627dcdd9fb21e21765c03c40df498c36a7383        1760  tables/shared-hosting-h64.bin
+  c6e6bc561fc55a5f22efe82a171f0182c4d86078f63d5dd13192ab0e590507a9         691  tables/shared-hosting-stats.json
+  9641a98885365f1ada6131d9b169b53141de2694b9bc557811a69ef3f33dc5ec        4720  tables/shared-hosting.txt
