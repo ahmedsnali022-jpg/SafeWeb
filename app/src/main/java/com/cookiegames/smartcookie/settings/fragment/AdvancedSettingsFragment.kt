@@ -60,12 +60,6 @@ class AdvancedSettingsFragment : AbstractSettingsFragment() {
         )
 
         switchPreference(
-            preference = SETTINGS_NEW_WINDOW,
-            isChecked = userPreferences.popupsEnabled,
-            onCheckChange = { userPreferences.popupsEnabled = it }
-        )
-
-        switchPreference(
             preference = SETTINGS_ENABLE_COOKIES,
             isChecked = userPreferences.cookiesEnabled,
             onCheckChange = { userPreferences.cookiesEnabled = it }
@@ -250,7 +244,6 @@ class AdvancedSettingsFragment : AbstractSettingsFragment() {
     }
 
     companion object {
-        private const val SETTINGS_NEW_WINDOW = "allow_new_window"
         private const val SETTINGS_ENABLE_COOKIES = "allow_cookies"
         private const val SETTINGS_COOKIES_INCOGNITO = "incognito_cookies"
         private const val SETTINGS_RESTORE_TABS = "restore_tabs"

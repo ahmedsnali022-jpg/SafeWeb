@@ -3,10 +3,11 @@
 
     <PreferenceCategory android:title="@string/settings_advanced">
         <SwitchPreference
-            android:defaultValue="true"
+            android:defaultValue="false"
+            android:enabled="false"
             android:key="allow_new_window"
             android:singleLineTitle="false"
-            android:summary="@string/recommended"
+            android:summary="@string/safeweb_popups_always_blocked"
             android:title="@string/window" />
         <SwitchPreference
             android:defaultValue="false"

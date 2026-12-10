@@ -161,8 +161,10 @@ class SmartCookieChromeClient(
 
     override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean,
                                 resultMsg: Message): Boolean {
-        uiController.onCreateWindow(resultMsg)
-        return true
+        // SafeWeb: no window is ever created, whoever asks for it. Returning false refuses
+        // the request; with setSupportMultipleWindows(false) this is normally not reached at
+        // all, and a tapped target=_blank link loads in the current tab instead.
+        return false
     }
 
     override fun onCloseWindow(window: WebView) = uiController.onCloseWindow(smartCookieView)

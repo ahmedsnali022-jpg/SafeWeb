@@ -295,7 +295,7 @@
     <string name="faq">FAQ</string>
     <string name="faq_description">Frequently asked questions...</string>
 
-    <string name="block_source_default">Default hosts</string>
+    <string name="block_source_default">HaGeZi PRO mini (built in)</string>
     <string name="block_source_local">Local hosts file</string>
     <string name="block_source_local_description">File: %1$s</string>
     <string name="block_source_remote">Remote hosts file</string>
@@ -662,5 +662,6 @@
     <string name="safeweb_minutes">%1$d minutes</string>
     <string name="safeweb_days">%1$d days</string>
     <string name="safeweb_download_blocked">That file is on the hard-block list</string>
+    <string name="safeweb_popups_always_blocked">Pop-ups are always blocked. A link you tap that asks for a new window opens in this tab.</string>
     <!-- finish pages -->
 </resources>

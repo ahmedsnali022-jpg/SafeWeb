@@ -341,7 +341,9 @@ class SmartCookieView(
 
         if (userPreferences.javaScriptEnabled) {
             settings.javaScriptEnabled = true
-            settings.javaScriptCanOpenWindowsAutomatically = true
+            // SafeWeb: a page must never open a window on its own. A window.open()
+            // without a tap on the page is dropped outright.
+            settings.javaScriptCanOpenWindowsAutomatically = false
         } else {
             settings.javaScriptEnabled = false
             settings.javaScriptCanOpenWindowsAutomatically = false
@@ -362,8 +364,10 @@ class SmartCookieView(
 
         settings.blockNetworkImage = userPreferences.blockImagesEnabled
 
-        // TODO: see if crashes still apply
-        settings.setSupportMultipleWindows(userPreferences.popupsEnabled)
+        // SafeWeb: pop-ups are refused. With multiple windows off the WebView never asks
+        // for a new window, and a link the user tapped that carries target=_blank opens
+        // in the tab he is already on instead of being swallowed.
+        settings.setSupportMultipleWindows(false)
 
         settings.useWideViewPort = userPreferences.useWideViewPortEnabled
         settings.loadWithOverviewMode = userPreferences.overviewModeEnabled

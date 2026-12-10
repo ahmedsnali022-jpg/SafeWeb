@@ -36,11 +36,15 @@ class AssetsHostsDataSource constructor(
         emitter.onSuccess(HostsResult.Success(domains))
     }
 
-    override fun identifier(): String = "assets:${BuildConfig.VERSION_CODE}"
+    override fun identifier(): String = "assets:${BuildConfig.VERSION_CODE}:$BLOCKED_DOMAINS_LIST_VERSION"
 
     companion object {
         private const val TAG = "AssetsHostsDataSource"
         private const val BLOCKED_DOMAINS_LIST_FILE_NAME = "hosts.txt"
+
+        // SafeWeb: bump this whenever the bundled list changes, so an existing install
+        // rebuilds its hosts table instead of keeping the list it loaded before.
+        private const val BLOCKED_DOMAINS_LIST_VERSION = "hagezi-pro-mini-20261211"
     }
 
 }

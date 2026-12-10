@@ -44,4 +44,25 @@ size is re-copied automatically; a new class is a `classes.json` edit.
     ./gradlew :app:assembleScMainDebug      # applicationId com.safeweb.browser
 
 Debug builds are unsigned and install with `adb install`. GitHub Actions
-(`.github/workflows/android.yml`) builds both and uploads the APKs as an artifact.
+(`.github/workflows/android.yml`) builds both, attaches them to a GitHub Release and
+writes the build log tail to a `ci-status` branch.
+
+## Ads and trackers
+
+Ad blocking is on by default and needs no network. The built-in list is
+`app/src/main/assets/hosts.txt`, generated from HaGeZi's Multi PRO mini
+(`dnsmasq/pro.mini.txt`, 123,452 domains, GPL-3.0, snapshot 2026-12-11, source
+sha256 recorded in the file header). PRO mini is HaGeZi's own pick for browser and
+mobile ad blockers: only domains that appear on the Top 1M/10M popularity lists, so
+false positives stay rare. The upstream engine (bloom filter plus a SQLite table)
+is unchanged apart from a bulk insert and an index on the host column, which a
+six-figure list needs. Settings > Ad blocking still allows a local or remote hosts
+file and a per-site opt-out.
+
+## Pop-ups
+
+Pop-ups are refused. `setSupportMultipleWindows(false)` and
+`javaScriptCanOpenWindowsAutomatically=false` mean a page cannot open a window on
+its own, `onCreateWindow` returns false, and the settings toggle is shown disabled.
+A link the user taps that carries `target=_blank` navigates in the tab he is
+already on, so a deliberate tap is not swallowed.

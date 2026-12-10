@@ -31,6 +31,9 @@ class HostsDatabase @Inject constructor(
             "${DatabaseUtils.sqlEscapeString(KEY_NAME)} TEXT" +
             ')'
         db.execSQL(createHostsTable)
+        // SafeWeb: the built-in list carries ~123k domains, and every bloom-filter hit is
+        // confirmed with a lookup here, so the name column is indexed.
+        db.execSQL(createHostsIndex)
     }
 
     // Upgrading database
@@ -43,19 +46,26 @@ class HostsDatabase @Inject constructor(
 
     override fun addHosts(hosts: List<Host>): Completable = Completable.create {
         database.apply {
+            // SafeWeb: a compiled statement inside one transaction instead of one insert()
+            // call per row, which is what makes a six-figure list load in seconds.
+            val statement = compileStatement("INSERT INTO $TABLE_HOSTS_QUOTED($KEY_NAME_QUOTED) VALUES(?)")
             beginTransaction()
-
-            for (item in hosts) {
-                if (it.isDisposed) {
-                    endTransaction()
-                    it.onComplete()
-                    return@apply
+            try {
+                for (item in hosts) {
+                    if (it.isDisposed) {
+                        endTransaction()
+                        it.onComplete()
+                        statement.close()
+                        return@apply
+                    }
+                    statement.bindString(1, item.name)
+                    statement.executeInsert()
                 }
-                database.insert(TABLE_HOSTS, null, item.toContentValues())
+                setTransactionSuccessful()
+            } finally {
+                endTransaction()
+                statement.close()
             }
-
-            setTransactionSuccessful()
-            endTransaction()
         }
         it.onComplete()
     }
@@ -114,7 +124,7 @@ class HostsDatabase @Inject constructor(
     companion object {
 
         // Database version
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
 
         // Database name
         private const val DATABASE_NAME = "hostsDatabase"
@@ -125,6 +135,14 @@ class HostsDatabase @Inject constructor(
         // Host table columns names
         private const val KEY_ID = "id"
         private const val KEY_NAME = "url"
+
+        private val TABLE_HOSTS_QUOTED = DatabaseUtils.sqlEscapeString(TABLE_HOSTS)
+        private val KEY_NAME_QUOTED = DatabaseUtils.sqlEscapeString(KEY_NAME)
+
+        private val createHostsIndex =
+            "CREATE INDEX IF NOT EXISTS ${DatabaseUtils.sqlEscapeString(INDEX_HOSTS_NAME)} ON " +
+                "$TABLE_HOSTS_QUOTED($KEY_NAME_QUOTED)"
+        private const val INDEX_HOSTS_NAME = "hosts_url_index"
     }
 
 }
