@@ -1069,9 +1069,23 @@ class SmartCookieWebClient(
                 PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
                 PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
                 PolicyGate.Command.Unlock.Kind.AI -> requestAiVerdict(command.host, command.url)
+                PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
             }
         }
         return true
+    }
+
+    /** The block button is final, so it asks once and says so. */
+    private fun confirmPermanentBlock(host: String) {
+        MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.safeweb_block_permanent_title))
+                .setMessage(activity.getString(R.string.safeweb_block_permanent_message, host))
+                .setPositiveButton(activity.getString(R.string.safeweb_block_permanent_confirm)) { _, _ ->
+                    gate.lock().blockPermanently(host)
+                    smartCookieView.reload()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
     }
 
     private fun promptForPassword(host: String) {

@@ -78,6 +78,11 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 onClick = { updater -> showSafewebPassword(lock, updater) }
         )
         clickableDynamicPreference(
+                preference = SETTINGS_LOCKGRAM_PENDING,
+                summary = pendingSummary(lock),
+                onClick = { showPendingSites(lock) }
+        )
+        clickableDynamicPreference(
                 preference = SETTINGS_LOCKGRAM_COUNTDOWN,
                 summary = getString(R.string.safeweb_days, lock.countdownMinutes() / (24 * 60)),
                 onClick = { updater -> showSafewebMinutes(lock, updater, true) }
@@ -93,6 +98,51 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
         }
         else {
             passwordDialog()
+        }
+    }
+
+    private fun pendingSummary(lock: LockState): String {
+        val pending = lock.pendingCountdowns()
+        return if (pending.isEmpty()) getString(R.string.safeweb_pending_none)
+        else getString(R.string.safeweb_pending_count, pending.size)
+    }
+
+    /** Every site sitting in a countdown, with its timing, and a way to make the block final. */
+    private fun showPendingSites(lock: LockState) {
+        val pending = lock.pendingCountdowns()
+        if (pending.isEmpty()) {
+            Toast.makeText(activity, R.string.safeweb_pending_none, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val items = pending.map { (host, ms) ->
+            getString(R.string.safeweb_pending_item, host, remainingText(ms))
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_pending_title)
+                .setItems(items) { _, which ->
+                    val host = pending[which].first
+                    MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.safeweb_block_permanent_title)
+                            .setMessage(getString(R.string.safeweb_block_permanent_message, host))
+                            .setPositiveButton(R.string.safeweb_block_permanent_confirm) { _, _ ->
+                                lock.blockPermanently(host)
+                            }
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
+
+    private fun remainingText(ms: Long): String {
+        val minutes = (ms / 60_000L).coerceAtLeast(1L)
+        val days = minutes / (24 * 60)
+        val hours = (minutes % (24 * 60)) / 60
+        return when {
+            days > 0 && hours > 0 -> "$days d $hours h"
+            days > 0 -> "$days d"
+            hours > 0 -> "$hours h"
+            else -> "$minutes min"
         }
     }
 
@@ -322,6 +372,7 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_PASSWORD = "password"
         private const val SETTINGS_LOCKGRAM_STATUS = "safeweb_policy_status"
         private const val SETTINGS_LOCKGRAM_PASSWORD = "safeweb_password"
+        private const val SETTINGS_LOCKGRAM_PENDING = "safeweb_pending"
         private const val SETTINGS_LOCKGRAM_COUNTDOWN = "safeweb_countdown"
         private const val SETTINGS_LOCKGRAM_PASS = "safeweb_pass"
     }

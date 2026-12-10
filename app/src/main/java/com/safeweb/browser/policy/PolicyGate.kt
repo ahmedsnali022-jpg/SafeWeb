@@ -31,7 +31,7 @@ class PolicyGate(context: Context) {
     sealed class Command {
         object Back : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
-            enum class Kind { PASSWORD, COUNTDOWN, CANCEL, AI }
+            enum class Kind { PASSWORD, COUNTDOWN, CANCEL, AI, BLOCK }
         }
     }
 
@@ -83,7 +83,12 @@ class PolicyGate(context: Context) {
                 }
 
                 if (lock.hasPass(host)) return null
-                val reason = policy.navigationDecision(host)
+                var reason = policy.navigationDecision(host)
+                // A site the user blocked for good is final, whatever the allowlist says.
+                if (reason != NavBlockReason.NONE && lock.isPermanentlyBlocked(host)) {
+                    return if (navigation) htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
+                    else emptyForbidden()
+                }
                 if (reason == NavBlockReason.NONE) return null
                 return htmlResponse(page(host, uri, reason))
             }
@@ -130,6 +135,7 @@ class PolicyGate(context: Context) {
             "countdown" -> Command.Unlock.Kind.COUNTDOWN
             "cancel" -> Command.Unlock.Kind.CANCEL
             "ai" -> Command.Unlock.Kind.AI
+            "block" -> Command.Unlock.Kind.BLOCK
             else -> return null
         }
         val host = uri.getQueryParameter("host")?.lowercase()?.trimEnd('.') ?: return null

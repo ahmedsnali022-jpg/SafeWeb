@@ -664,4 +664,13 @@
     <string name="safeweb_download_blocked">That file is on the hard-block list</string>
     <string name="safeweb_popups_always_blocked">Pop-ups are always blocked. A link you tap that asks for a new window opens in this tab.</string>
     <!-- finish pages -->
+    <string name="safeweb_block_permanent_title">Block this site permanently?</string>
+    <string name="safeweb_block_permanent_message">%1$s will never open in SafeWeb again. This cannot be undone, not with the password, not by waiting, and not by clearing the app data.</string>
+    <string name="safeweb_block_permanent_confirm">Block it permanently</string>
+    <string name="safeweb_pending_title">Sites waiting out a countdown</string>
+    <string name="safeweb_pending_none">No site is waiting out a countdown.</string>
+    <string name="safeweb_pending_item">%1$s — unlocks in %2$s</string>
+    <string name="safeweb_pending_block">Block permanently</string>
+    <string name="safeweb_pending_setting">Sites waiting out a countdown</string>
+    <string name="safeweb_pending_count">%1$d waiting</string>
 </resources>

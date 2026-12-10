@@ -25,6 +25,9 @@
             android:singleLineTitle="false"
             android:title="@string/safeweb_set_password" />
         <Preference
+            android:key="safeweb_pending"
+            android:title="@string/safeweb_pending_setting" />
+        <Preference
             android:key="safeweb_countdown"
             android:singleLineTitle="false"
             android:title="@string/safeweb_countdown_length" />

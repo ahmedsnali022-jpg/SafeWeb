@@ -80,6 +80,12 @@ object BlockPage {
             }
             actions.append(
                 link(
+                    "safeweb://unlock?cmd=block&host=$encodedHost&u=$encodedUrl",
+                    "Block this site permanently (cannot be undone)"
+                )
+            )
+            actions.append(
+                link(
                     "safeweb://unlock?cmd=ai&host=$encodedHost&u=$encodedUrl",
                     "Ask an AI to judge this page"
                 )

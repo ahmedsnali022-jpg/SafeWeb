@@ -33,6 +33,8 @@ class LockState private constructor(private val context: Context) {
 
     data class Snapshot(
         val countdowns: MutableMap<String, Long> = mutableMapOf(),
+        /** Hosts the user blocked for good from the block page. Final: nothing removes them. */
+        val blocked: MutableSet<String> = mutableSetOf(),
         val passes: MutableMap<String, Long> = mutableMapOf(),
         var salt: String = "",
         var hash: String = "",
@@ -138,6 +140,35 @@ class LockState private constructor(private val context: Context) {
 
     // ---- password --------------------------------------------------------------------
 
+    // ---- permanent block -------------------------------------------------------------
+
+    /** True when the user blocked this host for good. It never expires and nothing clears it. */
+    fun isPermanentlyBlocked(host: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        suffixes(host).any { snapshot.blocked.contains(it) }
+    }
+
+    /** Block a host for good, and drop any wait or pass it had. There is no way back. */
+    fun blockPermanently(host: String) = synchronized(lock) {
+        ensureLoaded()
+        val key = host.lowercase().trimEnd('.')
+        if (key.isEmpty()) return@synchronized
+        snapshot.blocked.add(key)
+        snapshot.countdowns.remove(key)
+        snapshot.passes.remove(key)
+        persist()
+    }
+
+    /** Countdowns still running, longest first is not needed: soonest first. */
+    fun pendingCountdowns(): List<Pair<String, Long>> = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        snapshot.countdowns.entries
+            .filter { it.value > now }
+            .map { it.key to (it.value - now) }
+            .sortedBy { it.second }
+    }
+
     fun hasPassword(): Boolean = synchronized(lock) { ensureLoaded(); snapshot.hash.isNotEmpty() }
 
     fun setPassword(password: String) = synchronized(lock) {
@@ -168,6 +199,9 @@ class LockState private constructor(private val context: Context) {
             any = true
             for ((k, v) in parsed.countdowns) {
                 merged.countdowns[k] = maxOf(merged.countdowns[k] ?: 0L, v)
+            }
+            for (k in parsed.blocked) {
+                merged.blocked.add(k)
             }
             for ((k, v) in parsed.passes) {
                 val existing = merged.passes[k]
@@ -219,6 +253,7 @@ class LockState private constructor(private val context: Context) {
             put("v", 1)
             put("countdowns", jsonOf(snapshot.countdowns))
             put("passes", jsonOf(snapshot.passes))
+            put("blocked", org.json.JSONArray(snapshot.blocked.toList()))
             put("salt", snapshot.salt)
             put("hash", snapshot.hash)
             put("countdownMinutes", snapshot.countdownMinutes)
@@ -259,6 +294,12 @@ class LockState private constructor(private val context: Context) {
             }
             json.optJSONObject("passes")?.let { obj ->
                 for (key in obj.keys()) snap.passes[key.lowercase()] = obj.optLong(key)
+            }
+            json.optJSONArray("blocked")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val value = arr.optString(i, "")
+                    if (value.isNotEmpty()) snap.blocked.add(value.lowercase())
+                }
             }
             snap.salt = json.optString("salt", "")
             snap.hash = json.optString("hash", "")

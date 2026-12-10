@@ -1636,10 +1636,30 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         if (url.isSpecialUrl()) {
             return
         }
+        // SafeWeb: a blocked page leaves no trace in history, recent tabs or suggestions.
+        if (isBlockedPage(url)) {
+            return
+        }
 
         historyModel.visitHistoryEntry(url, title)
                 .subscribeOn(databaseScheduler)
                 .subscribe()
+    }
+
+    /** True when this address would be closed by the policy, so it must not be remembered. */
+    private fun isBlockedPage(url: String): Boolean {
+        val host = runCatching { android.net.Uri.parse(url).host?.lowercase()?.trimEnd('.') }
+                .getOrNull() ?: return false
+        if (host.isEmpty()) return false
+        val lock = com.safeweb.browser.policy.LockState.get(this)
+        if (lock.isPermanentlyBlocked(host)) return true
+        val state = com.safeweb.browser.policy.DomainPolicy.state(this)
+        if (state is com.safeweb.browser.policy.DomainPolicy.PolicyState.Ready) {
+            val policy = state.policy
+            if (policy.hardBlocked(host)) return true
+            if (policy.navigationDecision(host) != com.safeweb.browser.policy.NavBlockReason.NONE) return true
+        }
+        return false
     }
 
     /**
