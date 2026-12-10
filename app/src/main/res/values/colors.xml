@@ -88,4 +88,6 @@
     <color name="icon_inside_13">#333</color>
     <color name="icon_inside_14">#cd00ea</color>
     <color name="icon_inside_15">#03A9F4</color>
+    <!-- SafeWeb: referenced by the app-lock dialog layout; the value never existed in this tree. -->
+    <color name="textDarkPrimary">#DE000000</color>
 </resources>
