@@ -24,11 +24,17 @@ jobs:
 
       - id: sdk
         name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - id: licences
-        name: Accept SDK licences
-        run: yes | sdkmanager --licenses > /dev/null || true
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "sdk dir: $SDK"
+          ls "$SDK" || true
+          SDKM="$(command -v sdkmanager || echo "$SDK/cmdline-tools/latest/bin/sdkmanager")"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" \
+            || "$SDKM" --install "platforms;android-37" "build-tools;37.0.0" "platform-tools" || true
+          echo "sdk.dir=$SDK" > local.properties
 
       - id: chmod
         name: Grant execute permission for gradlew
@@ -81,7 +87,7 @@ jobs:
           git config user.name "ci"
           git checkout -B ci-status
           cat > ci-status.json <<JSON
-          {"status":"${{ job.status }}","run":"${{ github.run_number }}","sha":"${{ github.sha }}","checkout":"${{ steps.checkout.outcome }}","java":"${{ steps.java.outcome }}","sdk":"${{ steps.sdk.outcome }}","licences":"${{ steps.licences.outcome }}","chmod":"${{ steps.chmod.outcome }}","env":"${{ steps.env.outcome }}","build":"${{ steps.build.outcome }}","tests":"${{ steps.tests.outcome }}","artifact":"${{ steps.artifact.outcome }}","release":"${{ steps.release.outcome }}","time":"$(date -u +%FT%TZ)"}
+          {"status":"${{ job.status }}","run":"${{ github.run_number }}","sha":"${{ github.sha }}","checkout":"${{ steps.checkout.outcome }}","java":"${{ steps.java.outcome }}","sdk":"${{ steps.sdk.outcome }}","chmod":"${{ steps.chmod.outcome }}","env":"${{ steps.env.outcome }}","build":"${{ steps.build.outcome }}","tests":"${{ steps.tests.outcome }}","artifact":"${{ steps.artifact.outcome }}","release":"${{ steps.release.outcome }}","time":"$(date -u +%FT%TZ)"}
           JSON
           tail -c 20000 build.log > ci-tail.log 2>/dev/null
           git add -f ci-status.json ci-tail.log
