@@ -89,7 +89,16 @@ jobs:
           cat > ci-status.json <<JSON
           {"status":"${{ job.status }}","run":"${{ github.run_number }}","sha":"${{ github.sha }}","checkout":"${{ steps.checkout.outcome }}","java":"${{ steps.java.outcome }}","sdk":"${{ steps.sdk.outcome }}","chmod":"${{ steps.chmod.outcome }}","env":"${{ steps.env.outcome }}","build":"${{ steps.build.outcome }}","tests":"${{ steps.tests.outcome }}","artifact":"${{ steps.artifact.outcome }}","release":"${{ steps.release.outcome }}","time":"$(date -u +%FT%TZ)"}
           JSON
-          tail -c 20000 build.log > ci-tail.log 2>/dev/null
+          {
+            echo "=== compiler errors and warnings ==="
+            grep -nE '^(e: |w: )|error:|warning:' build.log 2>/dev/null | head -80
+            echo
+            echo "=== failure ==="
+            awk '/^FAILURE:/{f=1} f' build.log 2>/dev/null | head -c 5000
+            echo
+            echo "=== tail ==="
+            tail -c 2000 build.log 2>/dev/null
+          } > ci-tail.log
           git add -f ci-status.json ci-tail.log
           git commit -m "ci status ${{ github.run_number }}" > /dev/null
           git push -f origin ci-status
