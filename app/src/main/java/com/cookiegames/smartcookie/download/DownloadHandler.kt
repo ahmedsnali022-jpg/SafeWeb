@@ -19,6 +19,7 @@ import android.webkit.URLUtil
 import androidx.core.content.FileProvider
 import com.cookiegames.smartcookie.BuildConfig
 import com.cookiegames.smartcookie.MainActivity
+import com.cookiegames.smartcookie.R
 import com.cookiegames.smartcookie.database.downloads.DownloadsRepository
 import com.cookiegames.smartcookie.di.DatabaseScheduler
 import com.cookiegames.smartcookie.di.MainScheduler

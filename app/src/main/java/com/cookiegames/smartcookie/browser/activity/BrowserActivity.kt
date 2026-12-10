@@ -527,8 +527,6 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
             background.tint(getSearchBarColor(primaryColor, primaryColor))
         }
 
-        binding.drawerLayout.setDrawerShadow(R.drawable.drawer_right_shadow, GravityCompat.END)
-        binding.drawerLayout.setDrawerShadow(R.drawable.drawer_left_shadow, GravityCompat.START)
 
         var intent: Intent? = if (savedInstanceState == null) {
             intent
