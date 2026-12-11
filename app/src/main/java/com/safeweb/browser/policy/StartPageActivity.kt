@@ -227,8 +227,20 @@ class StartPageActivity : AppCompatActivity() {
         })
     }
 
+    /**
+     * The menu: protection first, because that is the screen he will want most often, then the
+     * rest of the settings. The settings list gets its own Protection row when that screen is
+     * rebuilt; this keeps the screen reachable until then.
+     */
     private fun openMenu() {
-        startActivity(Intent(this, com.cookiegames.smartcookie.settings.activity.SettingsActivity::class.java))
+        val items = arrayOf(getString(R.string.prot_title), getString(R.string.start_menu_settings))
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setItems(items) { _, which ->
+                val target = if (which == 0) ProtectionActivity::class.java
+                else com.cookiegames.smartcookie.settings.activity.SettingsActivity::class.java
+                startActivity(Intent(this, target))
+            }
+            .show()
     }
 }
 
