@@ -25,8 +25,17 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         injector.inject(this)
 
-        // set the theme
-        when (userPreferences.useTheme) {
+        // SafeWeb: the theme on screen, not the stored one. This screen used to read useTheme,
+        // which still says light on a phone that follows dark, so settings came up white while
+        // the page behind it was dark.
+        val theme = if (userPreferences.themeFollowSystem) {
+            val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            if (night) AppTheme.DARK else AppTheme.LIGHT
+        } else {
+            userPreferences.useTheme
+        }
+        when (theme) {
             AppTheme.LIGHT -> {
                 setTheme(R.style.Theme_SettingsTheme)
             }

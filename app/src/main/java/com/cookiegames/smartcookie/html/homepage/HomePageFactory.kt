@@ -58,9 +58,9 @@ class HomePageFactory @Inject constructor(
                     // Add background image
                     if(userPreferences.imageUrlString != ""){ tag("body") { attr("style", "background: url('" + userPreferences.imageUrlString + "') no-repeat scroll;") } }
 
-                    // Set search engine icon
-                    val iconSide = if (java.util.Locale.getDefault().language == "ar") "right 7px top 7px" else "7px 7px"
-                    id("search_input") { attr("style", "background: url('" + iconUrl + "') no-repeat scroll " + iconSide + ";background-size: 22px 22px;") }
+                    // The engine mark is its own element at the start of the row, so the field
+                    // no longer needs a background image and a padding guess to clear it.
+                    id("search_engine_icon") { attr("src", iconUrl) }
 
                     // Fill params in scripts
                     tag("script") {

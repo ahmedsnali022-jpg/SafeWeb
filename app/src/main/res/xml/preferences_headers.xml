@@ -12,7 +12,9 @@
         android:singleLineTitle="false"
         android:title="@string/prot_title"
         android:summary="@string/prot_header_summary">
-        <intent android:targetClass="com.safeweb.browser.policy.ProtectionActivity" />
+        <!-- The action, not targetClass: an <intent> with only a target class parses to an
+             empty Intent, which is what threw ActivityNotFoundException on this row. -->
+        <intent android:action="com.safeweb.browser.action.PROTECTION" />
     </androidx.preference.Preference>
 
     <androidx.preference.Preference

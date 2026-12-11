@@ -361,7 +361,9 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         }
 
         //TODO make sure dark theme flag gets set correctly
-        isDarkTheme = userPreferences.useTheme == AppTheme.DARK || userPreferences.useTheme == AppTheme.BLACK || isIncognito()
+        // SafeWeb: the theme on screen. The stored value still says light on a phone that
+        // follows dark, and every "make it dark" decision below hangs off this flag.
+        isDarkTheme = effectiveTheme() != AppTheme.LIGHT || isIncognito()
         shouldShowTabsInDrawer = userPreferences.showTabsInDrawer
         swapBookmarksAndTabs = userPreferences.bookmarksAndTabsSwapped
 
@@ -1528,15 +1530,14 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
 
         } //Reset theme without needing a restart
         else if(userPreferences.navbarColChoice == ChooseNavbarCol.NONE){
-            var currentColor = Color.WHITE
-            if(userPreferences.useTheme == AppTheme.LIGHT && !isIncognito()){
-                currentColor = ContextCompat.getColor(this, R.color.primary_color)
-            }
-            else if(userPreferences.useTheme == AppTheme.DARK || isIncognito()){
-                currentColor = ContextCompat.getColor(this, R.color.primary_color_dark)
-            }
-            else{
-                currentColor = ContextCompat.getColor(this, R.color.black)
+            // SafeWeb: the theme on screen, not the stored one. useTheme is still "light" on
+            // this phone because the migration to follow-the-phone left it alone, so reading it
+            // here painted a white strip over a dark window and hid the address bar.
+            val currentColor = when {
+                isIncognito() -> ContextCompat.getColor(this, R.color.primary_color_dark)
+                effectiveTheme() == AppTheme.DARK -> ContextCompat.getColor(this, R.color.safeweb_surface_low_dark)
+                effectiveTheme() == AppTheme.BLACK -> ContextCompat.getColor(this, R.color.black)
+                else -> ContextCompat.getColor(this, R.color.primary_color)
             }
             changeToolbarBackground(null, null)
             tabBackground?.tint(currentColor)

@@ -15,23 +15,52 @@
 </head>
 <style>
 
+    :root {
+        --page: #ffffff;
+        --card: #f4f2ee;
+        --line: #ded9d0;
+        --text: #1c1b17;
+        --muted: #6b675d;
+        --accent: #2e5d4c;
+        --on-accent: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --page: #121311;
+            --card: #1d1e1b;
+            --line: #3f403a;
+            --text: #e6e3da;
+            --muted: #a8a49a;
+            --accent: #9bd1b7;
+            --on-accent: #00382a;
+        }
+    }
+
     body {
-        background: #ffffff;
+        background: var(--page);
+        color: var(--text);
         text-align: center;
         margin: 0px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
 
     }
     
+    /* The field is one row of the component: no padding tricks, no background image. */
     #search_input {
-        height: 35px;
-        width: 100%;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 40px;
+        padding: 0;
         outline: none;
         border: none;
         font-size: 16px;
-        background-color: transparent;
-        padding-left:35px
+        line-height: 40px;
+        background: transparent !important;
+        background-image: none !important;
+        color: var(--text);
+        text-align: start;
     }
+    #search_input::placeholder { color: var(--muted); }
     
     span {
         display: block;
@@ -40,33 +69,61 @@
         vertical-align: middle;
     }
     
+    /* One search component: a surface card with the engine mark, the field, and a single
+       accent button. Logical properties, so Arabic mirrors without a second rule. */
     .search_bar {
-        display: table;
-        vertical-align: middle;
-        width: 90%;
-        height: 35px;
-        max-width: 500px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        width: calc(100% - 32px);
+        max-width: 520px;
+        height: 52px;
         margin: 0 auto;
-        background-color: #fff;
-        -moz-box-shadow: 0 0 2px #bbb;
-        -webkit-box-shadow: 0 0 2px #bbb;
-        box-shadow: 0 0 2px #bbb;
-        color: #444;
-        -moz-border-radius: 2px;
-        -webkit-border-radius: 2px;
-        border-radius: 20px;
+        padding-block: 0;
+        padding-inline-start: 14px;
+        padding-inline-end: 8px;
+        background-color: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        box-shadow: none;
+        color: var(--text);
+    }
+    .search_bar .engine {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        overflow: visible;
+    }
+    .search_bar .engine img {
+        display: block;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        border-radius: 0;
     }
     
     #search_submit {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        float: none;
+        width: 36px;
+        height: 36px;
+        padding: 0;
         outline: none;
-        height: 37px;
-        float: right;
-        color: #404040;
-        font-size: 16px;
-        font-weight: bold;
         border: none;
-        background-color: transparent;
+        border-radius: 50%;
+        background-color: var(--accent);
     }
+    #search_submit svg { display: block; width: 20px; height: 20px; }
+    #search_submit svg path[fill="none"] { fill: none; }
+    #search_submit svg path:not([fill="none"]) { fill: var(--on-accent); }
     
     .outer {
         display: table;
@@ -278,19 +335,10 @@ img {
     html[dir="rtl"] .edit {
         float: left !important;
     }
-    /* The engine icon sits on the right in Arabic, so the text keeps clear of it. */
-    html[dir="rtl"] #search_input {
-        padding-left: 0;
-        padding-right: 35px;
-        text-align: right;
-    }
 
     @media (prefers-color-scheme: dark) {
         body { background: #14161a; color: #e7e9ee; }
         .text { color: #e7e9ee; }
-        #search_input { background-color: #1e2128 !important; color: #e7e9ee !important; }
-        #search_input::placeholder { color: #8a92a0; }
-        #search_submit { background-color: #1e2128 !important; }
         .shortcuts { box-shadow: 0 0 2px #2c313a !important; }
         .button-material { color: #e7e9ee !important; background-color: #1e2128 !important; }
         .link-label { color: #a9b0bd; }
@@ -305,13 +353,11 @@ img {
                 <h2 class="text">SafeWeb</h2>
                 <br />
                 <br />
-                <div class="search_bar" id="search_bar" autocomplete="off">
-                    <button id="search_submit" value="Search"><img alt="\" style="display: inline-block;" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJub25lIiBkPSJNMCAwaDI0djI0SDBWMHoiLz48cGF0aCBkPSJNMTUuNSAxNGgtLjc5bC0uMjgtLjI3YzEuMi0xLjQgMS44Mi0zLjMxIDEuNDgtNS4zNC0uNDctMi43OC0yLjc5LTUtNS41OS01LjM0LTQuMjMtLjUyLTcuNzkgMy4wNC03LjI3IDcuMjcuMzQgMi44IDIuNTYgNS4xMiA1LjM0IDUuNTkgMi4wMy4zNCAzLjk0LS4yOCA1LjM0LTEuNDhsLjI3LjI4di43OWw0LjI1IDQuMjVjLjQxLjQxIDEuMDguNDEgMS40OSAwIC40MS0uNDEuNDEtMS4wOCAwLTEuNDlMMTUuNSAxNHptLTYgMEM3LjAxIDE0IDUgMTEuOTkgNSA5LjVTNy4wMSA1IDkuNSA1IDE0IDcuMDEgMTQgOS41IDExLjk5IDE0IDkuNSAxNHoiLz48L3N2Zz4=" />
-                    </button>
-                    
-                    <span>
-                        <input class="search" type="text" value="" id="search_input" placeholder="Search" style="background: url('${IMAGE}') no-repeat scroll 7px 7px;"/>
-                    </span>
+                <div class="search_bar" id="search_bar">
+                    <span class="engine"><img id="search_engine_icon" src="" alt="" /></span>
+                    <input class="search" type="text" value="" id="search_input" placeholder="Search"
+                           dir="auto" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                    <button id="search_submit" type="button" aria-label="Search"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="none" d="M0 0h24v24H0V0z"/><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
                 </div>
                 <br />
                 <br />

@@ -55,7 +55,14 @@
             android:name="com.safeweb.browser.policy.ProtectionActivity"
             android:exported="false"
             android:theme="@style/Theme.SettingsTheme"
-            android:label="@string/prot_title" />
+            android:label="@string/prot_title">
+            <!-- The settings row starts this screen by action, so the row never has to name a
+                 package: a target class alone parses to an empty Intent. -->
+            <intent-filter>
+                <action android:name="com.safeweb.browser.action.PROTECTION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name="com.safeweb.browser.policy.StartPageActivity"
