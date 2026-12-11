@@ -199,7 +199,7 @@ class BrowserPolicy(
         val table = ads ?: return false
         if (essentials.matches(host)) return false
         if (explicitlyAllowed(host, false)) return false
-        return table.contains(host)
+        return table.matches(host)
     }
 
     fun explicitlyAllowed(host: String, userAllowed: Boolean = false): Boolean =
