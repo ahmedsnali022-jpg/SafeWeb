@@ -37,7 +37,8 @@ class AboutSettingsFragment : AbstractSettingsFragment() {
                 onClick = { }
         )
 
-        findPreference(SETTINGS_SHARE_CRASH)?.setOnPreferenceClickListener {
+        val sharePref: androidx.preference.Preference? = findPreference(SETTINGS_SHARE_CRASH)
+        sharePref?.setOnPreferenceClickListener {
             shareCrashLog()
             true
         }
@@ -46,7 +47,7 @@ class AboutSettingsFragment : AbstractSettingsFragment() {
         aboutPref!!.setOnPreferenceClickListener {
             val builder = MaterialAlertDialogBuilder(requireContext())
             builder.setTitle("SafeWeb " + BuildConfig.BUILD_LABEL)
-            builder.setMessage("What's new:\n- New settings page")
+            builder.setMessage(getString(R.string.about_whats_new))
 
 
             builder.setPositiveButton(resources.getString(R.string.action_ok)){ dialogInterface, which ->

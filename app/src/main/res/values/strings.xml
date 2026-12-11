@@ -792,4 +792,5 @@
     <string name="safeweb_allow_permanent_title">Allow this site for good?</string>
     <string name="safeweb_allow_permanent_message">SafeWeb remembers %1$s as allowed and stops asking. You can undo it from Protection.</string>
     <string name="safeweb_allow_permanent_confirm">Allow it</string>
+    <string name="about_whats_new">What is new:\n- Protection shows the ad list and the sites you allowed\n- The crash log can be shared from About\n- The menu is grouped, with round buttons\n- Dark follows the phone, and the cards are dark too</string>
 </resources>

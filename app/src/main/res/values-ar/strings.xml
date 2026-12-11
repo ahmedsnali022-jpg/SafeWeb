@@ -681,4 +681,5 @@
     <string name="safeweb_allow_permanent_confirm">اسمح به</string>
     <string name="settings_browser">المتصفح</string>
     <string name="settings_browser_explain">اللغة ومحرك البحث وحجم النص</string>
+    <string name="about_whats_new">الجديد:\n- شاشة الحماية بتعرض قائمة الإعلانات والمواقع اللي سمحت بها\n- سجل الأعطال ممكن يتبعت من شاشة حول\n- القائمة بقت مجموعات وأزرار مدورة\n- الوضع الداكن بيتبع الموبايل والكروت بقت داكنة كمان</string>
 </resources>
