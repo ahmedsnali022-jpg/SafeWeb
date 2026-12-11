@@ -59,7 +59,8 @@ class HomePageFactory @Inject constructor(
                     if(userPreferences.imageUrlString != ""){ tag("body") { attr("style", "background: url('" + userPreferences.imageUrlString + "') no-repeat scroll;") } }
 
                     // Set search engine icon
-                    id("search_input") { attr("style", "background: url('" + iconUrl + "') no-repeat scroll 7px 7px;background-size: 22px 22px;") }
+                    val iconSide = if (java.util.Locale.getDefault().language == "ar") "right 7px top 7px" else "7px 7px"
+                    id("search_input") { attr("style", "background: url('" + iconUrl + "') no-repeat scroll " + iconSide + ";background-size: 22px 22px;") }
 
                     // Fill params in scripts
                     tag("script") {

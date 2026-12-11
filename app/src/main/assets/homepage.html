@@ -248,6 +248,17 @@ img {
 
 
 
+    /* Arabic reads right to left: keep the shortcut row centred and the search icon on the right. */
+    html[dir="rtl"] .shortcuts {
+        left: 0;
+        transform: none;
+        margin-right: auto !important;
+        margin-left: auto !important;
+    }
+    html[dir="rtl"] .edit {
+        float: left !important;
+    }
+
     @media (prefers-color-scheme: dark) {
         body { background: #14161a; color: #e7e9ee; }
         .text { color: #e7e9ee; }
