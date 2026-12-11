@@ -280,10 +280,10 @@ class LightningDialogBuilder @Inject constructor(
         url: String
     ) = BrowserDialog.show(activity, R.string.action_history,
         DialogItem(title = R.string.dialog_open_new_tab) {
-            val i = Intent(Intent.ACTION_VIEW, url.toUri())
-            i.setData(Uri.parse(url))
-            i.setPackage(activity.packageName)
-            startActivity(activity as Context, i, null)
+            // SafeWeb: our own activity, not ACTION_VIEW, so no chooser can take the address.
+            val i = Intent(activity, com.cookiegames.smartcookie.browser.activity.BrowserActivity::class.java)
+            i.data = url.toUri()
+            activity.startActivity(i)
         },
         DialogItem(title = R.string.action_share) {
             IntentUtils(activity).shareUrl(url, null)

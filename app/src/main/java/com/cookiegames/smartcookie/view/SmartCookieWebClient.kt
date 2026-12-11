@@ -1081,9 +1081,7 @@ class SmartCookieWebClient(
             type.startsWith("application/vnd.openxmlformats") ||
             type.startsWith("application/vnd.oasis.opendocument") ||
             type.startsWith("application/vnd.ms-") ||
-            type == "application/rtf" ||
-            type == "application/json" ||
-            type == "application/zip"
+            type == "application/rtf"
     }
 
     private fun getAllSslErrorMessageCodes(error: SslError): List<Int> {

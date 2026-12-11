@@ -133,20 +133,9 @@ class PopUpClass {
             }
         }
 
-        val uri = Uri.parse(currentUrl)
-        val intent = Intent(Intent.ACTION_VIEW, uri)
-        val packageManager: PackageManager = activity.packageManager
-        if (intent.resolveActivity(packageManager) == null || intent.resolveActivity(packageManager).packageName == activity.applicationContext.packageName || currentUrl.isSpecialUrl()) {
-            popupView.findViewById<ImageButton>(R.id.open_in_app).visibility = View.GONE
-        }
-
-        popupView.findViewById<ImageButton>(R.id.open_in_app).setOnClickListener {
-            val components = arrayOf(ComponentName(activity, BrowserActivity::class.java))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-                activity.startActivity(Intent.createChooser(intent, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,components))
-            else activity.startActivity(intent)
-            popupWindow.dismiss()
-        }
+        // SafeWeb: no chooser that can hand the address to another browser, so the button is
+        // never shown. Share stays; that is him sending a link, not the browser escaping.
+        popupView.findViewById<ImageButton>(R.id.open_in_app).visibility = View.GONE
 
         popupView.findViewById<ImageButton>(R.id.bookmark_option).setOnClickListener {
             val bookmark = Bookmark.Entry(currentUrl!!, currentView!!.title, 0, Bookmark.Folder.Root)
@@ -372,13 +361,7 @@ class PopUpClass {
                     val locale = Resources.getSystem().configuration.locale
                     currentView?.loadUrl("https://www.translatetheweb.com/?from=&to=$locale&dl=$locale&a=$currentUrl")
                 }
-                "open_in_app" -> {
-                    val components = arrayOf(ComponentName(activity, BrowserActivity::class.java))
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-                        activity.startActivity(Intent.createChooser(intent, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,components))
-                    else activity.startActivity(intent)
-                    popupWindow.dismiss() // 13 - Open in App
-                }
+                "open_in_app" -> popupWindow.dismiss() // SafeWeb: never leaves the browser
             }
             popupWindow.dismiss()
         }
