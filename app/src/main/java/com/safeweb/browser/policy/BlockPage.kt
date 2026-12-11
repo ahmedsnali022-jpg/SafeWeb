@@ -20,6 +20,21 @@ object BlockPage {
 
     private fun langAttr(): String = if (arabic()) " lang=\"ar\" dir=\"rtl\"" else " lang=\"en\""
 
+    /** The proxy details arrive in English; the Arabic page says them in Arabic. */
+    private fun detailText(detail: String): String {
+        if (!arabic()) return detail
+        return when {
+            detail.startsWith("an IPFS gateway") -> "بوابة IPFS"
+            detail.startsWith("a translated copy") -> "نسخة مترجمة من موقع تاني"
+            detail.startsWith("a translator") -> "مترجم بيجيب الصفحة بدالك"
+            detail.startsWith("a cache or archive") -> "كاش أو أرشيف بيقدم نسخ مخزنة من الصفحات"
+            detail.startsWith("a Wayback playback") -> "نسخة محفوظة من صفحة تانية في Wayback"
+            detail.startsWith("a link that asks a server to fetch") -> "رابط بيطلب من سيرفر يجيب الصفحة"
+            detail == "a proxy" -> "وسيط"
+            else -> detail
+        }
+    }
+
     fun html(
         host: String,
         url: String,
@@ -57,7 +72,7 @@ object BlockPage {
                             "somewhere else and hands it over, so the site you would be reading is " +
                             "not the site this browser is talking to. There is no way past this page " +
                             "for this address.",
-                    "العنوان ده ${escape(detail ?: "وسيط")}. الوسيط بيجيب الصفحة من مكان تاني " +
+                    "العنوان ده ${escape(detailText(detail ?: "a proxy"))}. الوسيط بيجيب الصفحة من مكان تاني " +
                             "ويسلمها لك، فالموقع اللي هتقراه مش الموقع اللي المتصفح بيتكلم معاه. " +
                             "مفيش طريق يتعدى الصفحة دي للعنوان ده."
                 )
