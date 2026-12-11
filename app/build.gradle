@@ -43,6 +43,12 @@ android {
 
     buildTypes {
         debug {
+            // SafeWeb: sign debug APKs with the pinned release key too. The debug signature
+            // otherwise changes on every CI run, which changes Settings.Secure.ANDROID_ID
+            // (it is scoped to the signing key) and would orphan the device-bound lock.
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             multiDexEnabled true
             minifyEnabled false
             shrinkResources false
