@@ -239,7 +239,7 @@ class PolicyGate(context: Context) {
         host = host,
         url = uri.toString(),
         reason = reason,
-        countdownMs = lock.countdownRemaining(host),
+        countdownMs = maxOf(lock.countdownRemaining(host), lock.unlistedWaitRemaining(host)),
         hasPassword = lock.hasPassword(),
         countdownMinutes = lock.countdownMinutes(),
         tampered = lock.tampered(),

@@ -49,6 +49,14 @@ class LockState private constructor(private val context: Context) {
         var lockedUntil: Long = 0L,
         /** How long a site on no list waits before it opens. Ten minutes by default. */
         var unlistedWaitMinutes: Int = DEFAULT_UNLISTED_WAIT_MINUTES,
+        /**
+         * Unlisted sites waiting to open: the host he asked for, to the moment it opens.
+         * One entry per site and not per suffix, because this is also the list the Waiting
+         * screen draws, and a site must be one row there.
+         */
+        val waits: MutableMap<String, Long> = mutableMapOf(),
+        /** When each of those waits started, so the bar can show elapsed over the window. */
+        val waitStarts: MutableMap<String, Long> = mutableMapOf(),
     )
 
     private val lock = Any()
@@ -144,17 +152,34 @@ class LockState private constructor(private val context: Context) {
      */
     fun startUnlistedWait(host: String): Long = synchronized(lock) {
         ensureLoaded()
-        val running = countdownRemaining(host)
-        if (running > 0) return@synchronized running
+        val key = host.lowercase().trimEnd('.')
         val now = System.currentTimeMillis()
+        val running = snapshot.waits[key] ?: 0L
+        if (running > now) return@synchronized running - now
         val deadline = now + snapshot.unlistedWaitMinutes * 60_000L
-        for (suffix in suffixes(host)) {
-            val existing = snapshot.countdowns[suffix] ?: 0L
-            if (deadline > existing) snapshot.countdowns[suffix] = deadline
-        }
+        snapshot.waits[key] = deadline
+        snapshot.waitStarts[key] = now
         snapshot.lastSeen = now
         persist()
         deadline - now
+    }
+
+    /** Milliseconds left on this site's wait, 0 when it is not waiting. */
+    fun unlistedWaitRemaining(host: String): Long = synchronized(lock) {
+        ensureLoaded()
+        val deadline = snapshot.waits[host.lowercase().trimEnd('.')] ?: 0L
+        val now = System.currentTimeMillis()
+        if (deadline > now) deadline - now else 0L
+    }
+
+    /** The sites waiting to open, nearest first, as host, start and deadline. */
+    fun unlistedWaits(): List<Triple<String, Long, Long>> = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        snapshot.waits.entries
+            .filter { it.value > now }
+            .sortedBy { it.value }
+            .map { Triple(it.key, snapshot.waitStarts[it.key] ?: (it.value - snapshot.unlistedWaitMinutes * 60_000L), it.value) }
     }
 
     /**
@@ -163,9 +188,9 @@ class LockState private constructor(private val context: Context) {
      */
     fun cancelEntry(host: String) = synchronized(lock) {
         ensureLoaded()
-        for (suffix in suffixes(host)) {
-            snapshot.countdowns.remove(suffix)
-        }
+        val key = host.lowercase().trimEnd('.')
+        snapshot.waits.remove(key)
+        snapshot.waitStarts.remove(key)
         snapshot.lastSeen = System.currentTimeMillis()
         persist()
     }
@@ -204,6 +229,8 @@ class LockState private constructor(private val context: Context) {
         snapshot.blocked.add(key)
         snapshot.countdowns.remove(key)
         snapshot.passes.remove(key)
+        snapshot.waits.remove(key)
+        snapshot.waitStarts.remove(key)
         persist()
     }
 
@@ -345,6 +372,12 @@ class LockState private constructor(private val context: Context) {
         for (file in stateFiles()) {
             val parsed = readFile(file) ?: continue
             any = true
+            for ((k, v) in parsed.waits) {
+                merged.waits[k] = maxOf(merged.waits[k] ?: 0L, v)
+            }
+            for ((k, v) in parsed.waitStarts) {
+                merged.waitStarts[k] = minOf(merged.waitStarts[k] ?: v, v)
+            }
             for ((k, v) in parsed.countdowns) {
                 merged.countdowns[k] = maxOf(merged.countdowns[k] ?: 0L, v)
             }
@@ -380,6 +413,9 @@ class LockState private constructor(private val context: Context) {
         val now = System.currentTimeMillis()
         if (snapshot.lastSeen > now + 60_000L) {
             val skew = snapshot.lastSeen - now
+            for (k in snapshot.waits.keys.toList()) {
+                snapshot.waits[k] = snapshot.waits[k]!! + skew
+            }
             for (k in snapshot.countdowns.keys.toList()) {
                 snapshot.countdowns[k] = snapshot.countdowns[k]!! + skew
             }
@@ -388,6 +424,22 @@ class LockState private constructor(private val context: Context) {
             }
         }
         sweepExpired(now)
+        sweepExpiredWaits(now)
+    }
+
+    /**
+     * A wait that has run out opens the site and leaves the list. Kept separate from the long
+     * countdown so the Waiting screen can never show one as if it were the other.
+     */
+    private fun sweepExpiredWaits(now: Long) {
+        val expired = snapshot.waits.filterValues { it <= now }
+        if (expired.isEmpty()) return
+        for (host in expired.keys) {
+            snapshot.waits.remove(host)
+            snapshot.waitStarts.remove(host)
+            snapshot.allowed.add(host)
+        }
+        persist()
     }
 
     /** Countdowns that have run out turn into one pass, once. */
@@ -407,6 +459,8 @@ class LockState private constructor(private val context: Context) {
         val payload = JSONObject().apply {
             put("v", 1)
             put("countdowns", jsonOf(snapshot.countdowns))
+            put("waits", jsonOf(snapshot.waits))
+            put("waitStarts", jsonOf(snapshot.waitStarts))
             put("passes", jsonOf(snapshot.passes))
             put("blocked", org.json.JSONArray(snapshot.blocked.toList()))
             put("allowed", org.json.JSONArray(snapshot.allowed.toList()))
@@ -448,6 +502,12 @@ class LockState private constructor(private val context: Context) {
             }
             val json = JSONObject(payload)
             val snap = Snapshot()
+            json.optJSONObject("waits")?.let { obj ->
+                for (key in obj.keys()) snap.waits[key.lowercase()] = obj.optLong(key)
+            }
+            json.optJSONObject("waitStarts")?.let { obj ->
+                for (key in obj.keys()) snap.waitStarts[key.lowercase()] = obj.optLong(key)
+            }
             json.optJSONObject("countdowns")?.let { obj ->
                 for (key in obj.keys()) snap.countdowns[key.lowercase()] = obj.optLong(key)
             }
