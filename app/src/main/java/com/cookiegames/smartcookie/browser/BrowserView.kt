@@ -6,6 +6,13 @@ import androidx.annotation.StringRes
 
 interface BrowserView {
 
+    /**
+     * Asked before the app itself starts a navigation on the user's behalf: a menu entry, a
+     * tab opened from a link. Returns true when the navigation was refused and a reason was
+     * shown instead, so the caller must not open anything.
+     */
+    fun refuseAppNavigation(url: String, onProceed: () -> Unit): Boolean = false
+
     fun setTabView(view: View)
 
     fun removeTabView()

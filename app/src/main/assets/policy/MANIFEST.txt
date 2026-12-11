@@ -1,12 +1,50 @@
 Lockgram domain policy tables
-Build: 2026-12-10/11 inputs, repo commit e78b184
+Version: 2026.12.11.6
 
-Shipped binaries:
-  safe-domains-h64.bin      964,303 domains   7,714,424 B
-  hard-block-h64.bin        834,877 entries   6,679,016 B
-  essentials-h64.bin         18,042 entries     144,336 B
-  shared-hosting-h64.bin        220 entries       1,760 B
-  total 14,539,536 B
+Table build times (from each table's own stats file):
+  safe-domains      2026-12-11T07:07:35Z
+  hard-block        2026-12-11T07:07:43Z
+  essentials        2026-12-11T07:07:47Z
+  shared-hosting    2026-12-11T07:07:45Z
+  arab-cctl         2026-12-11T07:07:48Z
+  name-rule-allow   2026-12-11T07:07:50Z
+  adult-confirmed   2026-12-11T07:07:51Z
+  adult-suspect     2026-12-11T07:07:53Z
+  ads               2026-12-11T07:56:13Z
+
+Packaged from a clean working tree at commit 3f12f38: that commit is exactly the state packaged.
+The tables above are from the build times listed, not from this commit.
+
+Shipped binaries (entries = bytes / 8):
+  ads-h64.bin                 234,638 entries      1,877,104 B
+  adult-confirmed-h64.bin         879 entries          7,032 B
+  adult-suspect-h64.bin         3,650 entries         29,200 B
+  arab-cctl-h64.bin                22 entries            176 B
+  essentials-h64.bin           18,042 entries        144,336 B
+  hard-block-h64.bin        1,877,197 entries     15,017,576 B
+  name-rule-allow-h64.bin          17 entries            136 B
+  safe-domains-h64.bin        959,452 entries      7,675,616 B
+  shared-hosting-h64.bin        4,702 entries         37,616 B
+  total                                           24,788,792 B
+
+The hard block carries the adult union minus the suspect tier, so adult domains
+are blocked as subresources too. adult-confirmed (879) is in the
+hard block with no override. adult-suspect (3,650) is a separate table:
+blocked by default, and the user's allow wins over it. Verify with verify_no_adult.py
+and verify_tiers.py; a build that does not print PASS on both is not a build.
+
+ads carries 234,638 entries and is consulted for SUBRESOURCES ONLY: an ad domain never loads inside a
+page, but navigating to one as a destination is decided by the other tables, because
+9,974 of its entries are allowlisted destinations. Source: HaGeZi Multi PRO, GPL-3.0;
+the license and the About-screen string are in LICENSES/hagezi-dns-blocklists.txt.
+Essentials is checked before ads, which is what keeps the 4 government analytics hosts
+on that list working.
+
+shared-hosting carries 4,702 class entries. The membership tests for
+free dynamic DNS, tunnel/edge relay and anonymous page publishing are written in the
+header of data/shared-hosting-domains.txt. refresh_sh_class.py --apply rewrites the
+FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in use)
+and --check re-verifies that every entry is still live.
 
 Not included: safe-domains.txt and hard-block.txt, the plain-text dumps of the
 two big tables (they would take the archive past 20 MB). fetch_and_build.sh
@@ -18,14 +56,29 @@ is a grant for everything under it. Lookup order and Kotlin:
 lockgram-allowlist/lookup/SafeDomainTable.kt.
 
 sha256:
+  9d1123872ee0e46c62fa7d2d8a3eb73e1e6f430cc49c4b69c8849668e95882c0     1877104  tables/ads-h64.bin
+  ce9a69a3be54e8e21f243222a26fdc93b59cc10d6d58ba4e3ac03fa742e7365a     2386191  tables/ads-stats.json
+  2a7fa11f4fa208f6a24566513f824f2bdefde087204a6de292a1eaa9ea41d9c3     4716276  tables/ads.txt
+  0eab96a7c96d930265092726e82fe3642e0d8da201ffc1cdf811641673dd314d        7032  tables/adult-confirmed-h64.bin
+  dbf3ab4e7e619beadddc932d2924afc15a28014fdf18456b06396d253af77563         540  tables/adult-confirmed-stats.json
+  1d82d3bcdf60960b3d8dcc46054355bdea2fe1cdf9909c6fc11b998a8cb4ad7b       12279  tables/adult-confirmed.txt
+  99b4b2420a50f6a7399ee0037fc21a79d3af9a7cb8830147e6de193e192aed88       29200  tables/adult-suspect-h64.bin
+  7b2e674fef11503e4b917cba4d08116799d33b9137e507bdd84fe8c0c9c30038         537  tables/adult-suspect-stats.json
+  89e78c50961dab19b8874f36cd46642361daffab4a37656cdaca6a9ca93cbcd9       51250  tables/adult-suspect.txt
+  74b61c7616af1f063e4e0a775e7340df5aeb4b920e652222235fc0af020a53c8         176  tables/arab-cctl-h64.bin
+  cd89ef90ecc033cec7f5f90cf8c9282f0427911067c28f8f50bda162d8b62a7b       86605  tables/arab-cctl-stats.json
+  b0188c18a81ef82277efc072d66aa17fd56f3e5147e507c69f416dec211df80f          66  tables/arab-cctl.txt
   da642e255d337203fd20d33187e3fdce7f26f42b106c2d34f9e61ef7bc518c58      144336  tables/essentials-h64.bin
-  37a9ad49712c71603ebdab5fe30ac2c12140afdabb9a4a03a30dfd3d96359165      108857  tables/essentials-stats.json
+  eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  f12d90d53af957d3552147ee3f65ac1b532c383fc8a0c1d2a6a45fdb948ebc60     6679016  tables/hard-block-h64.bin
-  d575c1e633ef320bac544357e14ae5e0229c5561432183ff2c932f0b5789ce57         747  tables/hard-block-stats.json
-  095f8142b0e60645d3a90ed260f3456e64a51a6e60e7184f452cd009d2852dd6     7714424  tables/safe-domains-h64.bin
-  c2ea7f15434afe49f08884a7a8c7353ffc761fb708bab9ca64c83caece006473      750545  tables/safe-domains-removed.txt
-  361e8655f0975989204a400472323d0425188b4121f5af1f65b3d04e752973bc        7835  tables/safe-domains-stats.json
-  4958ce355dedd658f92c8bbde52627dcdd9fb21e21765c03c40df498c36a7383        1760  tables/shared-hosting-h64.bin
-  c6e6bc561fc55a5f22efe82a171f0182c4d86078f63d5dd13192ab0e590507a9         691  tables/shared-hosting-stats.json
-  9641a98885365f1ada6131d9b169b53141de2694b9bc557811a69ef3f33dc5ec        4720  tables/shared-hosting.txt
+  e2cb4147953f314a94aade0a58a51526ce64a5116582484692dbdd899c4df092    15017576  tables/hard-block-h64.bin
+  18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
+  b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
+  a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
+  b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
+  8842d2ba163aa8aea326520c40a4f789d0f77b43a5d63279acbde4dba3eeee0c     7675616  tables/safe-domains-h64.bin
+  2a6b809380b3ece13f891fc6c0c0918eb88e05986caa37a228e513083e645300      850497  tables/safe-domains-removed.txt
+  c20bea7d806c03c6c2b896df0e9fc00660c0374b6cb4428b577d1b5b0fcb2357        8426  tables/safe-domains-stats.json
+  21171272ddd32eb99b29016d224b68be2fcf7d7248567b1b169e651646e5d752       37616  tables/shared-hosting-h64.bin
+  6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
+  80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt

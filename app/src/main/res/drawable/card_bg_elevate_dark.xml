@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SafeWeb: the search pill on a dark chrome. The upstream drawable put a hardcoded
+     white inner shape under a dark rounded one, which is why the pill stayed white in
+     dark mode whatever the theme said. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android" >
+
+    <item>
+        <shape
+            android:dither="true"
+            android:shape="rectangle" >
+            <corners android:radius="24dp" />
+
+            <solid android:color="@color/safeweb_strip_dark" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape
+            android:dither="true"
+            android:shape="rectangle" >
+            <corners android:radius="23dp" />
+
+            <solid android:color="#1e2128" />
+        </shape>
+    </item>
+
+</layer-list>

@@ -98,6 +98,19 @@ enum class NavBlockReason {
 
     /** The page text itself contained a blocked word. The site is not blacklisted. */
     WORD,
+
+    /**
+     * The page wrote almost nothing of its own and pulls its scripts or frames from a host
+     * nobody vetted: a shell around content fetched elsewhere, or a page that paints its
+     * text instead of writing it. Decided after load, from the rendered page.
+     */
+    SHELL,
+
+    /**
+     * Not a web page at all: intent://, market://, a custom scheme. SafeWeb refuses it rather
+     * than handing it to another app, and says so instead of doing nothing.
+     */
+    SCHEME,
 }
 
 /**
@@ -166,6 +179,14 @@ class BrowserPolicy(
         if (allow.matches(host)) return Decision.ALLOW
         return Decision.BLOCK
     }
+
+    /**
+     * On the allowlist, or in one of the two tables that grant without the allowlist, or
+     * allowed by hand. Says nothing about the hard block, which is checked before it
+     * everywhere: this is the question the subresource rule and the page inspector ask.
+     */
+    fun explicitlyAllowed(host: String, userAllowed: Boolean = false): Boolean =
+        essentials.matches(host) || arabCctl.matches(host) || allow.matches(host) || userAllowed
 
     /** Same order as [decide], but says why. */
     fun navigationDecision(host: String, userAllowed: Boolean = false): NavBlockReason {

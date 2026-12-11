@@ -43,6 +43,20 @@ class LockState private constructor(private val context: Context) {
         var countdownMinutes: Int = DEFAULT_COUNTDOWN_MINUTES,
         var passMinutes: Int = 10,
         var lastSeen: Long = 0L,
+        /** Wrong passwords since the last good one. Five of them cost a wait. */
+        var failures: Int = 0,
+        /** While this is in the future, the password is not even checked. */
+        var lockedUntil: Long = 0L,
+        /** How long a site on no list waits before it opens. Ten minutes by default. */
+        var unlistedWaitMinutes: Int = DEFAULT_UNLISTED_WAIT_MINUTES,
+        /**
+         * Unlisted sites waiting to open: the host he asked for, to the moment it opens.
+         * One entry per site and not per suffix, because this is also the list the Waiting
+         * screen draws, and a site must be one row there.
+         */
+        val waits: MutableMap<String, Long> = mutableMapOf(),
+        /** When each of those waits started, so the bar can show elapsed over the window. */
+        val waitStarts: MutableMap<String, Long> = mutableMapOf(),
     )
 
     private val lock = Any()
@@ -132,6 +146,63 @@ class LockState private constructor(private val context: Context) {
         deadline - now
     }
 
+    /**
+     * A site on no list does not open on the first ask. It enters a short wait first, so
+     * that a link somebody sent cannot open a page he never chose to open.
+     */
+    fun startUnlistedWait(host: String): Long = synchronized(lock) {
+        ensureLoaded()
+        val key = host.lowercase().trimEnd('.')
+        val now = System.currentTimeMillis()
+        val running = snapshot.waits[key] ?: 0L
+        if (running > now) return@synchronized running - now
+        val deadline = now + snapshot.unlistedWaitMinutes * 60_000L
+        snapshot.waits[key] = deadline
+        snapshot.waitStarts[key] = now
+        snapshot.lastSeen = now
+        persist()
+        deadline - now
+    }
+
+    /** Milliseconds left on this site's wait, 0 when it is not waiting. */
+    fun unlistedWaitRemaining(host: String): Long = synchronized(lock) {
+        ensureLoaded()
+        val deadline = snapshot.waits[host.lowercase().trimEnd('.')] ?: 0L
+        val now = System.currentTimeMillis()
+        if (deadline > now) deadline - now else 0L
+    }
+
+    /** The sites waiting to open, nearest first, as host, start and deadline. */
+    fun unlistedWaits(): List<Triple<String, Long, Long>> = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        snapshot.waits.entries
+            .filter { it.value > now }
+            .sortedBy { it.value }
+            .map { Triple(it.key, snapshot.waitStarts[it.key] ?: (it.value - snapshot.unlistedWaitMinutes * 60_000L), it.value) }
+    }
+
+    /**
+     * Cancel an entry from the waiting list. It does not open the site: the site stays
+     * blocked, exactly as it was before anybody asked for it.
+     */
+    fun cancelEntry(host: String) = synchronized(lock) {
+        ensureLoaded()
+        val key = host.lowercase().trimEnd('.')
+        snapshot.waits.remove(key)
+        snapshot.waitStarts.remove(key)
+        snapshot.lastSeen = System.currentTimeMillis()
+        persist()
+    }
+
+    fun unlistedWaitMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.unlistedWaitMinutes }
+
+    fun setUnlistedWaitMinutes(minutes: Int) = synchronized(lock) {
+        ensureLoaded()
+        snapshot.unlistedWaitMinutes = minutes.coerceIn(1, MAX_UNLISTED_WAIT_MINUTES)
+        persist()
+    }
+
     fun passMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.passMinutes }
 
     fun setPassMinutes(minutes: Int) = synchronized(lock) {
@@ -158,6 +229,8 @@ class LockState private constructor(private val context: Context) {
         snapshot.blocked.add(key)
         snapshot.countdowns.remove(key)
         snapshot.passes.remove(key)
+        snapshot.waits.remove(key)
+        snapshot.waitStarts.remove(key)
         persist()
     }
 
@@ -172,6 +245,87 @@ class LockState private constructor(private val context: Context) {
     }
 
     fun hasPassword(): Boolean = synchronized(lock) { ensureLoaded(); snapshot.hash.isNotEmpty() }
+
+    /**
+     * Sets a password. When one already exists the old one has to be given, so a phone
+     * left open on the settings screen cannot be handed to somebody else with a new
+     * password on it.
+     */
+    fun changePassword(oldPassword: String, newPassword: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        if (snapshot.hash.isNotEmpty() && !matches(oldPassword)) return false
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        snapshot.salt = Base64.encodeToString(salt, Base64.NO_WRAP)
+        snapshot.hash = Base64.encodeToString(pbkdf2(newPassword, salt), Base64.NO_WRAP)
+        snapshot.failures = 0
+        snapshot.lockedUntil = 0L
+        persist()
+        true
+    }
+
+    /** What a password attempt did. */
+    sealed class Attempt {
+        object Ok : Attempt()
+        /** Wrong, with how many tries are left before the wait. */
+        class Wrong(val triesLeft: Int) : Attempt()
+        /** Refused without checking, because the last five wrong tries are still counting down. */
+        class Locked(val remainingMs: Long) : Attempt()
+    }
+
+    fun passwordLockRemaining(): Long = synchronized(lock) {
+        ensureLoaded()
+        maxOf(0L, snapshot.lockedUntil - System.currentTimeMillis())
+    }
+
+    fun triesLeft(): Int = synchronized(lock) {
+        ensureLoaded()
+        (TRIES_PER_LOCK - snapshot.failures % TRIES_PER_LOCK).coerceIn(1, TRIES_PER_LOCK)
+    }
+
+    /**
+     * Checks a password and counts the failure. Five wrong tries cost five minutes, and
+     * every five after that doubles it, up to a day. A good password clears the count.
+     */
+    fun attemptPassword(password: String): Attempt = synchronized(lock) {
+        ensureLoaded()
+        if (snapshot.hash.isEmpty()) return@synchronized Attempt.Wrong(TRIES_PER_LOCK)
+        val remaining = snapshot.lockedUntil - System.currentTimeMillis()
+        if (remaining > 0) return@synchronized Attempt.Locked(remaining)
+        if (matches(password)) {
+            snapshot.failures = 0
+            snapshot.lockedUntil = 0L
+            persist()
+            return@synchronized Attempt.Ok
+        }
+        snapshot.failures += 1
+        if (snapshot.failures % TRIES_PER_LOCK == 0) {
+            val step = snapshot.failures / TRIES_PER_LOCK
+            val minutes = lockMinutesFor(step)
+            snapshot.lockedUntil = System.currentTimeMillis() + minutes * 60_000L
+            persist()
+            return@synchronized Attempt.Locked(minutes * 60_000L)
+        }
+        persist()
+        Attempt.Wrong(TRIES_PER_LOCK - snapshot.failures % TRIES_PER_LOCK)
+    }
+
+    private fun matches(password: String): Boolean {
+        if (snapshot.hash.isEmpty()) return false
+        val salt = Base64.decode(snapshot.salt, Base64.NO_WRAP)
+        val expected = Base64.decode(snapshot.hash, Base64.NO_WRAP)
+        return MessageDigest.isEqual(expected, pbkdf2(password, salt))
+    }
+
+    /** 5 minutes, then 10, 20, 40 ... capped at a day. */
+    private fun lockMinutesFor(step: Int): Long {
+        var minutes = BASE_LOCK_MINUTES
+        var i = 1
+        while (i < step && minutes < MAX_LOCK_MINUTES) {
+            minutes *= 2
+            i++
+        }
+        return minutes.coerceAtMost(MAX_LOCK_MINUTES)
+    }
 
     fun setPassword(password: String) = synchronized(lock) {
         ensureLoaded()
@@ -218,6 +372,12 @@ class LockState private constructor(private val context: Context) {
         for (file in stateFiles()) {
             val parsed = readFile(file) ?: continue
             any = true
+            for ((k, v) in parsed.waits) {
+                merged.waits[k] = maxOf(merged.waits[k] ?: 0L, v)
+            }
+            for ((k, v) in parsed.waitStarts) {
+                merged.waitStarts[k] = minOf(merged.waitStarts[k] ?: v, v)
+            }
             for ((k, v) in parsed.countdowns) {
                 merged.countdowns[k] = maxOf(merged.countdowns[k] ?: 0L, v)
             }
@@ -240,6 +400,10 @@ class LockState private constructor(private val context: Context) {
                 parsed.countdownMinutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
             )
             merged.passMinutes = minOf(merged.passMinutes, parsed.passMinutes)
+            merged.failures = maxOf(merged.failures, parsed.failures)
+            merged.lockedUntil = maxOf(merged.lockedUntil, parsed.lockedUntil)
+            // A longer wait is the stricter value, so the merge keeps it.
+            merged.unlistedWaitMinutes = maxOf(merged.unlistedWaitMinutes, parsed.unlistedWaitMinutes)
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
         }
         merged.allowed.removeAll(merged.blocked)
@@ -249,6 +413,9 @@ class LockState private constructor(private val context: Context) {
         val now = System.currentTimeMillis()
         if (snapshot.lastSeen > now + 60_000L) {
             val skew = snapshot.lastSeen - now
+            for (k in snapshot.waits.keys.toList()) {
+                snapshot.waits[k] = snapshot.waits[k]!! + skew
+            }
             for (k in snapshot.countdowns.keys.toList()) {
                 snapshot.countdowns[k] = snapshot.countdowns[k]!! + skew
             }
@@ -257,6 +424,22 @@ class LockState private constructor(private val context: Context) {
             }
         }
         sweepExpired(now)
+        sweepExpiredWaits(now)
+    }
+
+    /**
+     * A wait that has run out opens the site and leaves the list. Kept separate from the long
+     * countdown so the Waiting screen can never show one as if it were the other.
+     */
+    private fun sweepExpiredWaits(now: Long) {
+        val expired = snapshot.waits.filterValues { it <= now }
+        if (expired.isEmpty()) return
+        for (host in expired.keys) {
+            snapshot.waits.remove(host)
+            snapshot.waitStarts.remove(host)
+            snapshot.allowed.add(host)
+        }
+        persist()
     }
 
     /** Countdowns that have run out turn into one pass, once. */
@@ -276,6 +459,8 @@ class LockState private constructor(private val context: Context) {
         val payload = JSONObject().apply {
             put("v", 1)
             put("countdowns", jsonOf(snapshot.countdowns))
+            put("waits", jsonOf(snapshot.waits))
+            put("waitStarts", jsonOf(snapshot.waitStarts))
             put("passes", jsonOf(snapshot.passes))
             put("blocked", org.json.JSONArray(snapshot.blocked.toList()))
             put("allowed", org.json.JSONArray(snapshot.allowed.toList()))
@@ -283,6 +468,9 @@ class LockState private constructor(private val context: Context) {
             put("hash", snapshot.hash)
             put("countdownMinutes", snapshot.countdownMinutes)
             put("passMinutes", snapshot.passMinutes)
+            put("failures", snapshot.failures)
+            put("lockedUntil", snapshot.lockedUntil)
+            put("unlistedWaitMinutes", snapshot.unlistedWaitMinutes)
             put("lastSeen", snapshot.lastSeen)
         }.toString()
         val signed = sign(payload) + "\n" + payload
@@ -314,6 +502,12 @@ class LockState private constructor(private val context: Context) {
             }
             val json = JSONObject(payload)
             val snap = Snapshot()
+            json.optJSONObject("waits")?.let { obj ->
+                for (key in obj.keys()) snap.waits[key.lowercase()] = obj.optLong(key)
+            }
+            json.optJSONObject("waitStarts")?.let { obj ->
+                for (key in obj.keys()) snap.waitStarts[key.lowercase()] = obj.optLong(key)
+            }
             json.optJSONObject("countdowns")?.let { obj ->
                 for (key in obj.keys()) snap.countdowns[key.lowercase()] = obj.optLong(key)
             }
@@ -336,6 +530,9 @@ class LockState private constructor(private val context: Context) {
             snap.hash = json.optString("hash", "")
             snap.countdownMinutes = json.optInt("countdownMinutes", DEFAULT_COUNTDOWN_MINUTES)
             snap.passMinutes = json.optInt("passMinutes", 10)
+            snap.failures = json.optInt("failures", 0)
+            snap.lockedUntil = json.optLong("lockedUntil", 0L)
+            snap.unlistedWaitMinutes = json.optInt("unlistedWaitMinutes", DEFAULT_UNLISTED_WAIT_MINUTES)
             snap.lastSeen = json.optLong("lastSeen", 0L)
             snap
         } catch (e: Exception) {
@@ -360,6 +557,11 @@ class LockState private constructor(private val context: Context) {
         const val MIN_COUNTDOWN_MINUTES = 7 * 24 * 60
         const val MAX_COUNTDOWN_MINUTES = 30 * 24 * 60
         const val DEFAULT_COUNTDOWN_MINUTES = 30 * 24 * 60
+        const val TRIES_PER_LOCK = 5
+        const val BASE_LOCK_MINUTES = 5L
+        const val MAX_LOCK_MINUTES = 24L * 60L
+        const val DEFAULT_UNLISTED_WAIT_MINUTES = 10
+        const val MAX_UNLISTED_WAIT_MINUTES = 24 * 60
 
         @Volatile
         private var instance: LockState? = null

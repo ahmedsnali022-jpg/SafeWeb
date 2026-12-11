@@ -5,6 +5,7 @@ import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The single decision point in front of the WebView.
@@ -14,10 +15,13 @@ import java.io.ByteArrayInputStream
  *  - a proxy-class navigation (translator, cache, IPFS, URL box) is refused with no way
  *    past the block page,
  *  - a search that switches SafeSearch off is replaced by the same search with it on,
- *  - a non-hard-blocked subresource is let through, so pages that pull scripts and fonts
- *    from CDNs keep working,
- *  - a navigation (main frame, or an iframe/document request) needs an allowlist hit, an
- *    essentials hit, or an unexpired pass, otherwise it gets the block page.
+ *  - a subresource that carries code (script, worker, service worker, fetch, XHR,
+ *    websocket) needs an allowlist entry on its own host, while images, fonts, styles and
+ *    media load from anywhere, so a page keeps its pictures and its CDN,
+ *  - a frame from another site needs an allowlist entry of its own; a frame from the
+ *    page's own host is allowed and stays readable,
+ *  - a navigation (main frame) needs an allowlist hit, an essentials hit, or a pass,
+ *    otherwise it gets the block page.
  *
  * The block page is returned as the response body for the blocked URL, so the address
  * bar keeps showing what was blocked and every reload is checked again. That is what
@@ -28,8 +32,18 @@ class PolicyGate(context: Context) {
     private val appContext = context.applicationContext
     private val lock = LockState.get(appContext)
 
+    /** His own list, asked first everywhere the shipped hard block is asked. */
+    private val userBlocks = UserBlockList.get(appContext)
+
+    /** Subresource refusals on the page being shown, for the count in the address field. */
+    private val blockedOnPage = AtomicInteger(0)
+
     sealed class Command {
         object Back : Command()
+        /** Close the notice the page put up, and stay where he is. */
+        object Dismiss : Command()
+        /** Show the full block page for a URL a notice was about. */
+        class Details(val url: String) : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
             enum class Kind { PASSWORD, COUNTDOWN, CANCEL, ALLOW, BLOCK }
         }
@@ -37,14 +51,39 @@ class PolicyGate(context: Context) {
 
     fun lock(): LockState = lock
 
-    fun intercept(request: WebResourceRequest): WebResourceResponse? {
+    fun resetBlockedCount() {
+        blockedOnPage.set(0)
+    }
+
+    fun blockedCount(): Int = blockedOnPage.get()
+
+    /** Answers the same question the tables answer, for the in-page network guards. */
+    fun isHostAllowed(host: String): Boolean {
+        val state = DomainPolicy.state(appContext)
+        if (state !is DomainPolicy.PolicyState.Ready) return false
+        if (userBlocks.blocks(host)) return false
+        if (state.policy.hardBlocked(host)) return false
+        if (state.policy.isSuspect(host) && !lock.isAllowed(host)) return false
+        return state.policy.explicitlyAllowed(host, lock.isAllowed(host))
+    }
+
+    /**
+     * [pageHost] is the host of the document the request is part of, which is what makes
+     * "the page's own scripts" and "a frame from somewhere else" different questions.
+     */
+    fun intercept(request: WebResourceRequest, pageHost: String? = null): WebResourceResponse? {
         val uri = request.url
         val scheme = uri.scheme?.lowercase() ?: return null
         if (scheme != "http" && scheme != "https") return null
         val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
         if (host.isEmpty()) return null
 
+        // The block page's own font and styles come from the asset loader's domain. They are
+        // ours, they are never a site, and they must load on a page we just blocked.
+        if (host == "appassets.androidplatform.net") return null
+
         val navigation = isNavigation(request)
+        val mainFrame = request.isForMainFrame
 
         when (val state = DomainPolicy.state(appContext)) {
             is DomainPolicy.PolicyState.Failed -> return htmlResponse(
@@ -62,13 +101,24 @@ class PolicyGate(context: Context) {
             is DomainPolicy.PolicyState.Ready -> {
                 val policy = state.policy
 
+                // His own block comes first, so the allowlist and essentials cannot shadow it.
+                if (userBlocks.blocks(host)) {
+                    if (!navigation) blockedOnPage.incrementAndGet()
+                    return if (navigation) htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
+                    else emptyForbidden()
+                }
+
                 if (policy.hardBlocked(host)) {
+                    if (!navigation) blockedOnPage.incrementAndGet()
                     return if (navigation) htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
                     else emptyForbidden()
                 }
 
                 // A site he blocked for good does not load inside other pages either.
-                if (!navigation && lock.isPermanentlyBlocked(host)) return emptyForbidden()
+                if (!navigation && lock.isPermanentlyBlocked(host)) {
+                    blockedOnPage.incrementAndGet()
+                    return emptyForbidden()
+                }
 
                 // SafeSearch: a link that turns it off gets the same search with it on.
                 val offValue = SafeSearch.disablingValue(uri.toString())
@@ -76,13 +126,44 @@ class PolicyGate(context: Context) {
                     return htmlResponse(BlockPage.safeSearchPage(SafeSearch.enforce(uri.toString())))
                 }
 
-                // Subresources pass unless the block table or the adult name rule says no.
+                val userAllowed = lock.isAllowed(host)
+
                 if (!navigation) {
-                    val userAllowed = lock.isAllowed(host)
-                    return if (policy.decide(host, false, userAllowed) == Decision.BLOCK) emptyForbidden() else null
+                    // The name rule and the one-list tier apply to every request.
+                    if (policy.decide(host, false, userAllowed) == Decision.BLOCK) {
+                        blockedOnPage.incrementAndGet()
+                        return emptyForbidden()
+                    }
+                    // Code from a host nobody vetted is what turns an allowed page into a
+                    // window on another site. Pictures, fonts, styles and media are not:
+                    // they cannot fetch, navigate or run.
+                    if (isGatedSubresource(request) &&
+                        !policy.explicitlyAllowed(host, userAllowed) &&
+                        !sameSite(pageHost, host)
+                    ) {
+                        blockedOnPage.incrementAndGet()
+                        return emptyForbidden()
+                    }
+                    return null
                 }
 
-                val proxy = ProxyClass.classify(uri.toString()) { target ->
+                // A frame from the page's own host is the same site talking to itself: it
+                // is allowed and it stays readable, which is what makes its text visible
+                // to the page inspector.
+                if (!mainFrame && sameSite(pageHost, host)) return null
+
+                // Any other frame needs an allowlist entry of its own. No decision page
+                // and no countdown inside somebody else's box: the frame simply does not
+                // load, and the address field counts it.
+                if (!mainFrame) {
+                    if (!policy.explicitlyAllowed(host, userAllowed)) {
+                        blockedOnPage.incrementAndGet()
+                        return emptyForbidden()
+                    }
+                    return null
+                }
+
+                val proxy = ProxyClass.classify(uri.toString(), userAllowed) { target ->
                     policy.navigationDecision(target) == NavBlockReason.NONE
                 }
                 if (proxy != null) {
@@ -91,16 +172,21 @@ class PolicyGate(context: Context) {
 
                 if (lock.hasPass(host)) return null
                 // A site he allowed from the decision list opens without asking again.
-                if (lock.isAllowed(host)) return null
-                var reason = policy.navigationDecision(host, lock.isAllowed(host))
+                if (userAllowed) return null
+                val reason = policy.navigationDecision(host, userAllowed)
                 // A site the user blocked for good is final, whatever the allowlist says.
                 if (reason != NavBlockReason.NONE && lock.isPermanentlyBlocked(host)) {
-                    return if (navigation) htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
-                    else emptyForbidden()
+                    return htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
                 }
                 if (reason == NavBlockReason.NONE) return null
-                // Neither list: he decides before anything loads, and the answer is kept.
-                if (reason == NavBlockReason.NOT_LISTED || reason == NavBlockReason.ADULT_SUSPECT) {
+                // A site on no list does not open on the first ask: it enters a short wait,
+                // and the page says how long is left. Nothing of the site loads meanwhile.
+                if (reason == NavBlockReason.NOT_LISTED) {
+                    lock.startUnlistedWait(host)
+                    return htmlResponse(page(host, uri, reason))
+                }
+                // Flagged by one adult list: he decides, and the answer is kept.
+                if (reason == NavBlockReason.ADULT_SUSPECT) {
                     return htmlResponse(page(host, uri, reason, decision = true))
                 }
                 return htmlResponse(page(host, uri, reason))
@@ -120,6 +206,33 @@ class PolicyGate(context: Context) {
         }
     }
 
+    /**
+     * The verdict for a main-frame navigation the WebView is about to make, without
+     * loading anything: null when the page may load, otherwise the reason it may not.
+     * Used to put a notice over the page he is on when he taps a link to a blocked site.
+     */
+    fun navigationVerdict(url: String): NavBlockReason? {
+        val uri = Uri.parse(url)
+        val scheme = uri.scheme?.lowercase() ?: return null
+        if (scheme != "http" && scheme != "https") return null
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
+        if (host.isEmpty()) return null
+        val state = DomainPolicy.state(appContext)
+        if (state !is DomainPolicy.PolicyState.Ready) return null
+        val policy = state.policy
+        if (userBlocks.blocks(host)) return NavBlockReason.HARD_BLOCKED
+        if (policy.hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
+        if (lock.isPermanentlyBlocked(host)) return NavBlockReason.HARD_BLOCKED
+        val userAllowed = lock.isAllowed(host)
+        if (lock.hasPass(host) || userAllowed) return null
+        val proxy = ProxyClass.classify(url, userAllowed) { target ->
+            policy.navigationDecision(target) == NavBlockReason.NONE
+        }
+        if (proxy != null) return NavBlockReason.PROXY
+        val reason = policy.navigationDecision(host, userAllowed)
+        return if (reason == NavBlockReason.NONE) null else reason
+    }
+
     private fun page(
         host: String,
         uri: Uri,
@@ -130,7 +243,7 @@ class PolicyGate(context: Context) {
         host = host,
         url = uri.toString(),
         reason = reason,
-        countdownMs = lock.countdownRemaining(host),
+        countdownMs = maxOf(lock.countdownRemaining(host), lock.unlistedWaitRemaining(host)),
         hasPassword = lock.hasPassword(),
         countdownMinutes = lock.countdownMinutes(),
         tampered = lock.tampered(),
@@ -152,7 +265,7 @@ class PolicyGate(context: Context) {
         if (host.isEmpty()) return null
         val state = DomainPolicy.state(appContext)
         if (state !is DomainPolicy.PolicyState.Ready) return null
-        if (!state.policy.hardBlocked(host)) return null
+        if (!state.policy.hardBlocked(host) && !userBlocks.blocks(host)) return null
         return page(host, uri, NavBlockReason.HARD_BLOCKED)
     }
 
@@ -162,6 +275,12 @@ class PolicyGate(context: Context) {
         val uri = Uri.parse(raw)
         val path = uri.host?.lowercase() ?: return null
         if (path == "back") return Command.Back
+        if (path == "dismiss") return Command.Dismiss
+        if (path == "details") {
+            val url = uri.getQueryParameter("u") ?: return null
+            if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return null
+            return Command.Details(url)
+        }
         if (path != "unlock") return null
         val kind = when (uri.getQueryParameter("cmd")?.lowercase()) {
             "password" -> Command.Unlock.Kind.PASSWORD
@@ -188,6 +307,35 @@ class PolicyGate(context: Context) {
             }
         }
         return false
+    }
+
+    /**
+     * True for a subresource that can run code or fetch on its own. Those need the host
+     * on the allowlist. Pictures, fonts, stylesheets and media are not in the set: a page
+     * is allowed to show a picture from anywhere, and blocking them would break half the
+     * web for no gain.
+     *
+     * When the WebView does not say what the request is for, the request is let through
+     * as before: guessing "script" for every request would break pages on older WebViews.
+     */
+    private fun isGatedSubresource(request: WebResourceRequest): Boolean {
+        val headers = request.requestHeaders ?: return false
+        for ((name, value) in headers) {
+            if (!name.equals("Sec-Fetch-Dest", ignoreCase = true)) continue
+            return when (value.lowercase()) {
+                "script", "worker", "sharedworker", "serviceworker",
+                "xslt", "embed", "object", "empty" -> true
+                else -> false
+            }
+        }
+        return false
+    }
+
+    /** The page's own host, or anything under it. */
+    private fun sameSite(pageHost: String?, host: String): Boolean {
+        val page = pageHost?.lowercase()?.trimEnd('.') ?: return false
+        if (page.isEmpty()) return false
+        return host == page || host.endsWith(".$page") || page.endsWith(".$host")
     }
 
     private fun htmlResponse(html: String) = WebResourceResponse(

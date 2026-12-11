@@ -49,7 +49,7 @@ jobs:
 
       - id: build
         name: Build debug APKs
-        run: set -o pipefail; ./gradlew :app:assembleBetaDebug :app:assembleScMainDebug --no-daemon --stacktrace 2>&1 | tee -a build.log
+        run: set -o pipefail; ./gradlew :app:assembleBetaDebug :app:assembleScMainDebug --no-daemon --stacktrace -PsafewebBuildNumber=${{ github.run_number }} -PsafewebSha=${GITHUB_SHA:0:7} 2>&1 | tee -a build.log
 
       - id: tests
         name: Unit tests

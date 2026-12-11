@@ -27,7 +27,7 @@ class AboutSettingsFragment : AbstractSettingsFragment() {
 
         clickablePreference(
                 preference = SETTINGS_VERSION,
-                summary = BuildConfig.VERSION_NAME,
+                summary = BuildConfig.BUILD_LABEL,
                 onClick = { }
         )
 
@@ -40,7 +40,7 @@ class AboutSettingsFragment : AbstractSettingsFragment() {
         val aboutPref: androidx.preference.Preference? = findPreference(SETTINGS_VERSION)
         aboutPref!!.setOnPreferenceClickListener {
             val builder = MaterialAlertDialogBuilder(requireContext())
-            builder.setTitle("SCW v" + BuildConfig.VERSION_NAME)
+            builder.setTitle("SafeWeb " + BuildConfig.BUILD_LABEL)
             builder.setMessage("What's new:\n- New settings page")
 
 

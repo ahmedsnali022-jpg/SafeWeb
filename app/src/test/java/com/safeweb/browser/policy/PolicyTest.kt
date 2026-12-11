@@ -22,6 +22,11 @@ class PolicyTest {
         allowFile = File(assets, "safe-domains-h64.bin"),
         sharedHostingFile = File(assets, "shared-hosting-h64.bin"),
         essentialsFile = File(assets, "essentials-h64.bin"),
+        arabCctlFile = File(assets, "arab-cctl-h64.bin"),
+        nameRuleAllowFile = File(assets, "name-rule-allow-h64.bin"),
+        adultSuspectFile = File(assets, "adult-suspect-h64.bin"),
+        adultNameTerms = File(assets, "adult-name-terms.txt").readLines()
+            .map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") },
     )
 
     @Test
@@ -128,7 +133,7 @@ class PolicyTest {
 
     private val allowed = setOf("wikipedia.org", "google.com", "bbc.co.uk")
     private fun isAllowed(host: String) = host in allowed || allowed.any { host.endsWith(".$it") }
-    private fun kind(url: String) = ProxyClass.classify(url, ::isAllowed)?.kind
+    private fun kind(url: String) = ProxyClass.classify(url, false, ::isAllowed)?.kind
 
     @Test
     fun translatorAndCacheAndIpfsAreCaught() {

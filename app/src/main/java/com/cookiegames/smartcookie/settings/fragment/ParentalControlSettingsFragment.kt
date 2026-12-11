@@ -103,13 +103,106 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 onClick = { updater -> showCustomWords(updater) }
         )
 
-        val prefs: SharedPreferences? = activity?.getSharedPreferences("com.cookiegames.smartcookie", MODE_PRIVATE)
+        // SafeWeb: this screen is the lock itself. It opens with the password, and the first
+        // time there is none it opens so he can set one. The old plaintext flag is gone: a
+        // preference that defaulted to "no password" was the hole.
+        gateParentalControls(lock)
+    }
 
-        if (prefs?.getBoolean("noPassword", true)!!) {
+    /**
+     * The settings behind this screen decide what opens and for how long, so they open
+     * only with the password. When there is none yet the screen stays open, because that
+     * is where he sets the first one.
+     */
+    private fun gateParentalControls(lock: LockState) {
+        if (!lock.hasPassword()) {
+            Toast.makeText(activity, R.string.safeweb_set_password_first, Toast.LENGTH_LONG).show()
+            return
         }
-        else {
-            passwordDialog()
+        val locked = lock.passwordLockRemaining()
+        if (locked > 0) {
+            MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.safeweb_lockout_title)
+                    .setMessage(getString(R.string.safeweb_lockout_message, "${(locked / 60_000) + 1} min"))
+                    .setCancelable(false)
+                    .setNegativeButton(R.string.action_back) { _, _ -> activity?.finish() }
+                    .show()
+            return
         }
+        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
+        val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
+        input.setHint(R.string.safeweb_password_hint)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_enter_password)
+                .setView(dialogView)
+                .setCancelable(false)
+                .setNegativeButton(R.string.action_back) { _, _ -> activity?.finish() }
+                .setPositiveButton(R.string.action_ok, null)
+                .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                when (val attempt = lock.attemptPassword(input.text.toString())) {
+                    is LockState.Attempt.Ok -> dialog.dismiss()
+                    is LockState.Attempt.Wrong -> {
+                        input.setText("")
+                        dialog.setMessage(getString(R.string.safeweb_tries_left, attempt.triesLeft))
+                    }
+                    is LockState.Attempt.Locked -> {
+                        dialog.setMessage(getString(R.string.safeweb_lockout_message, "${(attempt.remainingMs / 60_000) + 1} min"))
+                        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    /**
+     * Runs [then] only after the right password, with the same wait after five wrong tries
+     * as everywhere else in the app.
+     */
+    private fun requirePassword(lock: LockState, then: () -> Unit) {
+        if (!lock.hasPassword()) {
+            then()
+            return
+        }
+        val locked = lock.passwordLockRemaining()
+        if (locked > 0) {
+            MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.safeweb_lockout_title)
+                    .setMessage(getString(R.string.safeweb_lockout_message, "${(locked / 60_000) + 1} min"))
+                    .setPositiveButton(R.string.action_ok, null)
+                    .show()
+            return
+        }
+        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
+        val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
+        input.setHint(R.string.safeweb_password_hint)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_enter_password)
+                .setView(dialogView)
+                .setPositiveButton(R.string.action_ok, null)
+                .setNegativeButton(R.string.action_back, null)
+                .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                when (val attempt = lock.attemptPassword(input.text.toString())) {
+                    is LockState.Attempt.Ok -> {
+                        dialog.dismiss()
+                        then()
+                    }
+                    is LockState.Attempt.Wrong -> {
+                        input.setText("")
+                        dialog.setMessage(getString(R.string.safeweb_tries_left, attempt.triesLeft))
+                    }
+                    is LockState.Attempt.Locked -> {
+                        dialog.setMessage(getString(R.string.safeweb_lockout_message, "${(attempt.remainingMs / 60_000) + 1} min"))
+                        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun customWordsSummary(): String {
@@ -157,11 +250,27 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 .setTitle(R.string.safeweb_pending_title)
                 .setItems(items) { _, which ->
                     val host = pending[which].first
+                    val actions = arrayOf(
+                            getString(R.string.safeweb_pending_cancel),
+                            getString(R.string.safeweb_block_permanent_confirm))
                     MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.safeweb_block_permanent_title)
-                            .setMessage(getString(R.string.safeweb_block_permanent_message, host))
-                            .setPositiveButton(R.string.safeweb_block_permanent_confirm) { _, _ ->
-                                lock.blockPermanently(host)
+                            .setTitle(host)
+                            .setItems(actions) { _, choice ->
+                                when (choice) {
+                                    0 -> {
+                                        // Off the waiting list, and still blocked.
+                                        lock.cancelEntry(host)
+                                        Toast.makeText(activity, R.string.safeweb_pending_cancelled, Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> MaterialAlertDialogBuilder(requireContext())
+                                            .setTitle(R.string.safeweb_block_permanent_title)
+                                            .setMessage(getString(R.string.safeweb_block_permanent_message, host))
+                                            .setPositiveButton(R.string.safeweb_block_permanent_confirm) { _, _ ->
+                                                lock.blockPermanently(host)
+                                            }
+                                            .setNegativeButton(android.R.string.cancel, null)
+                                            .show()
+                                }
                             }
                             .setNegativeButton(android.R.string.cancel, null)
                             .show()
@@ -371,6 +480,45 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
     }
 
     private fun showSafewebPassword(lock: LockState, updater: SummaryUpdater) {
+        if (!lock.hasPassword()) {
+            askNewPassword(lock, "") { updater.updateSummary(getString(R.string.safeweb_change_password)) }
+            return
+        }
+        // Changing it needs the old one: a phone left open on this screen must not be
+        // handed over with a new password on it.
+        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
+        val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
+        input.setHint(R.string.safeweb_password_hint)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_enter_password)
+                .setView(dialogView)
+                .setNegativeButton(R.string.action_back, null)
+                .setPositiveButton(R.string.action_ok, null)
+                .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val old = input.text.toString()
+                when (val attempt = lock.attemptPassword(old)) {
+                    is LockState.Attempt.Ok -> {
+                        dialog.dismiss()
+                        askNewPassword(lock, old) { updater.updateSummary(getString(R.string.safeweb_change_password)) }
+                    }
+                    is LockState.Attempt.Wrong -> {
+                        input.setText("")
+                        dialog.setMessage(getString(R.string.safeweb_tries_left, attempt.triesLeft))
+                    }
+                    is LockState.Attempt.Locked -> {
+                        dialog.setMessage(getString(R.string.safeweb_lockout_message, "${(attempt.remainingMs / 60_000) + 1} min"))
+                        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    /** The new password, entered twice, then written with the old one as the key. */
+    private fun askNewPassword(lock: LockState, oldPassword: String, onSet: () -> Unit) {
         val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
         val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
         input.setHint(R.string.safeweb_password_hint)
@@ -381,10 +529,11 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                     val password = input.text.toString()
                     if (password.isEmpty()) {
                         Toast.makeText(activity, R.string.safeweb_wrong_password, Toast.LENGTH_SHORT).show()
-                    } else {
-                        lock.setPassword(password)
+                    } else if (lock.changePassword(oldPassword, password)) {
                         Toast.makeText(activity, R.string.safeweb_password_set, Toast.LENGTH_SHORT).show()
-                        updater.updateSummary(getString(R.string.safeweb_change_password))
+                        onSet()
+                    } else {
+                        Toast.makeText(activity, R.string.safeweb_wrong_password, Toast.LENGTH_SHORT).show()
                     }
                 }
                 .setNegativeButton(R.string.action_back, null)
@@ -413,8 +562,18 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
             setTitle(R.string.safeweb_wait_title)
             setSingleChoiceItems(labels, if (current < 0) 3 else current) { dialog, which ->
                 dialog.dismiss()
-                lock.setCountdownMinutes(weeks[which] * 7 * 24 * 60)
-                updater.updateSummary(waitSummary(lock))
+                val wanted = weeks[which] * 7 * 24 * 60
+                // A shorter wait is an easier wait, so it needs the password. A longer one
+                // does not: making it stricter never needs permission.
+                if (wanted < lock.countdownMinutes()) {
+                    requirePassword(lock) {
+                        lock.setCountdownMinutes(wanted)
+                        updater.updateSummary(waitSummary(lock))
+                    }
+                } else {
+                    lock.setCountdownMinutes(wanted)
+                    updater.updateSummary(waitSummary(lock))
+                }
             }
             setNegativeButton(R.string.action_cancel, null)
         }

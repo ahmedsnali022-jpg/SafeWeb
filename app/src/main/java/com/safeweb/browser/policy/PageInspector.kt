@@ -1,0 +1,309 @@
+package com.safeweb.browser.policy
+
+import org.json.JSONObject
+
+/**
+ * Reads a page the way it renders, not the way it was written.
+ *
+ * Two things only exist after the page has run: the text it actually shows, and where the
+ * code that produced that text came from. The HTTP gate sees the second half (which hosts
+ * were asked for) and this sees the first (how much text the page wrote for itself).
+ *
+ * The rules built on this are shape tests, because painted text cannot be read at all:
+ *
+ *  - CLOAKED SHELL: almost no text of its own, and it pulls scripts or frames from a host
+ *    that is not on the allowlist. That is a page whose content was fetched and rendered
+ *    by somebody else's code, which is the shape of the windows.net leak.
+ *  - PAINTED: almost no text of its own, most of the screen covered by canvas or images,
+ *    and the same off-allowlist scripts or frames. The page draws its content instead of
+ *    writing it, so there is no text to read and the shape is all that is left.
+ *
+ * The unlisted-scripts condition is what keeps galleries, comic readers and maps alive:
+ * those are picture-heavy with little text, but their scripts and frames come from their
+ * own host or from a CDN the allowlist already carries.
+ *
+ * The thresholds are guesses that the first real measurements will correct. They are in
+ * one place so they can be changed without touching the rules.
+ */
+/**
+ * How long the inspection actually takes, measured on his phone rather than argued about in a
+ * design review. The last twenty readings, and a plain label so a number means something:
+ * under 20 ms is good, over 60 ms is a problem worth cutting a rule for.
+ */
+object InspectionCost {
+
+    private const val KEEP = 20
+    private val samples = ArrayDeque<Long>()
+
+    fun record(millis: Long) {
+        synchronized(samples) {
+            samples.addLast(millis)
+            while (samples.size > KEEP) samples.removeFirst()
+        }
+    }
+
+    fun average(): Long {
+        synchronized(samples) {
+            if (samples.isEmpty()) return -1L
+            return samples.sum() / samples.size
+        }
+    }
+
+    /** "8 م.ث · سريع", or empty when nothing has been measured yet. */
+    fun label(): String {
+        val avg = average()
+        if (avg < 0) return ""
+        val verdict = when {
+            avg <= 20 -> "سريع"
+            avg <= 60 -> "مقبول"
+            else -> "بطيء"
+        }
+        return "$avg م.ث · $verdict"
+    }
+}
+
+object PageInspector {
+
+    /** A page that writes less than this is not a page, it is a frame for someone else's. */
+    const val SHELL_TEXT_MAX = 200
+
+    /** Above this share of the viewport painted, the page is showing pictures, not words. */
+    const val PAINTED_AREA_MIN = 0.60
+
+    /** How many times a page may ask to be looked at again before the answer stands. */
+    const val MAX_RECHECKS = 6
+
+    /** The least time between two looks, so a page that changes constantly cannot spin us. */
+    const val RECHECK_MIN_INTERVAL_MS = 1500L
+
+    class Verdict(
+        val url: String,
+        val textLength: Int,
+        val scriptHosts: List<String>,
+        val frameHosts: List<String>,
+        val canvasCount: Int,
+        val paintedRatio: Double,
+        val formCount: Int,
+        /** The rendered text, truncated, for the word scorer. Never used to decide alone. */
+        val text: String = "",
+        /** Title, metadata and the address' own words: a page names itself in these. */
+        val title: String = "",
+        val meta: String = "",
+    ) {
+        val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() && frameHosts.isEmpty()
+    }
+
+    /**
+     * The script that produces a [Verdict]. It reads the rendered text, walks open shadow
+     * roots, and lists the hosts behind every script and frame, which is what the Kotlin
+     * side compares against the tables. It never decides anything itself.
+     */
+    fun script(): String = """
+(function(){
+  try {
+    var d = document;
+    var text = '';
+    if (d.body) { text = d.body.innerText || ''; }
+    if (text.length < 40000) {
+      var els = d.querySelectorAll('*');
+      var limit = els.length < 3000 ? els.length : 3000;
+      for (var i = 0; i < limit; i++) {
+        var sr = els[i].shadowRoot;
+        if (sr) { try { text += ' ' + (sr.textContent || ''); } catch (e) {} }
+        if (text.length > 40000) { break; }
+      }
+    }
+    function hostsOf(selector) {
+      var out = [];
+      var list = d.querySelectorAll(selector);
+      for (var i = 0; i < list.length && i < 200; i++) {
+        var src = list[i].src || list[i].getAttribute('src') || '';
+        if (!src) { continue; }
+        try { out.push(new URL(src, d.baseURI).hostname.toLowerCase()); } catch (e) {}
+      }
+      return out;
+    }
+    var canvasCount = 0, canvasArea = 0;
+    var cs = d.querySelectorAll('canvas');
+    for (var i = 0; i < cs.length && i < 100; i++) {
+      canvasCount++;
+      try { canvasArea += (cs[i].clientWidth || 0) * (cs[i].clientHeight || 0); } catch (e) {}
+    }
+    var imgArea = 0;
+    var ims = d.querySelectorAll('img, video, picture');
+    for (var i = 0; i < ims.length && i < 300; i++) {
+      try { imgArea += (ims[i].clientWidth || 0) * (ims[i].clientHeight || 0); } catch (e) {}
+    }
+    var viewport = (window.innerWidth || 0) * (window.innerHeight || 0);
+    if (viewport <= 0) { viewport = 1; }
+    var painted = (canvasArea + imgArea) / viewport;
+    if (painted > 1) { painted = 1; }
+    var forms = 0;
+    var fms = d.querySelectorAll('form');
+    for (var i = 0; i < fms.length && i < 50; i++) {
+      if (fms[i].querySelector('input[type=text],input[type=search],input[type=url],textarea')) { forms++; }
+    }
+    var title = d.title || '';
+    var meta = '';
+    var ms = d.querySelectorAll('meta[name=description],meta[name=keywords],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:description"]');
+    for (var m = 0; m < ms.length && m < 12; m++) { meta += ' ' + (ms[m].content || ''); }
+    return JSON.stringify({
+      u: location.href,
+      t: text.length,
+      tx: text.length > 40000 ? text.substring(0, 40000) : text,
+      ti: title.substring(0, 500),
+      me: meta.substring(0, 2000),
+      s: hostsOf('script[src]'),
+      f: hostsOf('iframe[src],frame[src]'),
+      c: canvasCount,
+      p: painted,
+      forms: forms
+    });
+  } catch (e) { return JSON.stringify({ err: String(e) }); }
+})()
+""".trim()
+
+    /** Parses the script's answer. A broken or missing answer is an empty verdict. */
+    fun parse(url: String, raw: String?): Verdict {
+        if (raw == null || raw == "null") return emptyVerdict(url)
+        return try {
+            val value = org.json.JSONTokener(raw).nextValue()
+            val text = when (value) {
+                is String -> value
+                else -> return emptyVerdict(url)
+            }
+            val json = JSONObject(text)
+            Verdict(
+                url = json.optString("u", url),
+                textLength = json.optInt("t", 0),
+                scriptHosts = strings(json, "s"),
+                frameHosts = strings(json, "f"),
+                canvasCount = json.optInt("c", 0),
+                paintedRatio = json.optDouble("p", 0.0),
+                formCount = json.optInt("forms", 0),
+                text = json.optString("tx", ""),
+                title = json.optString("ti", ""),
+                meta = json.optString("me", ""),
+            )
+        } catch (e: Exception) {
+            emptyVerdict(url)
+        }
+    }
+
+    private fun strings(json: JSONObject, name: String): List<String> {
+        val array = json.optJSONArray(name) ?: return emptyList()
+        val out = ArrayList<String>(array.length())
+        for (i in 0 until array.length()) {
+            val host = array.optString(i, "").lowercase().trimEnd('.')
+            if (host.isNotEmpty()) out.add(host)
+        }
+        return out
+    }
+
+    private fun emptyVerdict(url: String) =
+        Verdict(url, 0, emptyList(), emptyList(), 0, 0.0, 0)
+
+    /**
+     * The rule. Returns the reason to close the page, or null when the page is a page.
+     *
+     * [allowed] answers "is this host on the allowlist or the essentials", and
+     * [sameSite] answers "is this the page's own host or under it", because a site's own
+     * scripts are never the problem.
+     */
+    fun shellReason(
+        verdict: Verdict,
+        pageHost: String?,
+        allowed: (String) -> Boolean,
+    ): NavBlockReason? {
+        if (verdict.textLength >= SHELL_TEXT_MAX) return null
+        val ownHost = pageHost?.lowercase()?.trimEnd('.')
+        fun foreign(host: String): Boolean =
+            !(ownHost != null && (host == ownHost || host.endsWith(".$ownHost"))) && !allowed(host)
+
+        val offScripts = verdict.scriptHosts.filter(::foreign)
+        val offFrames = verdict.frameHosts.filter(::foreign)
+        if (offScripts.isEmpty() && offFrames.isEmpty()) return null
+
+        // Pictures instead of words: the page paints its content, so there is no text to
+        // read and the shape is the only signal there is.
+        if (verdict.paintedRatio >= PAINTED_AREA_MIN) return NavBlockReason.SHELL
+        // Little text and somebody else's code: a shell around content fetched elsewhere.
+        return NavBlockReason.SHELL
+    }
+
+    /**
+     * Installs the change watcher. A page that injects its content after load is looked at
+     * again, up to [MAX_RECHECKS] times and no more often than
+     * [RECHECK_MIN_INTERVAL_MS], by calling the bridge. Nothing the page can send travels
+     * back: the page asks to be looked at, and the app does the looking.
+     */
+    fun watchScript(): String = """
+(function(){
+  try {
+    if (window.__safewebWatch) { return 'already'; }
+    if (!window.SafeWeb || !window.SafeWeb.recheck) { return 'no-bridge'; }
+    window.__safewebWatch = true;
+    var timer = null;
+    var obs = new MutationObserver(function(){
+      if (timer) { clearTimeout(timer); }
+      timer = setTimeout(function(){ try { window.SafeWeb.recheck(); } catch (e) {} }, 600);
+    });
+    obs.observe(document.documentElement || document, { childList: true, subtree: true, characterData: true });
+    return 'watching';
+  } catch (e) { return 'error'; }
+})()
+""".trim()
+
+    /**
+     * Wraps the three ways a page can reach the network without a request the WebView
+     * reports: websockets, workers and service workers. Each one asks the app whether the
+     * host is allowed, and refuses when it is not. The check is the same table the HTTP
+     * gate uses, so a tunnel and a fetch cannot disagree.
+     */
+    fun networkGuardScript(): String = """
+(function(){
+  try {
+    if (window.__safewebGuard) { return 'already'; }
+    if (!window.SafeWeb || !window.SafeWeb.allowed) { return 'no-bridge'; }
+    window.__safewebGuard = true;
+    var allowed = window.SafeWeb.allowed;
+    function hostOf(u) {
+      try { return new URL(String(u), location.href).hostname.toLowerCase(); } catch (e) { return ''; }
+    }
+    var RealWS = window.WebSocket;
+    if (RealWS) {
+      var GuardedWS = function(url, protocols) {
+        var host = hostOf(url);
+        if (host && !allowed(host)) { throw new Error('SafeWeb: websocket host not allowed'); }
+        return protocols === undefined ? new RealWS(url) : new RealWS(url, protocols);
+      };
+      GuardedWS.prototype = RealWS.prototype;
+      GuardedWS.CONNECTING = 0; GuardedWS.OPEN = 1; GuardedWS.CLOSING = 2; GuardedWS.CLOSED = 3;
+      window.WebSocket = GuardedWS;
+    }
+    var RealWorker = window.Worker;
+    if (RealWorker) {
+      window.Worker = function(url, options) {
+        var host = hostOf(url);
+        if (host && !allowed(host)) { throw new Error('SafeWeb: worker host not allowed'); }
+        return options === undefined ? new RealWorker(url) : new RealWorker(url, options);
+      };
+      window.Worker.prototype = RealWorker.prototype;
+    }
+    if (navigator.serviceWorker && navigator.serviceWorker.register) {
+      var realRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      try {
+        navigator.serviceWorker.register = function(url, options) {
+          var host = hostOf(url);
+          if (host && !allowed(host)) {
+            return Promise.reject(new Error('SafeWeb: service worker host not allowed'));
+          }
+          return realRegister(url, options);
+        };
+      } catch (e) {}
+    }
+    return 'guarded';
+  } catch (e) { return 'error'; }
+})()
+""".trim()
+}

@@ -2,6 +2,10 @@
 <resources>
 
     <color name="black">#ff000000</color>
+    <!-- SafeWeb chrome: the top strip is a surface, not the wallpaper's colour. The M3
+         dynamic parent would otherwise paint it with whatever the phone's wallpaper is. -->
+    <color name="safeweb_strip_light">#f7f8fa</color>
+    <color name="safeweb_strip_dark">#14161a</color>
     <color name="gray_dark">#222222</color>
     <color name="gray_medium">#cdcdcd</color>
     <color name="white">#ffffff</color>

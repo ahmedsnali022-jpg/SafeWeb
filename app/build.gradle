@@ -26,6 +26,9 @@ android {
         targetSdkVersion project.targetSdkVersion
         versionName "1.0"
         versionCode 1
+        // SafeWeb: the build has to be identifiable from inside the app. The workflow passes
+        // the run number and the short commit; a local build says so instead of pretending.
+        buildConfigField "String", "BUILD_LABEL", "\"build-" + (project.findProperty("safewebBuildNumber") ?: "local") + " · " + (project.findProperty("safewebSha") ?: "worktree") + "\""
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

@@ -532,6 +532,12 @@
     <!-- finish pages -->
     <string name="safeweb_password_hint">كلمة السر</string>
     <string name="safeweb_enter_password">اكتب كلمة السر</string>
+    <string name="safeweb_pending_cancel">ألغي الطلب (الموقع يفضل محجوب)</string>
+    <string name="safeweb_pending_cancelled">اتشال من قائمة الانتظار. الموقع فضل محجوب.</string>
+    <string name="safeweb_set_password_first">سجّل كلمة سر الفتح هنا: هي اللي بتحفظ الشاشة دي مقفولة.</string>
+    <string name="safeweb_tries_left">كلمة السر غلط. باقي %1$d محاولات قبل الانتظار.</string>
+    <string name="safeweb_lockout_title">محاولات كتير</string>
+    <string name="safeweb_lockout_message">كلمة السر مقفولة لمدة %1$s. مدة الانتظار بتتضاعف كل مرة.</string>
     <string name="safeweb_wrong_password">كلمة السر غلط</string>
     <string name="safeweb_wait_block_title">تستنى قبل ما يفتح؟</string>
     <string name="safeweb_wait_message">مدة الانتظار %1$d دقيقة. لما تخلص، الموقع يفتح لمدة %2$d دقيقة. الانتظار بيكمل لو التطبيق اتقفل، ومسح بيانات التطبيق مش بيرجعه.</string>

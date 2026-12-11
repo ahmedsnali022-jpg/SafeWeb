@@ -647,6 +647,12 @@
     <!-- SafeWeb -->
     <string name="safeweb_password_hint">Password</string>
     <string name="safeweb_enter_password">Enter password</string>
+    <string name="safeweb_pending_cancel">Cancel the entry (it stays blocked)</string>
+    <string name="safeweb_pending_cancelled">Taken off the waiting list. The site stays blocked.</string>
+    <string name="safeweb_set_password_first">Set the unlock password here: it is what keeps this screen closed.</string>
+    <string name="safeweb_tries_left">Wrong password. %1$d tries left before a wait.</string>
+    <string name="safeweb_lockout_title">Too many tries</string>
+    <string name="safeweb_lockout_message">The password is locked for %1$s. The wait doubles each time.</string>
     <string name="safeweb_wrong_password">Wrong password</string>
     <string name="safeweb_wait_block_title">Wait before opening?</string>
     <string name="safeweb_wait_message">The wait is %1$d minutes. When it ends the site opens for %2$d minutes. The wait keeps running if the app is closed, and clearing the app data does not reset it.</string>
@@ -697,4 +703,74 @@
     <string name="safeweb_wait_two_weeks">Two weeks</string>
     <string name="safeweb_wait_three_weeks">Three weeks</string>
     <string name="safeweb_wait_one_month">One month</string>
+    <!-- The page reader: off unless he turns it on, and it can only see SafeWeb. -->
+    <string name="a11y_service_label">قارئ صفحات SafeWeb</string>
+    <string name="a11y_service_description">بيقرا نص الصفحة اللي بتفتحها عشان يقفل الصفحات اللي محتواها مش مسموح. الخدمة دي مربوطة بتطبيق SafeWeb بس، ومش بتشوف أي تطبيق تاني على الموبايل.</string>
+    <!-- The Waiting screen -->
+    <string name="waiting_title">مستنية انتهاء العد</string>
+    <string name="waiting_lead">المواقع دي مش في أي قائمة، وبتفتح لوحدها بعد المدة إلا لو حجبته.</string>
+    <string name="waiting_empty">مفيش مواقع مستنية دلوقتي</string>
+    <string name="waiting_opens_after">يفتح بعد</string>
+    <string name="waiting_footnote">افتحه بكلمة السر بيفتحه دلوقتي لبضع دقايق، وإلغاء العداد بيشيل الطلب والموقع يفضل محجوب، واحجبه نهائي بيضيفه لقائمة الحجب.</string>
+    <string name="waiting_action_open">افتحه بكلمة السر</string>
+    <string name="waiting_action_cancel">إلغاء العداد</string>
+    <string name="waiting_action_block">احجبه نهائي</string>
+    <string name="waiting_wrong_password">كلمة السر غلط، باقي %1$d محاولات</string>
+    <string name="waiting_locked">المحاولات كتير غلط، استنى شوية</string>
+    <!-- The start page -->
+    <string name="start_state_on">الحماية شغّالة</string>
+    <string name="start_detail">إصدار %1$s</string>
+    <string name="start_chip_waiting">%1$d مستنية</string>
+    <string name="start_search_hint">ابحث أو ادخل عنوان موقع ويب</string>
+    <string name="start_favourites">المفضلة</string>
+    <string name="start_recent">آخر اللي فتحته</string>
+    <string name="start_recent_empty">مفيش صفحات اتفتحت لسه</string>
+    <string name="start_footer">القائمة بتتحدّث لوحدها · آخر تحديث النهاردة %1$s</string>
+    <string name="start_yesterday">امبارح</string>
+    <string name="start_days_ago">قبل %1$d أيام</string>
+    <string name="start_shield_description">الحماية شغّالة</string>
+    <string name="start_tile_weather">الجو</string>
+    <string name="start_tile_wiki">ويكيبيديا</string>
+    <string name="start_tile_whatsapp">واتساب</string>
+    <string name="start_tile_youtube">يوتيوب</string>
+    <string name="action_menu">القائمة</string>
+    <!-- Protection: parental controls -->
+    <string name="prot_title">الحماية</string>
+    <string name="prot_tables_on">قائمة الحجب شغّالة</string>
+    <string name="prot_tables_failed">الجداول مش محمّلة، الحجب مش شغّال</string>
+    <string name="prot_allow">مسموح</string>
+    <string name="prot_hard">محجوب نهائي</string>
+    <string name="prot_essentials">أساسي</string>
+    <string name="prot_shared">استضافة</string>
+    <string name="prot_footer">إصدار %1$s · آخر تحديث النهاردة %2$s</string>
+    <string name="prot_change_password">غيّر كلمة السر</string>
+    <string name="prot_password_detail">الحماية كلها محتاجة كلمة السر</string>
+    <string name="prot_password">كلمة السر</string>
+    <string name="prot_password_wrong">كلمة السر غلط</string>
+    <string name="prot_wait_length">مدة الانتظار</string>
+    <string name="prot_unlisted_wait">مدة انتظار المواقع غير المعروفة</string>
+    <string name="prot_days">%1$d أيام</string>
+    <string name="prot_minutes">%1$d دقيقة</string>
+    <string name="prot_current">الحالي: %1$s</string>
+    <string name="prot_waiting_row">%1$d مواقع مستنية انتهاء العد</string>
+    <string name="prot_waiting_nearest">أقرب واحد بيفتح بعد %1$d دقايق</string>
+    <string name="prot_blocked_title">المواقع اللي حجبتها بنفسك</string>
+    <string name="prot_blocked_empty">مفيش مواقع محجوبة بيدك</string>
+    <string name="prot_added">اتحجب في %1$s</string>
+    <string name="prot_remove">شيله</string>
+    <string name="prot_remove_confirm">تشيل حجب %1$s؟ الموقع هيرجع لطبيعته.</string>
+    <string name="prot_words_title">الكلمات المحجوبة</string>
+    <string name="prot_words_count">عندك %1$d كلمات من عندك</string>
+    <string name="prot_words_tampered">قائمة كلماتك اتغيّرت من برة التطبيق، اللي اتعدّل اتجاهل</string>
+    <string name="prot_words_add">ضيف كلمة</string>
+    <string name="prot_words_add_detail">مش هتقدر تشيلها بعد كده</string>
+    <string name="prot_words_twice">اكتب الكلمة مرتين. مفيش طريقة ترجع بعد الإضافة.</string>
+    <string name="prot_words_mismatch">الكلمتين مش زي بعض</string>
+    <string name="prot_password_current">كلمة السر الحالية</string>
+    <string name="prot_password_new">كلمة السر الجديدة</string>
+    <string name="prot_password_again">اكتبها تاني</string>
+    <string name="prot_password_changed">اتغيّرت</string>
+    <string name="prot_cost">فحص الصفحة: %1$s</string>
+    <string name="start_menu_settings">الإعدادات</string>
+    <string name="prot_header_summary">قوائم الحجب، كلمة السر، والكلمات اللي ضفتها</string>
 </resources>

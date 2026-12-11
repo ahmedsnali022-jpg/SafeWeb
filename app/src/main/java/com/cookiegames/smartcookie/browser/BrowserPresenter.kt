@@ -337,7 +337,17 @@ class BrowserPresenter(
      * @param show whether or not to switch to this tab after opening it.
      * @return true if we successfully created the tab.
      */
-    fun newTab(tabInitializer: TabInitializer, show: Boolean): Boolean {
+    fun newTab(tabInitializer: TabInitializer, show: Boolean): Boolean =
+        newTab(tabInitializer, show, false)
+
+    private fun newTab(tabInitializer: TabInitializer, show: Boolean, checked: Boolean): Boolean {
+        if (!checked && tabInitializer is UrlInitializer &&
+            view.refuseAppNavigation(tabInitializer.url) { newTab(tabInitializer, show, true) }) {
+            // Refused before anything was created: the card is on the page he is looking at,
+            // and no tab, no history entry and no request came of the tap.
+            return false
+        }
+
 
 
         logger.log(TAG, "New tab, show: $show")
@@ -365,7 +375,20 @@ class BrowserPresenter(
      * @param show whether or not to switch to this tab after opening it.
      * @return true if we successfully created the tab.
      */
-    fun newTabAtPosition(tabInitializer: TabInitializer, show: Boolean, index: Int): Boolean {
+    fun newTabAtPosition(tabInitializer: TabInitializer, show: Boolean, index: Int): Boolean =
+        newTabAtPosition(tabInitializer, show, index, false)
+
+    private fun newTabAtPosition(
+        tabInitializer: TabInitializer,
+        show: Boolean,
+        index: Int,
+        checked: Boolean
+    ): Boolean {
+        if (!checked && tabInitializer is UrlInitializer &&
+            view.refuseAppNavigation(tabInitializer.url) { newTabAtPosition(tabInitializer, show, index, true) }) {
+            return false
+        }
+
 
 
         logger.log(TAG, "New tab, show: $show")
