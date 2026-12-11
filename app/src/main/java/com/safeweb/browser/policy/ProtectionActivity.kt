@@ -29,6 +29,8 @@ class ProtectionActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The window theme, decided the same way the browser decides its own.
+        setTheme(ThemeChoice.style(this))
         super.onCreate(savedInstanceState)
         lock = LockState.get(this)
         root = LinearLayout(this).apply {
@@ -338,7 +340,11 @@ class ProtectionActivity : AppCompatActivity() {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12)
         }
-        background = getDrawable(R.drawable.card_bg_elevate)
+        // From the theme, so a dark Protection screen is dark: the drawable it used to name
+        // carried a hardcoded white inner shape.
+        val attrs = obtainStyledAttributes(intArrayOf(R.attr.cardBackground))
+        background = attrs.getDrawable(0)
+        attrs.recycle()
     }
 
     private fun row(title: String, detail: String, onClick: () -> Unit): LinearLayout {

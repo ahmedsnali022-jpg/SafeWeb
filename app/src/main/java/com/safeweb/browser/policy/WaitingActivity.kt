@@ -42,6 +42,8 @@ class WaitingActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The window theme, decided the same way the browser decides its own.
+        setTheme(ThemeChoice.style(this))
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_waiting)
         lock = LockState.get(this)

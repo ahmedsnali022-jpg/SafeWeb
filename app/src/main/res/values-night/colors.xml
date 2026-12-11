@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Night resources are only read when the app is actually in night mode: AppCompatDelegate
+     forces notnight for the light choice, so the light values stay exactly as they were.
+     These are the washes that were drawn for a light surface and would disappear on a dark
+     one: the start page's search field and the waiting chip. -->
+<resources>
+    <color name="search_field">#1FFFFFFF</color>
+    <color name="waiting_track">#33E7C078</color>
+    <color name="waiting_accent">#E7C078</color>
+</resources>

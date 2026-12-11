@@ -13,7 +13,7 @@
     <FrameLayout
         android:layout_width="64dp"
         android:layout_height="64dp"
-        android:background="@drawable/card_bg_elevate">
+        android:background="?attr/cardBackground">
 
         <ImageView
             android:id="@+id/tile_icon"

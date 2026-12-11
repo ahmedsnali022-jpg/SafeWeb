@@ -753,8 +753,15 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         val currentView = tabsManager.currentTab
         val extraBar = findViewById<BottomNavigationView>(R.id.bottom_navigation)
 
-        if(isDarkTheme && userPreferences.navbar){
-            extraBar.setBackgroundColor(resources.getColor(R.color.black))
+        // SafeWeb: the bar follows the theme the window is actually in. Reading isDarkTheme
+        // here meant the bar stayed white whenever the app followed the phone, because that
+        // flag comes from the stored choice, not from what is on screen.
+        if (userPreferences.navbar) {
+            extraBar.setBackgroundColor(resources.getColor(when (effectiveTheme()) {
+                AppTheme.LIGHT -> R.color.white
+                AppTheme.DARK -> R.color.safeweb_surface_low_dark
+                AppTheme.BLACK -> R.color.black
+            }))
         }
 
         webPageBitmap?.let { webBitmap ->

@@ -17,7 +17,9 @@
         <LinearLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
+            android:paddingTop="10dp"
+            android:paddingBottom="2dp"
             android:gravity="center"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -25,54 +27,58 @@
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/back_option"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:paddingStart="6dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="6dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/ripple_circle_light"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_action_back" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/forward_option"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:paddingStart="6dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="6dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/ripple_circle_light"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_action_forward" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/open_in_app"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:paddingStart="6dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="6dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/ripple_circle_light"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_round_open_in_new" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/bookmark_option"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:paddingStart="6dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="6dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/ripple_circle_light"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_action_star" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/close_option"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:paddingStart="6dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="6dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/ripple_circle_light"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_action_delete" />
-
 
         </LinearLayout>
 

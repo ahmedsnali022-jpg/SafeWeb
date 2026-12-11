@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The circular icon button with its ripple: the circle is the shape, the ripple is the
+     feedback, so the button still answers a tap. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+    <item android:drawable="@drawable/circle_button_light" />
+</ripple>

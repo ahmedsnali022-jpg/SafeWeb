@@ -109,6 +109,12 @@ class PopUpClass {
             else -> R.drawable.toolbar
         }
         popupView.findViewById<ConstraintLayout>(R.id.transparent_container).setBackgroundResource(panelRes)
+        // The icon buttons are circles on the same panel: one wash for the whole popup.
+        val circleRes = if (darkMenu) R.drawable.ripple_circle_dark else R.drawable.ripple_circle_light
+        for (id in intArrayOf(R.id.back_option, R.id.forward_option, R.id.open_in_app,
+                        R.id.bookmark_option, R.id.close_option)) {
+            popupView.findViewById<View>(id)?.setBackgroundResource(circleRes)
+        }
         val panelColor = ContextCompat.getColor(view.context, when {
             activity.isIncognito() || effectiveTheme == AppTheme.DARK -> R.color.gray_dark
             effectiveTheme == AppTheme.BLACK -> R.color.black
@@ -168,7 +174,6 @@ class PopUpClass {
                 MenuItemClass("find_in_page", R.string.action_find, R.drawable.ic_search, true),
                 MenuItemClass("copy_link", R.string.dialog_copy_link, R.drawable.ic_content_copy_black, true),
                 MenuDividerClass(),
-                MenuItemClass("page_tools", R.string.dialog_tools_title, R.drawable.ic_page_tools, true),
                 MenuItemClass("add_to_homepage", R.string.action_add_to_homescreen, R.drawable.ic_round_smartphone, true),
                 MenuItemClass("settings", R.string.settings, R.drawable.ic_round_settings, true)
         )
@@ -235,120 +240,6 @@ class PopUpClass {
                     }
                 }
                 "bookmarks" -> activity.openBookmarksDrawer() // 9 - Bookmarks
-                "page_tools" -> {
-                    val currentTab = activity.tabsManager.currentTab ?: return@setOnItemClickListener
-                    val isAllowedAds = allowListModel.isUrlAllowedAds(currentTab.url)
-                    val whitelistString = if (isAllowedAds) {
-                        R.string.dialog_adblock_enable_for_site
-                    } else {
-                        R.string.dialog_adblock_disable_for_site
-                    }
-                    val arrayOfURLs = userPreferences.javaScriptBlocked
-                    val strgs: Array<String>
-                    if (arrayOfURLs.contains(", ")) {
-                        strgs = arrayOfURLs.split(", ".toRegex()).dropLastWhile({ it.isEmpty() }).toTypedArray()
-                    } else {
-                        strgs = arrayOfURLs.split(",".toRegex()).dropLastWhile({ it.isEmpty() }).toTypedArray()
-                    }
-                    var jsEnabledString = if(userPreferences.javaScriptChoice == JavaScriptChoice.BLACKLIST && !stringContainsItemFromList(currentTab.url, strgs) || userPreferences.javaScriptChoice == JavaScriptChoice.WHITELIST && stringContainsItemFromList(currentTab.url, strgs)) {
-                        R.string.allow_javascript
-                    } else{
-                        R.string.block_javascript
-                    }
-
-
-                    BrowserDialog.showWithIcons(activity, activity.getString(R.string.dialog_tools_title),
-                        DialogItem(
-                            icon = activity.drawable(R.drawable.ic_action_desktop),
-                            title = R.string.dialog_toggle_desktop
-                        ) {
-                            activity.tabsManager.currentTab?.apply {
-                                toggleDesktopUA()
-                                reload()
-                                // TODO add back drawer closing
-                            }
-                        },
-                        DialogItem(
-                            icon = activity.drawable(R.drawable.ic_page_tools),
-                            title = R.string.inspect
-
-                        ) {
-                            val builder = AlertDialog.Builder(activity)
-                            val inflater = activity.layoutInflater
-                            builder.setTitle(R.string.inspect)
-                            val dialogLayout = inflater.inflate(R.layout.dialog_edit_text, null)
-                            val editText = dialogLayout.findViewById<EditText>(R.id.dialog_edit_text)
-                            builder.setView(dialogLayout)
-                            builder.setPositiveButton("OK") { dialogInterface, i -> currentTab.loadUrl("javascript:(function() {" + editText.text.toString() + "})()") }
-                            builder.show()
-
-                        }, DialogItem(
-                            icon = activity.drawable(R.drawable.ic_round_storage),
-                            title = R.string.edit_cookies
-                        ) {
-
-                            val cookieManager = CookieManager.getInstance()
-                            if (cookieManager.getCookie(currentTab.url) != null) {
-                                val builder = MaterialAlertDialogBuilder(activity)
-                                val inflater = activity.layoutInflater
-                                builder.setTitle(R.string.edit_cookies)
-                                val dialogLayout = inflater.inflate(R.layout.dialog_multi_line, null)
-                                val editText = dialogLayout.findViewById<EditText>(R.id.dialog_multi_line)
-                                editText.setText(cookieManager.getCookie(currentTab.url))
-                                builder.setView(dialogLayout)
-                                builder.setPositiveButton("OK") { dialogInterface, i ->
-                                    val cookiesList = editText.text.toString().split(";")
-                                    cookiesList.forEach { item ->
-                                        CookieManager.getInstance().setCookie(currentTab.url, item)
-                                    }
-                                }
-                                builder.show()
-                            }
-
-                        },
-                        DialogItem(
-                            icon = activity.drawable(R.drawable.ic_block),
-                            colorTint = activity.color(R.color.error_red).takeIf { isAllowedAds },
-                            title = whitelistString,
-                            isConditionMet = !currentTab.url.isSpecialUrl()
-                        ) {
-                            if (isAllowedAds) {
-                                allowListModel.removeUrlFromAllowList(currentTab.url)
-                            } else {
-                                allowListModel.addUrlToAllowList(currentTab.url)
-                            }
-                            activity.tabsManager.currentTab?.reload()
-                        }, DialogItem(
-                            icon = activity.drawable(R.drawable.ic_action_delete),
-                            title = jsEnabledString,
-                            isConditionMet = !currentTab.url.isSpecialUrl()
-                        ) {
-                            val url = URL(currentTab.url)
-                            if (userPreferences.javaScriptChoice != JavaScriptChoice.NONE) {
-                                if (!stringContainsItemFromList(currentTab.url, strgs)) {
-                                    if (userPreferences.javaScriptBlocked.equals("")) {
-                                        userPreferences.javaScriptBlocked = url.host
-                                    } else {
-                                        userPreferences.javaScriptBlocked = userPreferences.javaScriptBlocked + ", " + url.host
-                                    }
-                                } else {
-                                    if (!userPreferences.javaScriptBlocked.contains(", " + url.host)) {
-                                        userPreferences.javaScriptBlocked = userPreferences.javaScriptBlocked.replace(url.host, "")
-                                    } else {
-                                        userPreferences.javaScriptBlocked = userPreferences.javaScriptBlocked.replace(", " + url.host, "")
-                                    }
-                                }
-                            } else {
-                                userPreferences.javaScriptChoice = JavaScriptChoice.WHITELIST
-                            }
-                            activity.tabsManager.currentTab?.reload()
-                            Handler().postDelayed({
-                                activity.tabsManager.currentTab?.reload()
-                            }, 250)
-
-                        }
-                    ) // 14 - Page Tools
-                }
                 "settings" -> {
                     val settings = Intent(view.context, SettingsActivity::class.java) // 11 - Settings
                     view.context.startActivity(settings)

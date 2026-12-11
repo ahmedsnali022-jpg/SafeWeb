@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The card on a dark chrome: a dark-grey surface inside a 1dp outline, not a white panel.
+     The upstream card carried a hardcoded white inner shape, so every card stayed white in
+     dark mode whatever the theme said. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape
+            android:dither="true"
+            android:shape="rectangle">
+            <corners android:radius="20dp" />
+            <solid android:color="@color/safeweb_border_dark" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape
+            android:dither="true"
+            android:shape="rectangle">
+            <corners android:radius="19dp" />
+            <solid android:color="@color/safeweb_card_dark" />
+        </shape>
+    </item>
+
+</layer-list>

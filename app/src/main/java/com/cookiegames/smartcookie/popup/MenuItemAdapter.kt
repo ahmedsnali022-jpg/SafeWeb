@@ -53,6 +53,9 @@ class MenuItemAdapter(
                 val icon: ImageView = row.findViewById<View>(R.id.imgIcon) as ImageView
                 val title: TextView = row.findViewById<View>(R.id.txtTitle) as TextView
 
+                // SafeWeb: the icon sits on a circular wash, from the same dark flag as the panel.
+                row.findViewById<View>(R.id.iconCircle)?.setBackgroundResource(
+                        if (dark) R.drawable.circle_button_dark else R.drawable.circle_button_light)
                 icon.setImageResource((items[position] as MenuItemClass).icon)
                 title.text = mContext.resources?.getString((items[position] as MenuItemClass).name)
 
