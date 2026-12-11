@@ -25,6 +25,43 @@ import org.json.JSONObject
  * The thresholds are guesses that the first real measurements will correct. They are in
  * one place so they can be changed without touching the rules.
  */
+/**
+ * How long the inspection actually takes, measured on his phone rather than argued about in a
+ * design review. The last twenty readings, and a plain label so a number means something:
+ * under 20 ms is good, over 60 ms is a problem worth cutting a rule for.
+ */
+object InspectionCost {
+
+    private const val KEEP = 20
+    private val samples = ArrayDeque<Long>()
+
+    fun record(millis: Long) {
+        synchronized(samples) {
+            samples.addLast(millis)
+            while (samples.size > KEEP) samples.removeFirst()
+        }
+    }
+
+    fun average(): Long {
+        synchronized(samples) {
+            if (samples.isEmpty()) return -1L
+            return samples.sum() / samples.size
+        }
+    }
+
+    /** "8 م.ث · سريع", or empty when nothing has been measured yet. */
+    fun label(): String {
+        val avg = average()
+        if (avg < 0) return ""
+        val verdict = when {
+            avg <= 20 -> "سريع"
+            avg <= 60 -> "مقبول"
+            else -> "بطيء"
+        }
+        return "$avg م.ث · $verdict"
+    }
+}
+
 object PageInspector {
 
     /** A page that writes less than this is not a page, it is a frame for someone else's. */

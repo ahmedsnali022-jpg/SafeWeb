@@ -83,6 +83,11 @@ class ProtectionActivity : AppCompatActivity() {
                     12, false, Gravity.END
                 )
             )
+            // The measured cost of inspecting a page: 8 ms reads as good, 60 ms as a problem.
+            val cost = InspectionCost.label()
+            if (cost.isNotEmpty()) {
+                card.addView(label(getString(R.string.prot_cost, cost), 12, false, Gravity.END))
+            }
         }
         root.addView(card)
     }

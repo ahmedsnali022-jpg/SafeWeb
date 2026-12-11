@@ -770,4 +770,5 @@
     <string name="prot_password_new">كلمة السر الجديدة</string>
     <string name="prot_password_again">اكتبها تاني</string>
     <string name="prot_password_changed">اتغيّرت</string>
+    <string name="prot_cost">فحص الصفحة: %1$s</string>
 </resources>

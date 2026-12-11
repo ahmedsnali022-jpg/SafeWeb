@@ -53,6 +53,7 @@ import com.safeweb.browser.policy.SafeSearch
 import com.safeweb.browser.policy.DomainPolicy
 import com.safeweb.browser.policy.LockState
 import com.safeweb.browser.policy.PageInspector
+import com.safeweb.browser.policy.InspectionCost
 import com.safeweb.browser.policy.SafeWebBridge
 import com.safeweb.browser.policy.KeywordData
 import com.safeweb.browser.policy.AccessibilityText
@@ -1459,7 +1460,9 @@ class SmartCookieWebClient(
         if (!url.startsWith("http://") && !url.startsWith("https://")) return
         if (!view.settings.javaScriptEnabled) return
         ensureBridge(view)
+        val startedAt = android.os.SystemClock.elapsedRealtime()
         view.evaluateJavascript(PageInspector.script()) { raw ->
+            InspectionCost.record(android.os.SystemClock.elapsedRealtime() - startedAt)
             if (url != currentUrl && url != view.url) return@evaluateJavascript
             val verdict = PageInspector.parse(url, raw)
             if (verdict.empty) return@evaluateJavascript
