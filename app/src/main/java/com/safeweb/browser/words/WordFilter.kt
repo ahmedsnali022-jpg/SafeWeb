@@ -148,7 +148,7 @@ class WordFilter private constructor(
 
         private val GROUP_HEADER = Regex("^#\\s*===")
 
-        /** Lowercase, strip Arabic diacritics and tatweel, unify the letter forms, collapse spaces. */
+        /** Lowercase (Latin, Cyrillic and Greek too), strip Arabic diacritics and tatweel, unify the letter forms, collapse spaces. */
         fun normalise(input: String): String {
             if (input.isEmpty()) return ""
             val stripped = ARABIC_DIACRITICS.replace(input, "")
@@ -162,7 +162,7 @@ class WordFilter private constructor(
                     'ؤ' -> 'و'
                     else -> ch
                 }
-                val lower = if (mapped in 'A'..'Z') (mapped + 32) else mapped
+                val lower = Character.toLowerCase(mapped)
                 if (lower == ' ' || lower == '\n' || lower == '\t' || lower == '\u00A0' || lower == '\u200F' || lower == '\u200E') {
                     if (!lastWasSpace) {
                         builder.append(' ')
