@@ -1065,8 +1065,8 @@ class SmartCookieWebClient(
             is PolicyGate.Command.Back -> smartCookieView.goBack()
             is PolicyGate.Command.Unlock -> when (command.kind) {
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
-                PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
-                PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
+                PolicyGate.Command.Unlock.Kind.COUNTDOWN -> promptForPassword(command.host)
+                PolicyGate.Command.Unlock.Kind.CANCEL -> promptForPassword(command.host)
                 PolicyGate.Command.Unlock.Kind.ALLOW -> allowHostForGood(command.host)
                 PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
             }
@@ -1088,6 +1088,10 @@ class SmartCookieWebClient(
     }
 
     private fun promptForPassword(host: String) {
+        if (!gate.lock().hasPassword()) {
+            activity.snackbar(R.string.safeweb_no_password_set)
+            return
+        }
         val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
         val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
         input.setHint(R.string.safeweb_password_hint)
@@ -1096,7 +1100,9 @@ class SmartCookieWebClient(
                 .setView(dialogView)
                 .setPositiveButton(android.R.string.ok) { _, _ ->
                     if (gate.lock().checkPassword(input.text.toString())) {
-                        gate.lock().grantPass(host, PASSWORD_PASS_MINUTES)
+                        // SafeWeb: the password opens the site and records it as allowed.
+                        // No timer, no expiry.
+                        gate.lock().allowHost(host)
                         smartCookieView.reload()
                     } else {
                         activity.snackbar(R.string.safeweb_wrong_password)

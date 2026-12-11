@@ -586,4 +586,5 @@
     <string name="safeweb_language_arabic">العربية</string>
     <string name="safeweb_language_english">English</string>
     <string name="safeweb_language_restart">التطبيق هيعيد التشغيل عشان يطبّق اللغة.</string>
+    <string name="safeweb_no_password_set">مفيش كلمة سر متسجلة. سجّلها من الإعدادات، الرقابة الأبوية.</string>
 </resources>

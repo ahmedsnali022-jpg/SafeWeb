@@ -691,4 +691,5 @@
     <string name="safeweb_language_arabic">العربية</string>
     <string name="safeweb_language_english">English</string>
     <string name="safeweb_language_restart">The app restarts to apply the language.</string>
+    <string name="safeweb_no_password_set">No password is set yet. Set one in Settings, Parental controls.</string>
 </resources>

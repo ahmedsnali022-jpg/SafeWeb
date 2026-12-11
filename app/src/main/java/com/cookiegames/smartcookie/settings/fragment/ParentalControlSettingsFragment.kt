@@ -82,16 +82,6 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 summary = pendingSummary(lock),
                 onClick = { showPendingSites(lock) }
         )
-        clickableDynamicPreference(
-                preference = SETTINGS_LOCKGRAM_COUNTDOWN,
-                summary = getString(R.string.safeweb_days, lock.countdownMinutes() / (24 * 60)),
-                onClick = { updater -> showSafewebMinutes(lock, updater, true) }
-        )
-        clickableDynamicPreference(
-                preference = SETTINGS_LOCKGRAM_PASS,
-                summary = getString(R.string.safeweb_minutes, lock.passMinutes()),
-                onClick = { updater -> showSafewebMinutes(lock, updater, false) }
-        )
         switchPreference(
                 preference = SETTINGS_WORDS_ENABLED,
                 isChecked = userPreferences.wordFilterEnabled,

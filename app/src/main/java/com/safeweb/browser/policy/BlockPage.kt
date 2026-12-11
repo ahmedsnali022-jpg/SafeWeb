@@ -149,38 +149,20 @@ object BlockPage {
                 )
             )
         } else if (policyError == null && !blockedHard) {
-            if (countdownMs > 0) {
-                actions.append(
-                    "<div class=\"wait\">" +
-                            t("Unlocks in ${duration(countdownMs)}", "بيفتح بعد ${duration(countdownMs)}") +
-                            "</div>"
-                )
-                actions.append(
-                    link(
-                        "safeweb://unlock?cmd=cancel&host=$encodedHost&u=$encodedUrl",
-                        t(
-                            "Cancel the wait (it starts again from the beginning)",
-                            "ألغي الانتظار (العد بيرجع من الأول)"
-                        )
-                    )
-                )
-            } else {
-                actions.append(
-                    link(
-                        "safeweb://unlock?cmd=countdown&host=$encodedHost&u=$encodedUrl",
-                        t(
-                            "Wait ${humanMinutes(countdownMinutes)}, then open it once",
-                            "استنى ${humanMinutes(countdownMinutes)} وبعدين افتحه مرة واحدة"
-                        )
-                    )
-                )
-            }
+            // SafeWeb: one way out of a block screen, the password. No wait, no timer.
             if (hasPassword) {
                 actions.append(
                     link(
                         "safeweb://unlock?cmd=password&host=$encodedHost&u=$encodedUrl",
-                        t("Enter the password", "ادخل كلمة السر")
+                        t("Enter the password to open this site", "ادخل كلمة السر عشان الموقع يفتح")
                     )
+                )
+            } else {
+                actions.append(
+                    "<div class=\"note\">" + t(
+                        "No password is set yet. Set one in Settings, Parental controls.",
+                        "مفيش كلمة سر متسجلة. سجّلها من الإعدادات، الرقابة الأبوية."
+                    ) + "</div>"
                 )
             }
             actions.append(
@@ -238,6 +220,7 @@ $refresh
     .warn { color:#a34b00; }
     footer { color:#7b828f; }
   }
+  .note { color:#9aa0ad; font-size:0.95rem; line-height:1.5; margin:0.9rem 0; }
 </style></head>
 <body><main>
   <h1>$headline</h1>
