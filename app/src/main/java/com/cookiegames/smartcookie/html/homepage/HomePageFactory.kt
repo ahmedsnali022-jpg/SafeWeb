@@ -49,6 +49,11 @@ class HomePageFactory @Inject constructor(
             parse(homePageReader.provideHtml(application)) andBuild {
                 title { title }
                 charset { UTF8 }
+                // Arabic reads right to left, so the start page lays out that way too.
+                tag("html") {
+                    attr("dir", if (java.util.Locale.getDefault().language == "ar") "rtl" else "ltr")
+                    attr("lang", java.util.Locale.getDefault().language)
+                }
                 body {
                     // Add background image
                     if(userPreferences.imageUrlString != ""){ tag("body") { attr("style", "background: url('" + userPreferences.imageUrlString + "') no-repeat scroll;") } }

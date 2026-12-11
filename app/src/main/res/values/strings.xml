@@ -676,4 +676,15 @@
     <string name="safeweb_theme_following_title">Follow the phone\'s dark mode</string>
     <string name="safeweb_theme_following_summary">On by default. Turning it off lets you pick a theme below and keeps it whatever the phone does.</string>
     <string name="safeweb_theme_following">Following the phone: %1$s</string>
+    <string name="safeweb_words_category">Word filter</string>
+    <string name="safeweb_words_enabled_title">Block pages by words</string>
+    <string name="safeweb_words_enabled_summary">A page whose text contains a blocked word is closed right away. The site itself is not blocked.</string>
+    <string name="safeweb_words_medium_title">Medium-confidence words</string>
+    <string name="safeweb_words_medium_summary">Off by default. Adds 20 terms that are also ordinary words, so they may close innocent pages.</string>
+    <string name="safeweb_words_custom_title">My own words</string>
+    <string name="safeweb_words_custom_none">No words added</string>
+    <string name="safeweb_words_custom_count">%1$d words</string>
+    <string name="safeweb_words_custom_dialog_title">My own blocked words</string>
+    <string name="safeweb_words_custom_hint">One word per line</string>
+    <string name="safeweb_words_save">Save</string>
 </resources>

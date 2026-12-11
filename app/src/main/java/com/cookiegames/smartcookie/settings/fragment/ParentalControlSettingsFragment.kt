@@ -92,6 +92,22 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 summary = getString(R.string.safeweb_minutes, lock.passMinutes()),
                 onClick = { updater -> showSafewebMinutes(lock, updater, false) }
         )
+        switchPreference(
+                preference = SETTINGS_WORDS_ENABLED,
+                isChecked = userPreferences.wordFilterEnabled,
+                onCheckChange = { userPreferences.wordFilterEnabled = it }
+        )
+        switchPreference(
+                preference = SETTINGS_WORDS_MEDIUM,
+                isChecked = userPreferences.wordFilterMedium,
+                onCheckChange = { userPreferences.wordFilterMedium = it }
+        )
+        clickableDynamicPreference(
+                preference = SETTINGS_WORDS_CUSTOM,
+                summary = customWordsSummary(),
+                onClick = { updater -> showCustomWords(updater) }
+        )
+
         val prefs: SharedPreferences? = activity?.getSharedPreferences("com.cookiegames.smartcookie", MODE_PRIVATE)
 
         if (prefs?.getBoolean("noPassword", true)!!) {
@@ -99,6 +115,31 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
         else {
             passwordDialog()
         }
+    }
+
+    private fun customWordsSummary(): String {
+        val count = userPreferences.wordFilterCustom
+                .split('\n', ',')
+                .count { it.isNotBlank() }
+        return if (count == 0) getString(R.string.safeweb_words_custom_none)
+        else getString(R.string.safeweb_words_custom_count, count)
+    }
+
+    /** His own words, one per line. The word filter closes the page, it never blacklists the site. */
+    private fun showCustomWords(updater: SummaryUpdater) {
+        val view = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
+        val editText = view.findViewById<EditText>(R.id.dialog_edit_text)
+        editText.setHint(R.string.safeweb_words_custom_hint)
+        editText.setText(userPreferences.wordFilterCustom)
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_words_custom_dialog_title)
+                .setView(view)
+                .setPositiveButton(R.string.safeweb_words_save) { _, _ ->
+                    userPreferences.wordFilterCustom = editText.text.toString()
+                    updater.updateSummary(customWordsSummary())
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
     }
 
     private fun pendingSummary(lock: LockState): String {
@@ -372,6 +413,9 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_PASSWORD = "password"
         private const val SETTINGS_LOCKGRAM_STATUS = "safeweb_policy_status"
         private const val SETTINGS_LOCKGRAM_PASSWORD = "safeweb_password"
+        private const val SETTINGS_WORDS_ENABLED = "safeweb_words_enabled"
+        private const val SETTINGS_WORDS_MEDIUM = "safeweb_words_medium"
+        private const val SETTINGS_WORDS_CUSTOM = "safeweb_words_custom"
         private const val SETTINGS_LOCKGRAM_PENDING = "safeweb_pending"
         private const val SETTINGS_LOCKGRAM_COUNTDOWN = "safeweb_countdown"
         private const val SETTINGS_LOCKGRAM_PASS = "safeweb_pass"

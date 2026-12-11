@@ -36,4 +36,22 @@
             android:singleLineTitle="false"
             android:title="@string/safeweb_pass_length" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/safeweb_words_category">
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="safeweb_words_enabled"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_words_enabled_summary"
+            android:title="@string/safeweb_words_enabled_title" />
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="safeweb_words_medium"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_words_medium_summary"
+            android:title="@string/safeweb_words_medium_title" />
+        <Preference
+            android:key="safeweb_words_custom"
+            android:singleLineTitle="false"
+            android:title="@string/safeweb_words_custom_title" />
+    </PreferenceCategory>
 </PreferenceScreen>

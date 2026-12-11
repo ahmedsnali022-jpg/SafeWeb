@@ -1,5 +1,7 @@
 package com.safeweb.browser.policy
 
+import java.util.Locale
+
 /**
  * The block page. Deliberately has no "proceed" control: every way out is a separate,
  * slow route (password, countdown, or the AI hook) that the app has to act on itself.
@@ -7,9 +9,16 @@ package com.safeweb.browser.policy
  * A hard-blocked or proxy-class site gets no route out at all, only "go back".
  *
  * The page is plain HTML with plain links to the safeweb:// scheme, so it works with
- * JavaScript turned off in the WebView.
+ * JavaScript turned off in the WebView. Every sentence exists in Arabic and English and
+ * follows the phone's language, right to left when Arabic.
  */
 object BlockPage {
+
+    private fun arabic(): Boolean = Locale.getDefault().language == "ar"
+
+    private fun t(english: String, arabic: String): String = if (arabic()) arabic else english
+
+    private fun langAttr(): String = if (arabic()) " lang=\"ar\" dir=\"rtl\"" else " lang=\"en\""
 
     fun html(
         host: String,
@@ -26,26 +35,50 @@ object BlockPage {
         val encodedHost = encode(host)
         val encodedUrl = encode(url)
 
-        val headline = "Blocked"
+        val headline = t("Blocked", "محجوب")
         val text = when {
             policyError != null ->
-                "Nothing opens until the block list loads. Reason: ${escape(policyError)}"
+                t(
+                    "Nothing opens until the block list loads. Reason: ${escape(policyError)}",
+                    "مفيش حاجة بتفتح لحد ما قائمة الحجب تتحمل. السبب: ${escape(policyError)}"
+                )
             reason == NavBlockReason.HARD_BLOCKED ->
-                "This site is on the hard-block list: adult content, gambling, or a proxy and " +
-                        "DNS-bypass host. It does not open here, and it does not load inside " +
-                        "other pages either. There is no way past this page for this site."
+                t(
+                    "This site is on the hard-block list: adult content, gambling, or a proxy and " +
+                            "DNS-bypass host. It does not open here, and it does not load inside " +
+                            "other pages either. There is no way past this page for this site.",
+                    "الموقع ده في قائمة الحجب الصارم: محتوى للبالغين، أو مقامرة، أو وسيط بيتخطى " +
+                            "حجب الـ DNS. مش بيفتح هنا، ومش بيتحمل جوه صفحات تانية كمان. مفيش طريق " +
+                            "يتعدى الصفحة دي للموقع ده."
+                )
             reason == NavBlockReason.PROXY ->
-                "This address is ${escape(detail ?: "a proxy")}. A proxy fetches the page " +
-                        "somewhere else and hands it over, so the site you would be reading is " +
-                        "not the site this browser is talking to. There is no way past this page " +
-                        "for this address."
+                t(
+                    "This address is ${escape(detail ?: "a proxy")}. A proxy fetches the page " +
+                            "somewhere else and hands it over, so the site you would be reading is " +
+                            "not the site this browser is talking to. There is no way past this page " +
+                            "for this address.",
+                    "العنوان ده ${escape(detail ?: "وسيط")}. الوسيط بيجيب الصفحة من مكان تاني " +
+                            "ويسلمها لك، فالموقع اللي هتقراه مش الموقع اللي المتصفح بيتكلم معاه. " +
+                            "مفيش طريق يتعدى الصفحة دي للعنوان ده."
+                )
             reason == NavBlockReason.WORD ->
-                "This page contains a word on the block list, so the page is closed. The site " +
-                        "itself is not blocked: other pages on it can still open."
+                t(
+                    "This page contains a word on the block list, so the page is closed. The site " +
+                            "itself is not blocked: other pages on it can still open.",
+                    "الصفحة دي فيها كلمة من قائمة الكلمات الممنوعة، فالصفحة اتقفلت. الموقع نفسه " +
+                            "مش محجوب: صفحات تانية عليه ممكن تفتح عادي."
+                )
             reason == NavBlockReason.SHARED_HOSTING ->
-                "This is anonymous shared hosting, where anyone can publish a page under " +
-                        "someone else's domain. Pages on shared hosting never open in this browser."
-            else -> "This site is not on your allowlist."
+                t(
+                    "This is anonymous shared hosting, where anyone can publish a page under " +
+                            "someone else's domain. Pages on shared hosting never open in this browser.",
+                    "دي استضافة مشتركة مفتوحة، أي حد يقدر ينشر صفحة تحت دومين حد تاني. الصفحات " +
+                            "على الاستضافة المشتركة مش بتفتح في المتصفح ده أبدا."
+                )
+            else -> t(
+                "This site is not on your allowlist.",
+                "الموقع ده مش في قائمة المواقع المسموحة."
+            )
         }
 
         val blockedHard = reason == NavBlockReason.HARD_BLOCKED ||
@@ -55,18 +88,28 @@ object BlockPage {
         val actions = StringBuilder()
         if (policyError == null && !blockedHard) {
             if (countdownMs > 0) {
-                actions.append("<div class=\"wait\">Unlocks in ${duration(countdownMs)}</div>")
+                actions.append(
+                    "<div class=\"wait\">" +
+                            t("Unlocks in ${duration(countdownMs)}", "بيفتح بعد ${duration(countdownMs)}") +
+                            "</div>"
+                )
                 actions.append(
                     link(
                         "safeweb://unlock?cmd=cancel&host=$encodedHost&u=$encodedUrl",
-                        "Cancel the wait (it starts again from the beginning)"
+                        t(
+                            "Cancel the wait (it starts again from the beginning)",
+                            "ألغي الانتظار (هيبدأ من الأول)"
+                        )
                     )
                 )
             } else {
                 actions.append(
                     link(
                         "safeweb://unlock?cmd=countdown&host=$encodedHost&u=$encodedUrl",
-                        "Wait ${humanMinutes(countdownMinutes)}, then open it once"
+                        t(
+                            "Wait ${humanMinutes(countdownMinutes)}, then open it once",
+                            "استنى ${humanMinutes(countdownMinutes)} وبعدين افتحه مرة واحدة"
+                        )
                     )
                 )
             }
@@ -74,41 +117,46 @@ object BlockPage {
                 actions.append(
                     link(
                         "safeweb://unlock?cmd=password&host=$encodedHost&u=$encodedUrl",
-                        "Enter the password"
+                        t("Enter the password", "ادخل كلمة السر")
                     )
                 )
             }
             actions.append(
                 link(
                     "safeweb://unlock?cmd=block&host=$encodedHost&u=$encodedUrl",
-                    "Block this site permanently (cannot be undone)"
+                    t(
+                        "Block this site permanently (cannot be undone)",
+                        "احجب الموقع ده نهائي (مش ممكن التراجع)"
+                    )
                 )
             )
             actions.append(
                 link(
                     "safeweb://unlock?cmd=ai&host=$encodedHost&u=$encodedUrl",
-                    "Ask an AI to judge this page"
+                    t("Ask an AI to judge this page", "اسأل ذكاء اصطناعي يحكم على الصفحة")
                 )
             )
         }
-        actions.append(link("safeweb://back", "Go back"))
+        actions.append(link("safeweb://back", t("Go back", "رجوع")))
 
         val refresh = if (countdownMs > 0) "<meta http-equiv=\"refresh\" content=\"60\">" else ""
         val warning = if (tampered) {
-            "<p class=\"warn\">The lock file has been edited or replaced. The strictest " +
-                    "values were kept.</p>"
+            "<p class=\"warn\">" + t(
+                "The lock file has been edited or replaced. The strictest values were kept.",
+                "ملف القفل اتعدل أو اتستبدل، واتمسك بأشد القيم."
+            ) + "</p>"
         } else ""
 
         return """<!DOCTYPE html>
-<html lang="en"><head>
+<html$langAttr><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 $refresh
-<title>Blocked</title>
+<title>${t("Blocked", "محجوب")}</title>
 <style>
   :root { color-scheme: dark; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
-         background:#14161a; color:#e7e9ee; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+         background:#14161a; color:#e7e9ee; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",Tahoma,sans-serif; }
   main { width:100%; max-width:34rem; padding:2rem 1.5rem; }
   h1 { font-size:1.6rem; font-weight:600; margin:0 0 .75rem; letter-spacing:-.01em; }
   .host { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.95rem;
@@ -141,7 +189,7 @@ $refresh
   <p>$text</p>
   $warning
   $actions
-  <footer>SafeWeb &middot; block list ${escape(DomainPolicy.stamp())}</footer>
+  <footer>SafeWeb &middot; ${t("block list", "قائمة الحجب")} ${escape(DomainPolicy.stamp())}</footer>
 </main></body></html>"""
     }
 
@@ -149,15 +197,15 @@ $refresh
     fun safeSearchPage(fixedUrl: String): String {
         val safe = escape(fixedUrl)
         return """<!DOCTYPE html>
-<html lang="en"><head>
+<html$langAttr><head>
 <meta charset="utf-8">
 <meta http-equiv="refresh" content="0; url=$safe">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SafeSearch</title>
+<title>${t("SafeSearch", "البحث الآمن")}</title>
 <style>
   :root { color-scheme: dark; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
-         background:#14161a; color:#e7e9ee; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+         background:#14161a; color:#e7e9ee; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",Tahoma,sans-serif; }
   main { max-width:34rem; padding:2rem 1.5rem; }
   a { color:#8ab4f8; }
   @media (prefers-color-scheme: light) {
@@ -167,8 +215,11 @@ $refresh
   }
 </style></head>
 <body><main>
-  <p>That link switched SafeSearch off. Loading the same search with it back on.</p>
-  <p><a href="$safe">Continue</a></p>
+  <p>${t(
+            "That link switched SafeSearch off. Loading the same search with it back on.",
+            "الرابط ده كان بيطفي البحث الآمن. بنحمل نفس البحث والبحث الآمن شغال."
+        )}</p>
+  <p><a href="$safe">${t("Continue", "متابعة")}</a></p>
 </main></body></html>"""
     }
 
@@ -177,6 +228,15 @@ $refresh
         val days = totalMinutes / 1440
         val hours = (totalMinutes % 1440) / 60
         val minutes = totalMinutes % 60
+        if (arabic()) {
+            return when {
+                days > 0 -> "${arCount(days.toInt(), "يوم", "يومين", "أيام", "يوم")} " +
+                        arCount(hours.toInt(), "ساعة", "ساعتين", "ساعات", "ساعة")
+                hours > 0 -> "${arCount(hours.toInt(), "ساعة", "ساعتين", "ساعات", "ساعة")} " +
+                        arCount(minutes.toInt(), "دقيقة", "دقيقتين", "دقايق", "دقيقة")
+                else -> arCount(minutes.toInt(), "دقيقة", "دقيقتين", "دقايق", "دقيقة")
+            }
+        }
         return when {
             days > 0 -> "${days}d ${hours}h ${minutes}m"
             hours > 0 -> "${hours}h ${minutes}m"
@@ -184,10 +244,28 @@ $refresh
         }
     }
 
-    private fun humanMinutes(minutes: Int): String = when {
-        minutes % 1440 == 0 && minutes >= 1440 -> "${minutes / 1440} days"
-        minutes >= 60 && minutes % 60 == 0 -> "${minutes / 60} hours"
-        else -> "$minutes minutes"
+    private fun humanMinutes(minutes: Int): String {
+        if (arabic()) {
+            return when {
+                minutes >= 1440 -> arCount(minutes / 1440, "يوم", "يومين", "أيام", "يوم")
+                minutes >= 60 && minutes % 60 == 0 ->
+                    arCount(minutes / 60, "ساعة", "ساعتين", "ساعات", "ساعة")
+                else -> arCount(minutes, "دقيقة", "دقيقتين", "دقايق", "دقيقة")
+            }
+        }
+        return when {
+            minutes % 1440 == 0 && minutes >= 1440 -> "${minutes / 1440} days"
+            minutes >= 60 && minutes % 60 == 0 -> "${minutes / 60} hours"
+            else -> "$minutes minutes"
+        }
+    }
+
+    /** Arabic counts: one, two, a few (3 to 10) and the rest each take a different form. */
+    private fun arCount(n: Int, one: String, two: String, few: String, many: String): String = when {
+        n == 1 -> one
+        n == 2 -> two
+        n in 3..10 -> "$n $few"
+        else -> "$n $many"
     }
 
     private fun link(href: String, label: String) =
