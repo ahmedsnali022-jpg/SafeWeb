@@ -706,4 +706,15 @@
     <!-- The page reader: off unless he turns it on, and it can only see SafeWeb. -->
     <string name="a11y_service_label">قارئ صفحات SafeWeb</string>
     <string name="a11y_service_description">بيقرا نص الصفحة اللي بتفتحها عشان يقفل الصفحات اللي محتواها مش مسموح. الخدمة دي مربوطة بتطبيق SafeWeb بس، ومش بتشوف أي تطبيق تاني على الموبايل.</string>
+    <!-- The Waiting screen -->
+    <string name="waiting_title">مستنية انتهاء العد</string>
+    <string name="waiting_lead">المواقع دي مش في أي قائمة، وبتفتح لوحدها بعد المدة إلا لو حجبته.</string>
+    <string name="waiting_empty">مفيش مواقع مستنية دلوقتي</string>
+    <string name="waiting_opens_after">يفتح بعد</string>
+    <string name="waiting_footnote">افتحه بكلمة السر بيفتحه دلوقتي لبضع دقايق، وإلغاء العداد بيشيل الطلب والموقع يفضل محجوب، واحجبه نهائي بيضيفه لقائمة الحجب.</string>
+    <string name="waiting_action_open">افتحه بكلمة السر</string>
+    <string name="waiting_action_cancel">إلغاء العداد</string>
+    <string name="waiting_action_block">احجبه نهائي</string>
+    <string name="waiting_wrong_password">كلمة السر غلط، باقي %1$d محاولات</string>
+    <string name="waiting_locked">المحاولات كتير غلط، استنى شوية</string>
 </resources>
