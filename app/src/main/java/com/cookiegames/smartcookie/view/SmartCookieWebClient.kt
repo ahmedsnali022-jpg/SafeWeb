@@ -54,6 +54,8 @@ import com.safeweb.browser.policy.DomainPolicy
 import com.safeweb.browser.policy.LockState
 import com.safeweb.browser.policy.PageInspector
 import com.safeweb.browser.policy.SafeWebBridge
+import com.safeweb.browser.policy.KeywordData
+import com.safeweb.browser.policy.AccessibilityText
 import com.cookiegames.smartcookie.utils.isSpecialUrl
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.reactivex.Observable
