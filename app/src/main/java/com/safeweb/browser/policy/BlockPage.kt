@@ -149,7 +149,34 @@ object BlockPage {
                 )
             )
         } else if (policyError == null && !blockedHard) {
-            // SafeWeb: one way out of a block screen, the password. No wait, no timer.
+            // SafeWeb: two ways out, the password and the wait he picked. When the wait ends
+            // the site opens for good.
+            if (countdownMs > 0) {
+                actions.append(
+                    "<div class=\"wait\">" +
+                            t("Opens in ${duration(countdownMs)}", "بيفتح بعد ${duration(countdownMs)}") +
+                            "</div>"
+                )
+                actions.append(
+                    link(
+                        "safeweb://unlock?cmd=cancel&host=$encodedHost&u=$encodedUrl",
+                        t(
+                            "Cancel the wait (it starts again from the beginning)",
+                            "ألغي الانتظار (العد بيرجع من الأول)"
+                        )
+                    )
+                )
+            } else {
+                actions.append(
+                    link(
+                        "safeweb://unlock?cmd=countdown&host=$encodedHost&u=$encodedUrl",
+                        t(
+                            "Wait ${humanMinutes(countdownMinutes)}, then open it for good",
+                            "استنى ${humanMinutes(countdownMinutes)} وبعدين يفتح نهائي"
+                        )
+                    )
+                )
+            }
             if (hasPassword) {
                 actions.append(
                     link(

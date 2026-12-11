@@ -587,4 +587,9 @@
     <string name="safeweb_language_english">English</string>
     <string name="safeweb_language_restart">التطبيق هيعيد التشغيل عشان يطبّق اللغة.</string>
     <string name="safeweb_no_password_set">مفيش كلمة سر متسجلة. سجّلها من الإعدادات، الرقابة الأبوية.</string>
+    <string name="safeweb_wait_title">مدة الانتظار</string>
+    <string name="safeweb_wait_one_week">أسبوع</string>
+    <string name="safeweb_wait_two_weeks">أسبوعين</string>
+    <string name="safeweb_wait_three_weeks">تلات أسابيع</string>
+    <string name="safeweb_wait_one_month">شهر</string>
 </resources>

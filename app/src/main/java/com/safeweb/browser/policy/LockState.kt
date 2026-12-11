@@ -265,9 +265,8 @@ class LockState private constructor(private val context: Context) {
         if (expired.isEmpty()) return
         for ((host, deadline) in expired) {
             snapshot.countdowns.remove(host)
-            val expiry = deadline + snapshot.passMinutes * 60_000L
-            val existing = snapshot.passes[host] ?: 0L
-            if (expiry > existing) snapshot.passes[host] = expiry
+            // SafeWeb: when the wait ends the site opens for good, not for a timed window.
+            snapshot.allowed.add(host)
         }
         persist()
     }
@@ -360,7 +359,7 @@ class LockState private constructor(private val context: Context) {
         private const val ITERATIONS = 60_000
         const val MIN_COUNTDOWN_MINUTES = 7 * 24 * 60
         const val MAX_COUNTDOWN_MINUTES = 30 * 24 * 60
-        const val DEFAULT_COUNTDOWN_MINUTES = 7 * 24 * 60
+        const val DEFAULT_COUNTDOWN_MINUTES = 30 * 24 * 60
 
         @Volatile
         private var instance: LockState? = null

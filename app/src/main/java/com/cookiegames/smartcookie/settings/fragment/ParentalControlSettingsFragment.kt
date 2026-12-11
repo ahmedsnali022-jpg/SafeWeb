@@ -82,6 +82,11 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 summary = pendingSummary(lock),
                 onClick = { showPendingSites(lock) }
         )
+        clickableDynamicPreference(
+                preference = SETTINGS_LOCKGRAM_COUNTDOWN,
+                summary = waitSummary(lock),
+                onClick = { updater -> showWaitPicker(lock, updater) }
+        )
         switchPreference(
                 preference = SETTINGS_WORDS_ENABLED,
                 isChecked = userPreferences.wordFilterEnabled,
@@ -384,6 +389,35 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 }
                 .setNegativeButton(R.string.action_back, null)
                 .show()
+    }
+
+    private fun waitSummary(lock: LockState): String {
+        val weeks = lock.countdownMinutes() / (7 * 24 * 60)
+        return when (weeks) {
+            1 -> getString(R.string.safeweb_wait_one_week)
+            2 -> getString(R.string.safeweb_wait_two_weeks)
+            3 -> getString(R.string.safeweb_wait_three_weeks)
+            else -> getString(R.string.safeweb_wait_one_month)
+        }
+    }
+
+    private fun showWaitPicker(lock: LockState, updater: SummaryUpdater) {
+        val labels = arrayOf(
+                getString(R.string.safeweb_wait_one_week),
+                getString(R.string.safeweb_wait_two_weeks),
+                getString(R.string.safeweb_wait_three_weeks),
+                getString(R.string.safeweb_wait_one_month))
+        val weeks = intArrayOf(1, 2, 3, 4)
+        val current = weeks.indexOfFirst { it == lock.countdownMinutes() / (7 * 24 * 60) }
+        BrowserDialog.showCustomDialog(activity) {
+            setTitle(R.string.safeweb_wait_title)
+            setSingleChoiceItems(labels, if (current < 0) 3 else current) { dialog, which ->
+                dialog.dismiss()
+                lock.setCountdownMinutes(weeks[which] * 7 * 24 * 60)
+                updater.updateSummary(waitSummary(lock))
+            }
+            setNegativeButton(R.string.action_cancel, null)
+        }
     }
 
     private fun showSafewebMinutes(lock: LockState, updater: SummaryUpdater, countdown: Boolean) {

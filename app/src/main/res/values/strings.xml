@@ -692,4 +692,9 @@
     <string name="safeweb_language_english">English</string>
     <string name="safeweb_language_restart">The app restarts to apply the language.</string>
     <string name="safeweb_no_password_set">No password is set yet. Set one in Settings, Parental controls.</string>
+    <string name="safeweb_wait_title">Wait length</string>
+    <string name="safeweb_wait_one_week">One week</string>
+    <string name="safeweb_wait_two_weeks">Two weeks</string>
+    <string name="safeweb_wait_three_weeks">Three weeks</string>
+    <string name="safeweb_wait_one_month">One month</string>
 </resources>

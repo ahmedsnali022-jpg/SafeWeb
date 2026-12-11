@@ -1065,8 +1065,8 @@ class SmartCookieWebClient(
             is PolicyGate.Command.Back -> smartCookieView.goBack()
             is PolicyGate.Command.Unlock -> when (command.kind) {
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
-                PolicyGate.Command.Unlock.Kind.COUNTDOWN -> promptForPassword(command.host)
-                PolicyGate.Command.Unlock.Kind.CANCEL -> promptForPassword(command.host)
+                PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
+                PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
                 PolicyGate.Command.Unlock.Kind.ALLOW -> allowHostForGood(command.host)
                 PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
             }
