@@ -32,6 +32,9 @@ class PolicyGate(context: Context) {
     private val appContext = context.applicationContext
     private val lock = LockState.get(appContext)
 
+    /** His own list, asked first everywhere the shipped hard block is asked. */
+    private val userBlocks = UserBlockList.get(appContext)
+
     /** Subresource refusals on the page being shown, for the count in the address field. */
     private val blockedOnPage = AtomicInteger(0)
 
@@ -58,6 +61,7 @@ class PolicyGate(context: Context) {
     fun isHostAllowed(host: String): Boolean {
         val state = DomainPolicy.state(appContext)
         if (state !is DomainPolicy.PolicyState.Ready) return false
+        if (userBlocks.blocks(host)) return false
         if (state.policy.hardBlocked(host)) return false
         if (state.policy.isSuspect(host) && !lock.isAllowed(host)) return false
         return state.policy.explicitlyAllowed(host, lock.isAllowed(host))
@@ -92,6 +96,13 @@ class PolicyGate(context: Context) {
             )
             is DomainPolicy.PolicyState.Ready -> {
                 val policy = state.policy
+
+                // His own block comes first, so the allowlist and essentials cannot shadow it.
+                if (userBlocks.blocks(host)) {
+                    if (!navigation) blockedOnPage.incrementAndGet()
+                    return if (navigation) htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
+                    else emptyForbidden()
+                }
 
                 if (policy.hardBlocked(host)) {
                     if (!navigation) blockedOnPage.incrementAndGet()
@@ -205,6 +216,7 @@ class PolicyGate(context: Context) {
         val state = DomainPolicy.state(appContext)
         if (state !is DomainPolicy.PolicyState.Ready) return null
         val policy = state.policy
+        if (userBlocks.blocks(host)) return NavBlockReason.HARD_BLOCKED
         if (policy.hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
         if (lock.isPermanentlyBlocked(host)) return NavBlockReason.HARD_BLOCKED
         val userAllowed = lock.isAllowed(host)
@@ -249,7 +261,7 @@ class PolicyGate(context: Context) {
         if (host.isEmpty()) return null
         val state = DomainPolicy.state(appContext)
         if (state !is DomainPolicy.PolicyState.Ready) return null
-        if (!state.policy.hardBlocked(host)) return null
+        if (!state.policy.hardBlocked(host) && !userBlocks.blocks(host)) return null
         return page(host, uri, NavBlockReason.HARD_BLOCKED)
     }
 
