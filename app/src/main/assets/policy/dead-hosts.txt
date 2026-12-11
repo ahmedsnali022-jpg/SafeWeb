@@ -1,0 +1,9 @@
+# Domains that were in the allowlist but serve nothing: the service is gone, the
+# domain is parked, or uploads are switched off. Kept out of the allowlist so a
+# dead row does not read as coverage. Re-check before adding anything back.
+# Checked 2026-12-11: transfer.sh, anonfiles.com and bayfiles.com do not answer at
+# all; 0x0.st answers but has disabled uploads site-wide.
+transfer.sh
+anonfiles.com
+bayfiles.com
+0x0.st
