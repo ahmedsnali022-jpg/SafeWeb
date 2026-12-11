@@ -32,6 +32,9 @@ object DomainPolicy {
     const val ALLOWLIST = "safe-domains-h64.bin"
     const val SHARED_HOSTING = "shared-hosting-h64.bin"
     const val ESSENTIALS = "essentials-h64.bin"
+    const val ARAB_CCTL = "arab-cctl-h64.bin"
+    const val NAME_RULE_ALLOW = "name-rule-allow-h64.bin"
+    const val ADULT_NAME_TERMS = "adult-name-terms.txt"
 
     /** Which table is which class, straight out of the shipped data. */
     class Classes(
@@ -39,9 +42,12 @@ object DomainPolicy {
         val allow: String,
         val essentials: String,
         val sharedHosting: String,
+        val arabCctl: String,
+        val nameRuleAllow: String,
         val version: String,
     ) {
-        fun all(): List<String> = (noException + allow + essentials + sharedHosting).distinct()
+        fun all(): List<String> =
+            (noException + allow + essentials + sharedHosting + arabCctl + nameRuleAllow).distinct()
     }
 
     sealed class PolicyState {
@@ -72,6 +78,9 @@ object DomainPolicy {
                 allowFile = File(dir, classes.allow),
                 sharedHostingFile = File(dir, classes.sharedHosting),
                 essentialsFile = File(dir, classes.essentials),
+                arabCctlFile = File(dir, classes.arabCctl),
+                nameRuleAllowFile = File(dir, classes.nameRuleAllow),
+                adultNameTerms = readTerms(context),
             )
             stamp = classes.version
             Log.i(TAG, "policy loaded: allow=${policy.allowCount} noException=${policy.hardBlockCount} " +
@@ -107,9 +116,19 @@ object DomainPolicy {
             allow = list("allow", ALLOWLIST).first(),
             essentials = list("essentials", ESSENTIALS).first(),
             sharedHosting = list("sharedHosting", SHARED_HOSTING).first(),
+            arabCctl = list("arabCctl", ARAB_CCTL).first(),
+            nameRuleAllow = list("nameRuleAllow", NAME_RULE_ALLOW).first(),
             version = json.optString("version", "unknown"),
         )
     }
+
+    /** The adult name rule terms ship as plain text next to the tables. */
+    private fun readTerms(context: Context): List<String> =
+        context.assets.open("$ASSET_DIR/$ADULT_NAME_TERMS").bufferedReader().useLines { lines ->
+            lines.map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") }
+                .toList()
+        }
 
     private fun install(context: Context, dir: File, name: String) {
         val assetLength = context.assets.openFd("$ASSET_DIR/$name").use { it.length }

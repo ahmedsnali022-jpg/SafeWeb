@@ -76,7 +76,10 @@ class PolicyGate(context: Context) {
                     return htmlResponse(BlockPage.safeSearchPage(SafeSearch.enforce(uri.toString())))
                 }
 
-                if (!navigation) return null
+                // Subresources pass unless the block table or the adult name rule says no.
+                if (!navigation) {
+                    return if (policy.decide(host, false) == Decision.BLOCK) emptyForbidden() else null
+                }
 
                 val proxy = ProxyClass.classify(uri.toString()) { target ->
                     policy.navigationDecision(target) == NavBlockReason.NONE

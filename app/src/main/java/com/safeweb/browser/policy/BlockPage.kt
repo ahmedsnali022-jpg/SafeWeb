@@ -75,6 +75,13 @@ object BlockPage {
                             "حجب الـ DNS. مش بيفتح هنا، ومش بيتحمل جوه صفحات تانية كمان. مفيش طريق " +
                             "يتعدى الصفحة دي للموقع ده."
                 )
+            reason == NavBlockReason.ADULT_NAME ->
+                t(
+                    "This address is named like adult content, so it does not open here and it " +
+                            "does not load inside other pages either.",
+                    "عنوان الموقع نفسه بيقول إنه محتوى للبالغين، فمش بيفتح هنا ومش بيتحمل جوه " +
+                            "صفحات تانية كمان."
+                )
             reason == NavBlockReason.PROXY ->
                 t(
                     "This address is ${escape(detail ?: "a proxy")}. A proxy fetches the page " +
@@ -106,6 +113,7 @@ object BlockPage {
         }
 
         val blockedHard = reason == NavBlockReason.HARD_BLOCKED ||
+            reason == NavBlockReason.ADULT_NAME ||
             reason == NavBlockReason.PROXY ||
             reason == NavBlockReason.WORD
 

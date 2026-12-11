@@ -87,6 +87,8 @@ enum class Decision { ALLOW, BLOCK }
 /** Why a navigation was blocked, so the block page can say something true. */
 enum class NavBlockReason {
     NONE,
+    /** The host name itself matches the adult name rule. Blocked on every request. */
+    ADULT_NAME,
     NOT_LISTED,
     SHARED_HOSTING,
     HARD_BLOCKED,
@@ -111,16 +113,24 @@ class BrowserPolicy(
     allowFile: File,
     sharedHostingFile: File,
     essentialsFile: File,
+    arabCctlFile: File,
+    nameRuleAllowFile: File,
+    adultNameTerms: List<String>,
 ) {
     private val hardBlock = noExceptionFiles.map { HashTable(it) }
     private val allow = HashTable(allowFile)
     private val sharedHosting = HashTable(sharedHostingFile)
     private val essentials = HashTable(essentialsFile)
+    private val arabCctl = HashTable(arabCctlFile)
+    private val nameRuleAllow = HashTable(nameRuleAllowFile)
+    private val terms = adultNameTerms
 
     val hardBlockCount: Int = noExceptionFiles.sumOf { (it.length() / 8).toInt() }
     val allowCount: Int = (allowFile.length() / 8).toInt()
     val sharedHostingCount: Int = (sharedHostingFile.length() / 8).toInt()
     val essentialsCount: Int = (essentialsFile.length() / 8).toInt()
+    val arabCctlCount: Int = (arabCctlFile.length() / 8).toInt()
+    val nameRuleAllowCount: Int = (nameRuleAllowFile.length() / 8).toInt()
 
     /** The no-exception tables, checked on every single request. */
     fun hardBlocked(host: String): Boolean = hardBlock.any { it.matches(host) }
@@ -140,9 +150,11 @@ class BrowserPolicy(
      */
     fun decide(host: String, isTopLevel: Boolean): Decision {
         if (hardBlocked(host)) return Decision.BLOCK
+        if (!nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null) return Decision.BLOCK
         if (!isTopLevel) return Decision.ALLOW
         if (essentials.matches(host)) return Decision.ALLOW
         if (sharedHosting.matches(host)) return Decision.BLOCK
+        if (arabCctl.matches(host)) return Decision.ALLOW
         if (allow.matches(host)) return Decision.ALLOW
         return Decision.BLOCK
     }
@@ -150,9 +162,41 @@ class BrowserPolicy(
     /** Same order as [decide], but says why. */
     fun navigationDecision(host: String): NavBlockReason {
         if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
+        if (!nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null) return NavBlockReason.ADULT_NAME
         if (essentials.matches(host)) return NavBlockReason.NONE
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
+        if (arabCctl.matches(host)) return NavBlockReason.NONE
         if (allow.matches(host)) return NavBlockReason.NONE
         return NavBlockReason.NOT_LISTED
+    }
+}
+
+/**
+ * The adult name rule: the host name itself says what the site is.
+ *
+ * It runs on every request, before the subresource pass, so an allowed page cannot
+ * pull a name-matched host in as an image. Terms of five characters or more are matched
+ * against the host with its punctuation removed ("porn" hits "my-porn-site"), shorter
+ * ones only as a whole label ("sex" hits "sex.com" but not "sussex.com"). Terms with a
+ * space or Arabic letters belong to the page text rule, not to a host name, and are skipped.
+ */
+object AdultNameRule {
+
+    fun hit(host: String, terms: List<String>): String? {
+        val lower = host.lowercase().trimEnd('.')
+        if (lower.isEmpty()) return null
+        val blob = lower.replace(Regex("[^a-z0-9]+"), "")
+        var tokens: Set<String>? = null
+        for (term in terms) {
+            if (term.isEmpty()) continue
+            if (term.contains(' ') || term.any { it in '\u0600'..'\u06ff' }) continue
+            if (term.length >= 5) {
+                if (blob.contains(term)) return term
+            } else {
+                if (tokens == null) tokens = lower.split('.', '-', '_').toSet()
+                if (term in tokens) return term
+            }
+        }
+        return null
     }
 }

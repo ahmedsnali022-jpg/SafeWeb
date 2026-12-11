@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-11",
+  "version": "2026-12-11b",
   "noException": [
     "hard-block-h64.bin"
   ],
@@ -11,5 +11,11 @@
   ],
   "sharedHosting": [
     "shared-hosting-h64.bin"
+  ],
+  "arabCctl": [
+    "arab-cctl-h64.bin"
+  ],
+  "nameRuleAllow": [
+    "name-rule-allow-h64.bin"
   ]
 }
