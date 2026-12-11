@@ -39,16 +39,24 @@ object KeywordData {
             val high = read(app, HIGHSIGNAL)
             val phrases = read(app, PHRASES)
 
-            val tokens = (hard + high).toSet()
-            val highSignal = high.toSet()
+            // His own terms are high-signal by his choice, and they are counted and flagged
+            // separately so a verdict can say the term came from his list.
+            val user = UserTermList.get(app)
+            val userTokens = user.tokens()
+            val userPhrases = user.phrases()
+
+            val tokens = (hard + high + userTokens).toSet()
+            val highSignal = (high + userTokens).toSet()
+            val allPhrases = phrases + userPhrases
             val outside = highSignal - tokens
             if (outside.isNotEmpty()) {
                 // Not fatal, but it must not pass unseen: a high-signal term that is not in
                 // the token set can never be counted, so the one-term rule would quietly die.
                 Log.w(TAG, "high-signal terms missing from the hard list: ${outside.size}")
             }
-            Log.i(TAG, "keywords: hard=${hard.size} high=${highSignal.size} phrases=${phrases.size}")
-            val filter = KeywordFilter(tokens, phrases, highSignal)
+            Log.i(TAG, "keywords: hard=${hard.size} high=${highSignal.size} " +
+                "phrases=${allPhrases.size} mine=${userTokens.size + userPhrases.size}")
+            val filter = KeywordFilter(tokens, allPhrases, highSignal, userTokens)
             cached = filter
             return filter
         }

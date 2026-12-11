@@ -156,6 +156,8 @@ class KeywordFilter(
     private val tokens: Set<String>,
     private val phrases: List<String>,
     private val highSignal: Set<String> = emptySet(),
+    /** Terms he added himself, so a verdict can say the term was his. */
+    private val userTerms: Set<String> = emptySet(),
 ) {
 
     /**
@@ -193,6 +195,7 @@ class KeywordFilter(
         val weight = matched.sumOf { if (highSignal.contains(it)) Scoring.HIGH_SIGNAL_WEIGHT else 1.0 }
         val signals = ArrayList<String>(2)
         signals.add("terms=${matched.size}")
+        if (matched.any { userTerms.contains(it) }) signals.add("user=1")
         if (weight > matched.size) signals.add("weight=${"%.1f".format(weight)}")
         val closed = when {
             weight >= 3.0 -> density >= Scoring.DENSITY_THREE
