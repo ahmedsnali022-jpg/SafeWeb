@@ -18,7 +18,9 @@ package com.safeweb.browser.words
 class WordFilter private constructor(
     private val singleWord: Set<String>,
     private val multiWord: Map<String, String>,
-    private val shortTerms: Set<String>
+    private val shortTerms: Set<String>,
+    /** CJK, Cyrillic and Thai terms: those scripts do not space words, so they match inside one. */
+    private val substringTerms: Set<String> = emptySet()
 ) {
 
     /** @return the term that matched, or null when the text is clean. */
@@ -40,6 +42,9 @@ class WordFilter private constructor(
                     multiWord[triple]?.let { return it }
                 }
             }
+        }
+        for (term in substringTerms) {
+            if (normalised.contains(term)) return term
         }
         return null
     }
@@ -82,10 +87,17 @@ class WordFilter private constructor(
          * @param includeMedium whether the medium-confidence group is active
          * @param extraTerms words the user added, one per line
          */
-        fun build(listText: String, includeMedium: Boolean, extraTerms: String = ""): WordFilter {
+        fun build(
+            listText: String,
+            includeMedium: Boolean,
+            extraTerms: String = "",
+            intlHardText: String = "",
+            intlSoftText: String = ""
+        ): WordFilter {
             val single = HashSet<String>()
             val multi = HashMap<String, String>()
             val short = HashSet<String>()
+            val substrings = HashSet<String>()
 
             fun add(raw: String) {
                 val term = normalise(raw)
@@ -95,6 +107,7 @@ class WordFilter private constructor(
                 } else {
                     single.add(term)
                     if (term.length < SHORT_TERM_LENGTH) short.add(term)
+                    if (needsSubstringMatch(term)) substrings.add(term)
                 }
             }
 
@@ -117,7 +130,20 @@ class WordFilter private constructor(
                 if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
                 add(trimmed)
             }
-            return WordFilter(single, multi, short)
+            // The non-English lists: hard terms always, soft ones only with the medium group on.
+            for (line in intlHardText.lineSequence()) {
+                val trimmed = line.trim()
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+                add(trimmed)
+            }
+            if (includeMedium) {
+                for (line in intlSoftText.lineSequence()) {
+                    val trimmed = line.trim()
+                    if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+                    add(trimmed)
+                }
+            }
+            return WordFilter(single, multi, short, substrings)
         }
 
         private val GROUP_HEADER = Regex("^#\\s*===")
@@ -148,6 +174,19 @@ class WordFilter private constructor(
                 }
             }
             return builder.toString().trim()
+        }
+
+        /** CJK, Cyrillic and Thai do not put spaces between words, so those terms match as substrings. */
+        private fun needsSubstringMatch(term: String): Boolean {
+            for (ch in term) {
+                val code = ch.code
+                if (code in 0x0400..0x04FF) return true          // Cyrillic
+                if (code in 0x0E00..0x0E7F) return true          // Thai
+                if (code in 0x3040..0x30FF) return true          // Hiragana, Katakana
+                if (code in 0x4E00..0x9FFF) return true          // CJK unified ideographs
+                if (code in 0xAC00..0xD7AF) return true          // Hangul
+            }
+            return false
         }
 
         private fun containsArabic(text: String): Boolean {

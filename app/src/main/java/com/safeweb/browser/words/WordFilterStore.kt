@@ -12,6 +12,8 @@ import com.cookiegames.smartcookie.preference.UserPreferences
 object WordFilterStore {
 
     private const val ASSET = "words/adult-keywords.txt"
+    private const val ASSET_INTL_HARD = "words/adult-keywords-intl-hard.txt"
+    private const val ASSET_INTL_SOFT = "words/adult-keywords-intl-soft.txt"
 
     @Volatile
     private var cached: WordFilter? = null
@@ -29,7 +31,13 @@ object WordFilterStore {
             val listText = runCatching {
                 context.assets.open(ASSET).bufferedReader().use { it.readText() }
             }.getOrDefault("")
-            val built = WordFilter.build(listText, medium, custom)
+            val intlHard = runCatching {
+                context.assets.open(ASSET_INTL_HARD).bufferedReader().use { it.readText() }
+            }.getOrDefault("")
+            val intlSoft = runCatching {
+                context.assets.open(ASSET_INTL_SOFT).bufferedReader().use { it.readText() }
+            }.getOrDefault("")
+            val built = WordFilter.build(listText, medium, custom, intlHard, intlSoft)
             cached = built
             cacheKey = key
             built
