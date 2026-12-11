@@ -191,7 +191,7 @@ class StartPageActivity : AppCompatActivity() {
             val view = LayoutInflater.from(this).inflate(R.layout.item_recent, recent, false)
             view.findViewById<TextView>(R.id.recent_title).text = row.title
             view.findViewById<TextView>(R.id.recent_host).text = row.host
-            view.findViewById<TextView>(R.id.recent_when).text = relative(row.when)
+            view.findViewById<TextView>(R.id.recent_when).text = relative(row.whenMs)
             view.findViewById<TextView>(R.id.recent_letter).text =
                 row.host.take(1).uppercase(Locale.getDefault())
             view.setOnClickListener { open(row.url) }
