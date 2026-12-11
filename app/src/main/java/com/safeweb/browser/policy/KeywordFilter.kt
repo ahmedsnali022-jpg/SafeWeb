@@ -1,0 +1,234 @@
+package com.safeweb.browser.policy
+
+import java.text.Normalizer
+
+/**
+ * The on-page text scorer.
+ *
+ * The keyword data is shipped folded: every term in assets/policy/adult-keywords-folded.txt
+ * has already been through [Fold]. Page text is folded here with the identical rules, and
+ * the two must stay identical or nothing matches. The fold order is the contract:
+ * NFKC, drop combining marks, drop tatweel and zero-width and bidi marks, fold alef
+ * variants, ta marbuta to ha, alef maqsura to ya, hamza carriers, Persian and Urdu letter
+ * variants to Arabic, Arabic-Indic digits to ASCII, Latin/Cyrillic/Greek homoglyphs to
+ * ASCII, lowercase, collapse whitespace, strip. One extra rule on top: if every token is a
+ * single character they are joined, so "س ك س" folds to "سكس".
+ *
+ * Two tricks live in the matcher, not the data, because a table cannot express them:
+ * doubled letters ("seeex") and digit-for-letter substitution ("s3x", "n1k"). Each token is
+ * tested as itself, de-doubled, and digit-substituted. Folding those into the data would
+ * break real words ("class") and destroy the Arabizi entries that legitimately contain digits.
+ *
+ * Nothing here decides anything on its own: it returns a verdict with its evidence, and the
+ * gate turns a closed verdict into the content block page. A single hit never closes a page.
+ */
+object Fold {
+
+    private val INVISIBLE = intArrayOf(
+        0x0640, // tatweel
+        0x200B, 0x200C, 0x200D, 0x200E, 0x200F, // zero width, LRM, RLM
+        0x2060, 0xFEFF, // word joiner, BOM
+        0x061C, // Arabic letter mark
+        0x00AD, // soft hyphen
+    ).map { it.toChar() }.toSet()
+
+    private val ARABIC_FOLDS = mapOf(
+        'أ' to 'ا', 'إ' to 'ا', 'آ' to 'ا', 'ٱ' to 'ا',
+        'ة' to 'ه',
+        'ى' to 'ي',
+        'ؤ' to 'و', 'ئ' to 'ي', 'ء' to '\u0000',
+        'ک' to 'ك', 'ڪ' to 'ك',
+        'ی' to 'ي', 'ے' to 'ي',
+        'گ' to 'ك', 'پ' to 'ب', 'چ' to 'ج', 'ژ' to 'ز', 'ڤ' to 'ف', 'ڨ' to 'ق', 'ٹ' to 'ت',
+    )
+
+    private val HOMOGLYPHS = mapOf(
+        'а' to 'a', 'е' to 'e', 'о' to 'o', 'р' to 'p', 'с' to 'c', 'у' to 'y', 'х' to 'x',
+        'і' to 'i', 'ѕ' to 's', 'ј' to 'j', 'ԁ' to 'd', 'ԛ' to 'q', 'ԝ' to 'w',
+        'α' to 'a', 'ε' to 'e', 'ι' to 'i', 'κ' to 'k', 'ο' to 'o', 'ρ' to 'p', 'τ' to 't',
+        'υ' to 'u', 'χ' to 'x', 'ν' to 'v', 'ѵ' to 'v', 'ү' to 'y',
+    )
+
+    /** Arabic-Indic and Eastern Arabic-Indic digits to ASCII. */
+    private fun digits(c: Char): Char = when (c) {
+        in '٠'..'٩' -> '0' + (c - '٠')
+        in '۰'..'۹' -> '0' + (c - '۰')
+        else -> c
+    }
+
+    fun fold(raw: String): String {
+        if (raw.isEmpty()) return ""
+        // 1. NFKC, then drop combining marks.
+        var s = Normalizer.normalize(raw, Normalizer.Form.NFKC)
+        val decomposed = Normalizer.normalize(s, Normalizer.Form.NFD)
+        val noMarks = StringBuilder(decomposed.length)
+        for (c in decomposed) {
+            val type = Character.getType(c)
+            if (type == Character.NON_SPACING_MARK.toInt() ||
+                type == Character.ENCLOSING_MARK.toInt() ||
+                type == Character.COMBINING_SPACING_MARK.toInt()
+            ) continue
+            noMarks.append(c)
+        }
+        s = noMarks.toString()
+
+        val out = StringBuilder(s.length)
+        for (c0 in s) {
+            // 2. invisible characters go.
+            if (c0 in INVISIBLE) continue
+            // 3. Arabic letter folds, then 5. homoglyphs, then 4. digits, then 6. lowercase.
+            var c = ARABIC_FOLDS[c0] ?: c0
+            if (c == '\u0000') continue
+            c = HOMOGLYPHS[c] ?: c
+            c = digits(c)
+            if (c.isWhitespace()) {
+                out.append(' ')
+            } else {
+                out.append(c.lowercaseChar())
+            }
+        }
+
+        val collapsed = out.toString().replace(Regex(" +"), " ").trim()
+        return joinSingleCharacters(collapsed)
+    }
+
+    /**
+     * "س ك س" folds to "سكس". Only when every token is one character, so ordinary text with
+     * single-letter words is untouched.
+     */
+    private fun joinSingleCharacters(text: String): String {
+        if (text.isEmpty()) return text
+        val tokens = text.split(' ')
+        if (tokens.size < 2) return text
+        if (tokens.any { it.length != 1 }) return text
+        return tokens.joinToString("")
+    }
+}
+
+/** One verdict, with the evidence that produced it, so a wrong one is diagnosable. */
+class TextVerdict(
+    val closed: Boolean,
+    val terms: List<String>,
+    val density: Double,
+    val signals: List<String>,
+)
+
+/**
+ * Every threshold lives here and nowhere else, so tuning is an edit to these numbers and
+ * never a hunt through the scorer.
+ */
+object Scoring {
+    /** Group H: medium confidence, off by default. Terms most likely to close a page about something else. */
+    const val INCLUDE_GROUP_H = false
+
+    /** A single hit never closes a page. */
+    const val MIN_DISTINCT_TERMS = 2
+
+    /** Two distinct high-signal terms at this density close the page. */
+    const val DENSITY_TWO_HIGH = 0.005
+
+    /** Three or more distinct terms close at this density. */
+    const val DENSITY_THREE = 0.003
+
+    /** One high-signal term needs one of these to close on its own. */
+    const val DENSITY_ONE_WITH_SIGNAL = 0.01
+
+    /** Supporting signals: a page that is mostly pictures, or dominated by video. */
+    const val PAINTED_RATIO_SIGNAL = 0.60
+    const val MEDIA_DOMINANCE_SIGNAL = 0.5
+
+    /** Shortest folded text worth scoring at all. */
+    const val MIN_TEXT_LENGTH = 40
+}
+
+class KeywordFilter(
+    private val tokens: Set<String>,
+    private val phrases: List<String>,
+    private val highSignal: Set<String> = emptySet(),
+) {
+
+    /**
+     * Scores folded page text. [paintedRatio], [imageCount], [videoCount] come from the page
+     * inspector; they only ever add support, they never close a page alone.
+     */
+    fun score(
+        foldedText: String,
+        paintedRatio: Double = 0.0,
+        imageCount: Int = 0,
+        videoCount: Int = 0,
+    ): TextVerdict {
+        if (foldedText.length < Scoring.MIN_TEXT_LENGTH) return TextVerdict(false, emptyList(), 0.0, emptyList())
+
+        val words = foldedText.split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return TextVerdict(false, emptyList(), 0.0, emptyList())
+
+        val matched = LinkedHashSet<String>()
+        for (word in words) {
+            for (variant in variants(word)) {
+                if (tokens.contains(variant)) {
+                    matched.add(variant)
+                    break
+                }
+            }
+        }
+        for (phrase in phrases) {
+            if (foldedText.contains(phrase)) matched.add(phrase)
+        }
+        if (matched.isEmpty()) return TextVerdict(false, emptyList(), 0.0, emptyList())
+
+        // Density against the page's own words, not against the matches.
+        val hits = words.count { word -> variants(word).any { tokens.contains(it) } }
+        val density = hits.toDouble() / words.size.toDouble()
+
+        val signals = ArrayList<String>(3)
+        if (paintedRatio >= Scoring.PAINTED_RATIO_SIGNAL) signals.add("painted=${"%.2f".format(paintedRatio)}")
+        if (videoCount > 0 && videoCount >= words.size * Scoring.MEDIA_DOMINANCE_SIGNAL) signals.add("video=$videoCount")
+        if (imageCount > 0 && imageCount >= words.size * Scoring.MEDIA_DOMINANCE_SIGNAL) signals.add("image=$imageCount")
+
+        val strong = matched.count { highSignal.contains(it) }
+        val distinct = matched.size
+        val closed = when {
+            distinct >= 3 -> density >= Scoring.DENSITY_THREE
+            distinct == 2 && strong >= 1 -> density >= Scoring.DENSITY_TWO_HIGH
+            distinct == 1 && strong >= 1 -> density >= Scoring.DENSITY_ONE_WITH_SIGNAL && signals.isNotEmpty()
+            else -> false
+        }
+        return TextVerdict(closed, matched.toList(), density, signals)
+    }
+
+    /**
+     * The token itself, its de-doubled form and its digit-substituted form. "seeex" and
+     * "سسكس" match; "s3x" and "n1k" match without touching the data.
+     */
+    private fun variants(word: String): List<String> {
+        val out = ArrayList<String>(3)
+        out.add(word)
+        val dedoubled = dedouble(word)
+        if (dedoubled != word) out.add(dedoubled)
+        val desubstituted = desubstitute(word)
+        if (desubstituted != word) out.add(desubstituted)
+        return out
+    }
+
+    private fun dedouble(word: String): String {
+        val sb = StringBuilder(word.length)
+        var last = '\u0000'
+        for (c in word) {
+            if (c == last && sb.isNotEmpty()) continue
+            sb.append(c)
+            last = c
+        }
+        return sb.toString()
+    }
+
+    /** The Arabizi digits, mapped the way people type them. */
+    private fun desubstitute(word: String): String {
+        if (word.none { it in "0123456789" }) return word
+        val map = mapOf(
+            '3' to 'e', '4' to 'a', '1' to 'i', '0' to 'o', '5' to 's', '7' to 't', '9' to 'g', '2' to 'z',
+        )
+        val sb = StringBuilder(word.length)
+        for (c in word) sb.append(map[c] ?: c)
+        return sb.toString()
+    }
+}
