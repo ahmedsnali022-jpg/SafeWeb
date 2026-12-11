@@ -766,4 +766,8 @@
     <string name="prot_words_add_detail">مش هتقدر تشيلها بعد كده</string>
     <string name="prot_words_twice">اكتب الكلمة مرتين. مفيش طريقة ترجع بعد الإضافة.</string>
     <string name="prot_words_mismatch">الكلمتين مش زي بعض</string>
+    <string name="prot_password_current">كلمة السر الحالية</string>
+    <string name="prot_password_new">كلمة السر الجديدة</string>
+    <string name="prot_password_again">اكتبها تاني</string>
+    <string name="prot_password_changed">اتغيّرت</string>
 </resources>

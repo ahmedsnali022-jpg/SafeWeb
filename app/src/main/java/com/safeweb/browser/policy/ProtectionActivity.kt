@@ -212,17 +212,38 @@ class ProtectionActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Asks for the current password, then the new one twice: a typo here is a lockout. */
     private fun changePassword() {
-        askPassword { changePasswordNow() }
-    }
-
-    private fun changePasswordNow() {
-        val field = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val current = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            hint = getString(R.string.prot_password_current)
+        }
+        val first = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            hint = getString(R.string.prot_password_new)
+        }
+        val second = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            hint = getString(R.string.prot_password_again)
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(current)
+            addView(first)
+            addView(second)
+        }
         AlertDialog.Builder(this)
             .setTitle(R.string.prot_change_password)
-            .setView(field)
+            .setView(box)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                lock.changePassword(field.text.toString())
+                val a = first.text.toString()
+                if (a.isBlank() || a != second.text.toString()) {
+                    toast(getString(R.string.prot_words_mismatch))
+                    return@setPositiveButton
+                }
+                val changed = lock.changePassword(current.text.toString(), a)
+                toast(getString(if (changed) R.string.prot_password_changed else R.string.prot_password_wrong))
                 build()
             }
             .setNegativeButton(android.R.string.cancel, null)
