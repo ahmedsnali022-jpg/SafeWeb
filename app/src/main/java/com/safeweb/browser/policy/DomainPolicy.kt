@@ -44,10 +44,13 @@ object DomainPolicy {
         val sharedHosting: String,
         val arabCctl: String,
         val nameRuleAllow: String,
+        /** Empty until the split data ships. A missing tier must not stop the policy loading. */
+        val adultSuspect: List<String>,
         val version: String,
     ) {
         fun all(): List<String> =
-            (noException + allow + essentials + sharedHosting + arabCctl + nameRuleAllow).distinct()
+            (noException + allow + essentials + sharedHosting + arabCctl + nameRuleAllow + adultSuspect)
+                .distinct()
     }
 
     sealed class PolicyState {
@@ -80,6 +83,7 @@ object DomainPolicy {
                 essentialsFile = File(dir, classes.essentials),
                 arabCctlFile = File(dir, classes.arabCctl),
                 nameRuleAllowFile = File(dir, classes.nameRuleAllow),
+                adultSuspectFile = classes.adultSuspect.firstOrNull()?.let { File(dir, it) },
                 adultNameTerms = readTerms(context),
             )
             stamp = classes.version
@@ -118,6 +122,15 @@ object DomainPolicy {
             sharedHosting = list("sharedHosting", SHARED_HOSTING).first(),
             arabCctl = list("arabCctl", ARAB_CCTL).first(),
             nameRuleAllow = list("nameRuleAllow", NAME_RULE_ALLOW).first(),
+            adultSuspect = run {
+                val array = json.optJSONArray("adultSuspect")
+                val out = ArrayList<String>()
+                if (array != null) for (i in 0 until array.length()) {
+                    val name = array.optString(i)
+                    if (name.isNotBlank()) out.add(name)
+                }
+                out
+            },
             version = json.optString("version", "unknown"),
         )
     }

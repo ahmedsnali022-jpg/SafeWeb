@@ -78,7 +78,8 @@ class PolicyGate(context: Context) {
 
                 // Subresources pass unless the block table or the adult name rule says no.
                 if (!navigation) {
-                    return if (policy.decide(host, false) == Decision.BLOCK) emptyForbidden() else null
+                    val userAllowed = lock.isAllowed(host)
+                    return if (policy.decide(host, false, userAllowed) == Decision.BLOCK) emptyForbidden() else null
                 }
 
                 val proxy = ProxyClass.classify(uri.toString()) { target ->
@@ -91,7 +92,7 @@ class PolicyGate(context: Context) {
                 if (lock.hasPass(host)) return null
                 // A site he allowed from the decision list opens without asking again.
                 if (lock.isAllowed(host)) return null
-                var reason = policy.navigationDecision(host)
+                var reason = policy.navigationDecision(host, lock.isAllowed(host))
                 // A site the user blocked for good is final, whatever the allowlist says.
                 if (reason != NavBlockReason.NONE && lock.isPermanentlyBlocked(host)) {
                     return if (navigation) htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
@@ -99,7 +100,7 @@ class PolicyGate(context: Context) {
                 }
                 if (reason == NavBlockReason.NONE) return null
                 // Neither list: he decides before anything loads, and the answer is kept.
-                if (reason == NavBlockReason.NOT_LISTED) {
+                if (reason == NavBlockReason.NOT_LISTED || reason == NavBlockReason.ADULT_SUSPECT) {
                     return htmlResponse(page(host, uri, reason, decision = true))
                 }
                 return htmlResponse(page(host, uri, reason))

@@ -89,6 +89,8 @@ enum class NavBlockReason {
     NONE,
     /** The host name itself matches the adult name rule. Blocked on every request. */
     ADULT_NAME,
+    /** Flagged by exactly one adult list: blocked unless he allowed it from the decision list. */
+    ADULT_SUSPECT,
     NOT_LISTED,
     SHARED_HOSTING,
     HARD_BLOCKED,
@@ -115,6 +117,7 @@ class BrowserPolicy(
     essentialsFile: File,
     arabCctlFile: File,
     nameRuleAllowFile: File,
+    adultSuspectFile: File?,
     adultNameTerms: List<String>,
 ) {
     private val hardBlock = noExceptionFiles.map { HashTable(it) }
@@ -123,6 +126,8 @@ class BrowserPolicy(
     private val essentials = HashTable(essentialsFile)
     private val arabCctl = HashTable(arabCctlFile)
     private val nameRuleAllow = HashTable(nameRuleAllowFile)
+    /** Optional: the one-list tier. Absent until the split data ships, and then no host is suspect. */
+    private val adultSuspect = adultSuspectFile?.let { HashTable(it) }
     private val terms = adultNameTerms
 
     val hardBlockCount: Int = noExceptionFiles.sumOf { (it.length() / 8).toInt() }
@@ -148,8 +153,11 @@ class BrowserPolicy(
      *     other page hosts sit under allowlisted apexes and must lose their page);
      *     the allowlist allows; everything else is blocked.
      */
-    fun decide(host: String, isTopLevel: Boolean): Decision {
+    fun isSuspect(host: String): Boolean = adultSuspect?.matches(host) == true
+
+    fun decide(host: String, isTopLevel: Boolean, userAllowed: Boolean = false): Decision {
         if (hardBlocked(host)) return Decision.BLOCK
+        if (isSuspect(host)) return if (userAllowed) Decision.ALLOW else Decision.BLOCK
         if (!nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null) return Decision.BLOCK
         if (!isTopLevel) return Decision.ALLOW
         if (essentials.matches(host)) return Decision.ALLOW
@@ -160,8 +168,9 @@ class BrowserPolicy(
     }
 
     /** Same order as [decide], but says why. */
-    fun navigationDecision(host: String): NavBlockReason {
+    fun navigationDecision(host: String, userAllowed: Boolean = false): NavBlockReason {
         if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
+        if (isSuspect(host)) return if (userAllowed) NavBlockReason.NONE else NavBlockReason.ADULT_SUSPECT
         if (!nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null) return NavBlockReason.ADULT_NAME
         if (essentials.matches(host)) return NavBlockReason.NONE
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING

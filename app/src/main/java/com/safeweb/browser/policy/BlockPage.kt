@@ -51,8 +51,22 @@ object BlockPage {
         val encodedHost = encode(host)
         val encodedUrl = encode(url)
 
-        val headline = if (decision) t("Not on any list", "الموقع مش في أي قائمة") else t("Blocked", "محجوب")
+        val suspect = reason == NavBlockReason.ADULT_SUSPECT
+        val headline = when {
+            suspect -> t("Flagged by one adult list", "الموقع في قائمة واحدة للبالغين")
+            decision -> t("Not on any list", "الموقع مش في أي قائمة")
+            else -> t("Blocked", "محجوب")
+        }
         val text = when {
+            suspect ->
+                t(
+                    "One adult list flags this site, and only one, so it may be a mistake. It " +
+                            "stays blocked until you decide. Open it and it is allowed on this " +
+                            "phone for good, or block it and it never opens again.",
+                    "قائمة واحدة للبالغين فيها الموقع ده، وقائمة واحدة بس، فممكن يكون غلط. هيفضل " +
+                            "محجوب لحد ما تختار. افتحه وهايتسجل مسموح على الموبايل ده نهائي، أو " +
+                            "احجبه ومش هيفتح تاني أبدا."
+                )
             decision ->
                 t(
                     "This site is not on the block list and not on the allowlist. Nothing has " +
@@ -118,7 +132,7 @@ object BlockPage {
             reason == NavBlockReason.WORD
 
         val actions = StringBuilder()
-        if (decision) {
+        if (decision || suspect) {
             actions.append(
                 link(
                     "safeweb://unlock?cmd=allow&host=$encodedHost&u=$encodedUrl",
