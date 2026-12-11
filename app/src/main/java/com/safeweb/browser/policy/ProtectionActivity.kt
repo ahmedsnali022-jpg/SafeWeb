@@ -1,0 +1,310 @@
+package com.safeweb.browser.policy
+
+import android.content.Intent
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import com.cookiegames.smartcookie.BuildConfig
+import com.cookiegames.smartcookie.R
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Protection: the parental controls screen.
+ *
+ * Every number on it is read from the loaded tables at runtime, and the version string comes
+ * from the one BuildConfig field, so this screen and the settings list cannot disagree.
+ */
+class ProtectionActivity : AppCompatActivity() {
+
+    private lateinit var lock: LockState
+    private lateinit var root: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lock = LockState.get(this)
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(24))
+        }
+        setContentView(ScrollView(this).apply { addView(root) })
+        build()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        build()
+    }
+
+    private fun build() {
+        root.removeAllViews()
+        title()
+        tableCard()
+        passwordSection()
+        waitingRow()
+        blockedSection()
+        wordsSection()
+    }
+
+    private fun title() {
+        root.addView(label(getString(R.string.prot_title), 22, true, Gravity.END))
+    }
+
+    /** The four counts, from the loaded binaries rather than from a constant. */
+    private fun tableCard() {
+        val state = DomainPolicy.state(this)
+        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy
+        val card = card()
+        if (policy == null) {
+            card.addView(label(getString(R.string.prot_tables_failed), 14, false, Gravity.END))
+        } else {
+            card.addView(label(getString(R.string.prot_tables_on), 15, true, Gravity.END))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(10), 0, 0)
+            }
+            row.addView(number(policy.allowCount, getString(R.string.prot_allow)))
+            row.addView(number(policy.hardBlockCount, getString(R.string.prot_hard)))
+            row.addView(number(policy.essentialsCount, getString(R.string.prot_essentials)))
+            row.addView(number(policy.sharedHostingCount, getString(R.string.prot_shared)))
+            card.addView(row)
+            card.addView(
+                label(
+                    getString(R.string.prot_footer, BuildConfig.BUILD_LABEL, now()),
+                    12, false, Gravity.END
+                )
+            )
+        }
+        root.addView(card)
+    }
+
+    private fun number(value: Int, caption: String): LinearLayout {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        column.addView(label(String.format(Locale.US, "%,d", value), 16, true, Gravity.CENTER))
+        column.addView(label(caption, 12, false, Gravity.CENTER))
+        return column
+    }
+
+    private fun passwordSection() {
+        val card = card()
+        card.addView(row(getString(R.string.prot_change_password), getString(R.string.prot_password_detail)) {
+            changePassword()
+        })
+        card.addView(
+            row(
+                getString(R.string.prot_wait_length),
+                getString(R.string.prot_days, lock.countdownMinutes() / (24 * 60)),
+            ) { pickMinutes(R.string.prot_wait_length, lock.countdownMinutes(), 7 * 24 * 60, 30 * 24 * 60) { minutes -> lock.setCountdownMinutes(minutes) } }
+        )
+        // The ten-minute unlisted wait, so he can change it without anyone's help.
+        card.addView(
+            row(
+                getString(R.string.prot_unlisted_wait),
+                getString(R.string.prot_minutes, lock.unlistedWaitMinutes()),
+            ) { pickMinutes(R.string.prot_unlisted_wait, lock.unlistedWaitMinutes(), 1, 1440) { minutes -> lock.setUnlistedWaitMinutes(minutes) } }
+        )
+        root.addView(card)
+    }
+
+    /** One collapsed row: the count and the nearest deadline, opening the Waiting screen. */
+    private fun waitingRow() {
+        val waiting = lock.unlistedWaits()
+        if (waiting.isEmpty()) return
+        val nearest = waiting.first()
+        val left = ((nearest.third - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0L)
+        val card = card()
+        card.addView(
+            row(
+                getString(R.string.prot_waiting_row, waiting.size),
+                getString(R.string.prot_waiting_nearest, left),
+            ) {
+                startActivity(Intent(this, WaitingActivity::class.java))
+            }
+        )
+        root.addView(card)
+    }
+
+    /** The blocked list: his own blocks, with a way to remove each one. */
+    private fun blockedSection() {
+        val card = card()
+        card.addView(label(getString(R.string.prot_blocked_title), 15, true, Gravity.END))
+        val blocks = UserBlockList.get(this)
+        val entries = blocks.entries()
+        if (entries.isEmpty()) {
+            card.addView(label(getString(R.string.prot_blocked_empty), 13, false, Gravity.END))
+        }
+        for (entry in entries) {
+            card.addView(
+                row(entry.domain, getString(R.string.prot_added, entry.added)) {
+                    AlertDialog.Builder(this)
+                        .setMessage(getString(R.string.prot_remove_confirm, entry.domain))
+                        .setPositiveButton(R.string.prot_remove) { _, _ ->
+                            blocks.remove(entry.domain)
+                            build()
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            )
+        }
+        for (problem in blocks.problems()) {
+            card.addView(label(problem, 12, false, Gravity.END))
+        }
+        root.addView(card)
+    }
+
+    /** Words he adds: behind the password, typed twice, counted and never shown again. */
+    private fun wordsSection() {
+        val card = card()
+        val terms = UserTermList.get(this)
+        card.addView(label(getString(R.string.prot_words_title), 15, true, Gravity.END))
+        card.addView(label(getString(R.string.prot_words_count, terms.count()), 13, false, Gravity.END))
+        if (terms.tampered) {
+            card.addView(label(getString(R.string.prot_words_tampered), 12, false, Gravity.END))
+        }
+        card.addView(row(getString(R.string.prot_words_add), getString(R.string.prot_words_add_detail)) {
+            addWord(terms)
+        })
+        root.addView(card)
+    }
+
+    private fun addWord(terms: UserTermList) {
+        askPassword { addWordNow(terms) }
+    }
+
+    private fun addWordNow(terms: UserTermList) {
+        val first = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT }
+        val second = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(first)
+            addView(second)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.prot_words_add)
+            .setMessage(R.string.prot_words_twice)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val a = first.text.toString()
+                val b = second.text.toString()
+                if (a.isBlank() || a != b) {
+                    toast(getString(R.string.prot_words_mismatch))
+                    return@setPositiveButton
+                }
+                terms.add(a)
+                build()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun changePassword() {
+        askPassword { changePasswordNow() }
+    }
+
+    private fun changePasswordNow() {
+        val field = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.prot_change_password)
+            .setView(field)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                lock.changePassword(field.text.toString())
+                build()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Runs [onOk] when the password is accepted, or straight away when there is none. */
+    private fun askPassword(onOk: () -> Unit) {
+        if (!lock.hasPassword()) {
+            onOk()
+            return
+        }
+        val field = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.prot_password)
+            .setView(field)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                when (lock.attemptPassword(field.text.toString())) {
+                    is LockState.Attempt.Ok -> onOk()
+                    is LockState.Attempt.Wrong -> toast(getString(R.string.prot_password_wrong))
+                    is LockState.Attempt.Locked -> toast(getString(R.string.waiting_locked))
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun pickMinutes(titleRes: Int, current: Int, min: Int, max: Int, apply: (Int) -> Unit) {
+        val values = if (max <= 1440) {
+            listOf(1, 5, 10, 15, 30, 60, 120, 240, 720, 1440)
+        } else {
+            listOf(7, 10, 14, 21, 30).map { it * 24 * 60 }
+        }.filter { it in min..max }
+        val labels = values.map { minutes ->
+            if (minutes < 60) getString(R.string.prot_minutes, minutes)
+            else getString(R.string.prot_days, minutes / (24 * 60))
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setItems(labels) { _, which -> apply(values[which]); build() }
+            .setMessage(getString(R.string.prot_current, if (current < 60) getString(R.string.prot_minutes, current) else getString(R.string.prot_days, current / (24 * 60))))
+            .show()
+    }
+
+    // ---- small helpers ---------------------------------------------------------------
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(12)
+        }
+        background = getDrawable(R.drawable.card_bg_elevate)
+    }
+
+    private fun row(title: String, detail: String, onClick: () -> Unit): LinearLayout {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.END
+            setPadding(0, dp(10), 0, dp(10))
+            isClickable = true
+            setOnClickListener { onClick() }
+        }
+        container.addView(label(title, 15, false, Gravity.END))
+        container.addView(label(detail, 12, false, Gravity.END))
+        return container
+    }
+
+    private fun label(text: String, sizeSp: Int, bold: Boolean, gravity: Int): TextView = TextView(this).apply {
+        this.text = text
+        textSize = sizeSp.toFloat()
+        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        this.gravity = gravity
+    }
+
+    private fun now(): String = SimpleDateFormat("HH:mm", Locale.US).format(Date())
+
+    private fun toast(message: String) {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}

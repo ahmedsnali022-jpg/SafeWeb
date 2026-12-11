@@ -734,4 +734,36 @@
     <string name="start_tile_whatsapp">واتساب</string>
     <string name="start_tile_youtube">يوتيوب</string>
     <string name="action_menu">القائمة</string>
+    <!-- Protection: parental controls -->
+    <string name="prot_title">الحماية</string>
+    <string name="prot_tables_on">قائمة الحجب شغّالة</string>
+    <string name="prot_tables_failed">الجداول مش محمّلة، الحجب مش شغّال</string>
+    <string name="prot_allow">مسموح</string>
+    <string name="prot_hard">محجوب نهائي</string>
+    <string name="prot_essentials">أساسي</string>
+    <string name="prot_shared">استضافة</string>
+    <string name="prot_footer">إصدار %1$s · آخر تحديث النهاردة %2$s</string>
+    <string name="prot_change_password">غيّر كلمة السر</string>
+    <string name="prot_password_detail">الحماية كلها محتاجة كلمة السر</string>
+    <string name="prot_password">كلمة السر</string>
+    <string name="prot_password_wrong">كلمة السر غلط</string>
+    <string name="prot_wait_length">مدة الانتظار</string>
+    <string name="prot_unlisted_wait">مدة انتظار المواقع غير المعروفة</string>
+    <string name="prot_days">%1$d أيام</string>
+    <string name="prot_minutes">%1$d دقيقة</string>
+    <string name="prot_current">الحالي: %1$s</string>
+    <string name="prot_waiting_row">%1$d مواقع مستنية انتهاء العد</string>
+    <string name="prot_waiting_nearest">أقرب واحد بيفتح بعد %1$d دقايق</string>
+    <string name="prot_blocked_title">المواقع اللي حجبتها بنفسك</string>
+    <string name="prot_blocked_empty">مفيش مواقع محجوبة بيدك</string>
+    <string name="prot_added">اتحجب في %1$s</string>
+    <string name="prot_remove">شيله</string>
+    <string name="prot_remove_confirm">تشيل حجب %1$s؟ الموقع هيرجع لطبيعته.</string>
+    <string name="prot_words_title">الكلمات المحجوبة</string>
+    <string name="prot_words_count">عندك %1$d كلمات من عندك</string>
+    <string name="prot_words_tampered">قائمة كلماتك اتغيّرت من برة التطبيق، اللي اتعدّل اتجاهل</string>
+    <string name="prot_words_add">ضيف كلمة</string>
+    <string name="prot_words_add_detail">مش هتقدر تشيلها بعد كده</string>
+    <string name="prot_words_twice">اكتب الكلمة مرتين. مفيش طريقة ترجع بعد الإضافة.</string>
+    <string name="prot_words_mismatch">الكلمتين مش زي بعض</string>
 </resources>
