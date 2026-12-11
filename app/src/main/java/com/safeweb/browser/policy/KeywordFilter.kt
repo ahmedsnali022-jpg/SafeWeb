@@ -148,6 +148,12 @@ object Scoring {
      */
     const val HIGH_SIGNAL_WEIGHT = 2.0
 
+    /** Field weights: a page names itself in the title, the address and the metadata. */
+    const val TITLE_WEIGHT = 3.0
+    const val URL_WEIGHT = 2.0
+    const val META_WEIGHT = 2.0
+    const val BODY_WEIGHT = 1.0
+
     /** Shortest folded text worth scoring at all. */
     const val MIN_TEXT_LENGTH = 40
 }
@@ -166,37 +172,59 @@ class KeywordFilter(
      * media counts are not consulted. The painted ratio still feeds the cloaked-shell rule,
      * which is a different question and needs unlisted scripts or frames as well.
      */
-    fun score(foldedText: String): TextVerdict {
-        if (foldedText.length < Scoring.MIN_TEXT_LENGTH) return TextVerdict(false, emptyList(), 0.0, emptyList())
+    fun score(foldedText: String): TextVerdict = score(title = "", urlText = "", meta = "", body = foldedText)
 
-        val words = foldedText.split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty()) return TextVerdict(false, emptyList(), 0.0, emptyList())
+    /**
+     * Four layers, weighted. A page names itself in its title, its address and its metadata, so
+     * those count for more than body text; a page about the harms of porn writes the words in
+     * a sentence, and sentences are body text with ordinary words around them.
+     */
+    fun score(title: String, urlText: String, meta: String, body: String): TextVerdict {
+        val fields = listOf(
+            Field(Fold.fold(title), Scoring.TITLE_WEIGHT),
+            Field(Fold.fold(urlText), Scoring.URL_WEIGHT),
+            Field(Fold.fold(meta), Scoring.META_WEIGHT),
+            Field(Fold.fold(body), Scoring.BODY_WEIGHT),
+        )
+        val weighted = scoreFields(fields)
+        if (weighted.closed) return weighted
+        // A title that is nothing but explicit terms, with no ordinary word in it, closes the
+        // page on its own. A title that is a sentence does not: it carries ordinary words and
+        // its density stays low.
+        val titleOnly = pureTitle(fields.first())
+        return titleOnly ?: weighted
+    }
 
+    private class Field(val text: String, val weight: Double) {
+        val words: List<String> = text.split(' ').filter { it.isNotEmpty() }
+    }
+
+    private fun scoreFields(fields: List<Field>): TextVerdict {
         val matched = LinkedHashSet<String>()
-        for (word in words) {
-            for (variant in variants(word)) {
-                if (tokens.contains(variant)) {
-                    matched.add(variant)
-                    break
+        var hits = 0.0
+        var total = 0.0
+        for (field in fields) {
+            if (field.words.isEmpty()) continue
+            total += field.words.size * field.weight
+            for (word in field.words) {
+                if (variants(word).any { tokens.contains(it) }) {
+                    hits += field.weight
+                    variants(word).firstOrNull { tokens.contains(it) }?.let { matched.add(it) }
                 }
             }
         }
         for (phrase in phrases) {
-            if (foldedText.contains(phrase)) matched.add(phrase)
+            for (field in fields) {
+                if (field.text.contains(phrase)) matched.add(phrase)
+            }
         }
-        if (matched.isEmpty()) return TextVerdict(false, emptyList(), 0.0, emptyList())
-
-        // Density against the page's own words, not against the matches.
-        val hits = words.count { word -> variants(word).any { tokens.contains(it) } }
-        val density = hits.toDouble() / words.size.toDouble()
-
-        // High-signal terms weigh more toward distinctness, and nothing else about them is
-        // special: one on its own is still not enough to close a page.
+        if (total <= 0.0 || matched.isEmpty()) return TextVerdict(false, emptyList(), 0.0, emptyList())
+        val density = hits / total
         val weight = matched.sumOf { if (highSignal.contains(it)) Scoring.HIGH_SIGNAL_WEIGHT else 1.0 }
-        val signals = ArrayList<String>(2)
+        val signals = ArrayList<String>(3)
         signals.add("terms=${matched.size}")
-        if (matched.any { userTerms.contains(it) }) signals.add("user=1")
         if (weight > matched.size) signals.add("weight=${"%.1f".format(weight)}")
+        if (matched.any { userTerms.contains(it) }) signals.add("user=1")
         val closed = when {
             weight >= 3.0 -> density >= Scoring.DENSITY_THREE
             weight >= Scoring.MIN_WEIGHT -> density >= Scoring.DENSITY_TWO
@@ -206,6 +234,24 @@ class KeywordFilter(
     }
 
     /**
+     * The title-only rule, with one guard I added and will flag: the title's matched terms
+     * must include a high-signal one. Otherwise a page titled "محارم" (mahram, ordinary
+     * Islamic family law) would close on a word that is in the list only as a hard term.
+     */
+    private fun pureTitle(title: Field): TextVerdict? {
+        if (title.words.isEmpty()) return null
+        val matched = ArrayList<String>()
+        for (word in title.words) {
+            val hit = variants(word).firstOrNull { tokens.contains(it) } ?: return null
+            matched.add(hit)
+        }
+        if (matched.none { highSignal.contains(it) }) return null
+        val signals = arrayListOf("title-only", "terms=${matched.size}")
+        if (matched.any { userTerms.contains(it) }) signals.add("user=1")
+        return TextVerdict(true, matched, 1.0, signals)
+    }
+
+/**
      * The token itself, its de-doubled form and its digit-substituted form. "seeex" and
      * "سسكس" match; "s3x" and "n1k" match without touching the data.
      */

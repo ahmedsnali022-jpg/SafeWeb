@@ -47,6 +47,11 @@ object PageInspector {
         val canvasCount: Int,
         val paintedRatio: Double,
         val formCount: Int,
+        /** The rendered text, truncated, for the word scorer. Never used to decide alone. */
+        val text: String = "",
+        /** Title, metadata and the address' own words: a page names itself in these. */
+        val title: String = "",
+        val meta: String = "",
     ) {
         val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() && frameHosts.isEmpty()
     }
@@ -101,9 +106,16 @@ object PageInspector {
     for (var i = 0; i < fms.length && i < 50; i++) {
       if (fms[i].querySelector('input[type=text],input[type=search],input[type=url],textarea')) { forms++; }
     }
+    var title = d.title || '';
+    var meta = '';
+    var ms = d.querySelectorAll('meta[name=description],meta[name=keywords],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:description"]');
+    for (var m = 0; m < ms.length && m < 12; m++) { meta += ' ' + (ms[m].content || ''); }
     return JSON.stringify({
       u: location.href,
       t: text.length,
+      tx: text.length > 40000 ? text.substring(0, 40000) : text,
+      ti: title.substring(0, 500),
+      me: meta.substring(0, 2000),
       s: hostsOf('script[src]'),
       f: hostsOf('iframe[src],frame[src]'),
       c: canvasCount,
@@ -132,6 +144,9 @@ object PageInspector {
                 canvasCount = json.optInt("c", 0),
                 paintedRatio = json.optDouble("p", 0.0),
                 formCount = json.optInt("forms", 0),
+                text = json.optString("tx", ""),
+                title = json.optString("ti", ""),
+                meta = json.optString("me", ""),
             )
         } catch (e: Exception) {
             emptyVerdict(url)

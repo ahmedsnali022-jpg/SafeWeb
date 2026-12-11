@@ -1468,10 +1468,46 @@ class SmartCookieWebClient(
                     return@evaluateJavascript
                 }
             }
+            // The words. Four layers: the title, the address' own words, the metadata and
+            // the body, with the accessibility tree's text added to the body because that is
+            // where a cross-origin frame's words arrive. Only text decides here.
+            val filter = KeywordData.filter(activity)
+            val treeText = AccessibilityText.latest()
+            val body = if (treeText == null) verdict.text else verdict.text + " " + treeText
+            val parsed = runCatching { Uri.parse(url) }.getOrNull()
+            val urlText = ((parsed?.path ?: "") + " " + (parsed?.query ?: "")).trim()
+            val scored = filter.score(verdict.title, urlText, verdict.meta, body)
+            if (scored.closed) {
+                val detail = buildString {
+                    append("terms=").append(scored.terms.size)
+                    append(" · density=").append("%.4f".format(scored.density))
+                    if (scored.signals.contains("user=1")) append(" · من قائمتك")
+                    if (treeText != null) append(" · شاملة إطارات")
+                }
+                showContentPage(view, url, detail)
+                return@evaluateJavascript
+            }
+
             // Late content is the common case on a page that loads itself in pieces, so the
             // watcher goes in after the first clean look.
             view.evaluateJavascript(PageInspector.watchScript(), null)
         }
+    }
+
+    /** A page closed for what it said, not for where it was. The evidence goes on the page. */
+    private fun showContentPage(view: WebView, url: String, detail: String) {
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: url
+        val page = BlockPage.html(
+            host = host,
+            url = url,
+            reason = NavBlockReason.WORD,
+            countdownMs = 0L,
+            hasPassword = true,
+            countdownMinutes = 0,
+            tampered = gate.lock().tampered(),
+            detail = detail,
+        )
+        view.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
     }
 
     private fun showPolicyPage(view: WebView, url: String, reason: NavBlockReason) {
