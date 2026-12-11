@@ -1116,7 +1116,7 @@ class SmartCookieWebClient(
         val waitMinutes = gate.lock().countdownMinutes()
         val passMinutes = gate.lock().passMinutes()
         MaterialAlertDialogBuilder(activity)
-                .setTitle(activity.getString(R.string.safeweb_wait_title))
+                .setTitle(activity.getString(R.string.safeweb_wait_block_title))
                 .setMessage(activity.getString(R.string.safeweb_wait_message, waitMinutes, passMinutes))
                 .setPositiveButton(android.R.string.ok) { _, _ ->
                     gate.lock().startCountdown(host)
