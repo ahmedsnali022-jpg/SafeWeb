@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.preference.PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Protection first: it is the screen he will open most, and it is the whole point. -->
+    <androidx.preference.Preference
+        android:icon="@drawable/ic_shield_ok"
+        android:singleLineTitle="false"
+        android:title="@string/prot_title"
+        android:summary="@string/prot_header_summary">
+        <intent android:targetClass="com.safeweb.browser.policy.ProtectionActivity" />
+    </androidx.preference.Preference>
     <androidx.preference.Preference
         android:fragment="com.cookiegames.smartcookie.settings.fragment.GeneralSettingsFragment"
         android:icon="@drawable/ic_settings_general_layers"

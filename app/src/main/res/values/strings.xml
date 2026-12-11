@@ -772,4 +772,5 @@
     <string name="prot_password_changed">اتغيّرت</string>
     <string name="prot_cost">فحص الصفحة: %1$s</string>
     <string name="start_menu_settings">الإعدادات</string>
+    <string name="prot_header_summary">قوائم الحجب، كلمة السر، والكلمات اللي ضفتها</string>
 </resources>
