@@ -177,8 +177,16 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
 
     private fun remainingText(ms: Long): String {
         val minutes = (ms / 60_000L).coerceAtLeast(1L)
-        val days = minutes / (24 * 60)
-        val hours = (minutes % (24 * 60)) / 60
+        val days = (minutes / (24 * 60)).toInt()
+        val hours = ((minutes % (24 * 60)) / 60).toInt()
+        if (java.util.Locale.getDefault().language == "ar") {
+            return when {
+                days > 0 && hours > 0 -> "$days يوم و$hours ساعة"
+                days > 0 -> "$days يوم"
+                hours > 0 -> "$hours ساعة"
+                else -> "$minutes دقيقة"
+            }
+        }
         return when {
             days > 0 && hours > 0 -> "$days d $hours h"
             days > 0 -> "$days d"
