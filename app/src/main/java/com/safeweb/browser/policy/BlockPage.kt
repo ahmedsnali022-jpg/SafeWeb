@@ -336,6 +336,7 @@ $refresh
             NavBlockReason.HARD_BLOCKED, NavBlockReason.ADULT_NAME -> t("Blocked for good", "محجوب نهائي")
             NavBlockReason.PROXY, NavBlockReason.SHELL -> t("Closed", "اتقفل")
             NavBlockReason.SHARED_HOSTING -> t("Shared hosting", "استضافة مشتركة")
+            NavBlockReason.SCHEME -> t("Not a web page", "مش صفحة ويب")
             else -> t("Not allowed", "مش مسموح")
         }
         val line = when (reason) {
@@ -344,6 +345,7 @@ $refresh
             NavBlockReason.PROXY -> t("This address fetches pages from somewhere else.", "العنوان ده بيجيب الصفحات من مكان تاني.")
             NavBlockReason.SHELL -> t("This page was made somewhere else.", "الصفحة دي اتعملت في مكان تاني.")
             NavBlockReason.SHARED_HOSTING -> t("Anyone can publish under this domain.", "أي حد يقدر ينشر تحت الدومين ده.")
+            NavBlockReason.SCHEME -> t("This link does not open a web page, and SafeWeb does not hand it to another app.", "الرابط ده مش صفحة ويب، و SafeWeb مش بيسلمه لتطبيق تاني.")
             NavBlockReason.WORD -> t("The page contains a blocked word.", "الصفحة فيها كلمة ممنوعة.")
             else -> t("This site is not on the allowlist.", "الموقع ده مش في قائمة المسموح.")
         }

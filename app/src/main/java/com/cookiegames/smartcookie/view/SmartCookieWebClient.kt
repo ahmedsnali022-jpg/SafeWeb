@@ -968,24 +968,29 @@ class SmartCookieWebClient(
 
         val headers = smartCookieView.requestHeaders
 
-        if (smartCookieView.isIncognito || userPreferences.blockIntent && !isMailOrIntent(url, view)) {
-
-            // If we are in incognito, immediately load, we don't want the url to leave the app
-            return continueLoadingUrl(view, url, headers)
-        }
-        if (URLUtil.isAboutUrl(url)) {
-            // If this is an about page, immediately load, we don't need to leave the app
-            return continueLoadingUrl(view, url, headers)
+        // A composer and a dialer cannot render a page, so mailto: and tel: are not a way out
+        // of the browser and they stay.
+        if (url.startsWith("mailto:") || url.startsWith("tel:")) {
+            return isMailOrIntent(url, view)
         }
 
-        return if (isMailOrIntent(url, view) || intentUtils.startActivityForUrl(view, url)) {
-            // If it was a mailto: link, or an intent, or could be launched elsewhere, do that
-            true
-        } else {
-            // If none of the special conditions was met, continue with loading the url
-            continueLoadingUrl(view, url, headers)
+        // Everything else that is not a web page is refused here, with the card: intent://,
+        // market://, any custom scheme. SafeWeb never hands a link to another app, and a dead
+        // link that does nothing is worse than one that says why.
+        if (!URLUtil.isNetworkUrl(url) && !URLUtil.isAboutUrl(url) && !URLUtil.isDataUrl(url) &&
+            !URLUtil.isJavaScriptUrl(url) && !URLUtil.isFileUrl(url)) {
+            refuseScheme(view, url)
+            return true
         }
 
+        return continueLoadingUrl(view, url, headers)
+    }
+
+    /** Says why a link that is not a web page was refused, instead of silently doing nothing. */
+    private fun refuseScheme(view: WebView, url: String) {
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+            ?: url.substringBefore(':').lowercase()
+        view.evaluateJavascript(BlockPage.noticeJs(host, url, NavBlockReason.SCHEME), null)
     }
 
     private fun continueLoadingUrl(webView: WebView, url: String, headers: Map<String, String>): Boolean {
@@ -1021,22 +1026,14 @@ class SmartCookieWebClient(
             return true
         }
         else if (url.startsWith("intent://") || url.startsWith("gh4b://") || url.contains("://oauth")) {
-            val intent = try {
-                Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
-            } catch (ignored: URISyntaxException) {
-                null
-            }
+            // SafeWeb never launches another app for a link: intent:// and oauth-shaped
+            // intents are refused with the card in shouldOverrideUrlLoading instead.
+            return false
+        }
+        else if (false) {
+            val intent: Intent? = null
 
             if (intent != null) {
-                intent.addCategory(Intent.CATEGORY_BROWSABLE)
-                intent.component = null
-                intent.selector = null
-                try {
-                    activity.startActivity(intent)
-                } catch (e: ActivityNotFoundException) {
-                    logger.log(TAG, "ActivityNotFoundException")
-                }
-
                 return true
             }
         } else if (URLUtil.isFileUrl(url) && !url.isSpecialUrl()) {
@@ -1044,6 +1041,14 @@ class SmartCookieWebClient(
 
             if (file.exists()) {
                 val newMimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(Utils.guessFileExtension(file.toString()))
+
+                // A page is not a document: opening a downloaded .html in the system handler
+                // is a browser launch, which is the escape this build closes. Unknown types
+                // are refused for the same reason.
+                if (!isDocumentType(newMimeType)) {
+                    refuseScheme(view, url)
+                    return true
+                }
 
                 val intent = Intent(Intent.ACTION_VIEW)
                 intent.flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -1062,6 +1067,23 @@ class SmartCookieWebClient(
             return true
         }
         return false
+    }
+
+    /** Documents open outside, pages do not. */
+    private fun isDocumentType(mime: String?): Boolean {
+        if (mime.isNullOrBlank()) return false
+        val type = mime.lowercase()
+        if (type == "text/html" || type == "application/xhtml+xml") return false
+        return type.startsWith("image/") ||
+            type.startsWith("text/") ||
+            type == "application/pdf" ||
+            type.startsWith("application/msword") ||
+            type.startsWith("application/vnd.openxmlformats") ||
+            type.startsWith("application/vnd.oasis.opendocument") ||
+            type.startsWith("application/vnd.ms-") ||
+            type == "application/rtf" ||
+            type == "application/json" ||
+            type == "application/zip"
     }
 
     private fun getAllSslErrorMessageCodes(error: SslError): List<Int> {

@@ -105,6 +105,12 @@ enum class NavBlockReason {
      * text instead of writing it. Decided after load, from the rendered page.
      */
     SHELL,
+
+    /**
+     * Not a web page at all: intent://, market://, a custom scheme. SafeWeb refuses it rather
+     * than handing it to another app, and says so instead of doing nothing.
+     */
+    SCHEME,
 }
 
 /**
