@@ -156,10 +156,14 @@ class SmartCookieWebClient(
     }
 
     /**
-     * Pinned on: the row is gone, so nothing can turn the ad filter off, and an imported
-     * settings file cannot either.
+     * Pinned on, and it is the shipped table that does the work, in [shouldRequestBeBlocked].
+     *
+     * This used to return the bloom filter blocker. Constructing that one reads
+     * assets/hosts.txt, a file this build no longer ships, so the very first tab threw
+     * FileNotFoundException before the app drew a frame. It is a no-op now; the ad list is
+     * the mmapped table.
      */
-    private fun chooseAdBlocker(): AdBlocker = activity.injector.provideBloomFilterAdBlocker()
+    private fun chooseAdBlocker(): AdBlocker = activity.injector.provideNoOpAdBlocker()
 
     /**
      * The ad filter, decided by the shipped table rather than by a bloom filter built from a

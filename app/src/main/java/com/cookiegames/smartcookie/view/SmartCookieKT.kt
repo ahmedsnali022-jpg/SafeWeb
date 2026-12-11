@@ -108,11 +108,9 @@ class LightningWebClient internal constructor(private val mActivity: Activity, p
     }
 
     private fun chooseAdBlocker(): AdBlocker {
-        return if (mPreferences!!.getAdBlockEnabled()) {
-            BrowserApp.appComponent.provideAssetsAdBlocker()
-        } else {
-            BrowserApp.appComponent.provideNoOpAdBlocker()
-        }
+        // SafeWeb: always the no-op. The ad list is the policy table, and the blocker this
+        // used to pick read assets/hosts.txt, which this build no longer ships.
+        return BrowserApp.appComponent.provideNoOpAdBlocker()
     }
 
     private fun chooseMalwareBlocker(): MalwareBlock {

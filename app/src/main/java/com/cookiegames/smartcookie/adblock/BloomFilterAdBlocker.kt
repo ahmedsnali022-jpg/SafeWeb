@@ -54,62 +54,18 @@ class BloomFilterAdBlocker @Inject constructor(
 
     private val compositeDisposable = CompositeDisposable()
 
-    init {
-        populateAdBlockerFromDataSource(forceRefresh = false)
-    }
-
     /**
      * Force the ad blocker to (re)populate its internal hosts filter from the provided hosts data
      * source.
      */
     fun populateAdBlockerFromDataSource(forceRefresh: Boolean) {
-        compositeDisposable.clear()
-        compositeDisposable += Single.fromCallable(hostsDataSourceProvider::createHostsDataSource)
-            .flatMapMaybe { hostsDataSource ->
-                loadStoredBloomFilter().filter {
-                    // Force a new hosts request if the hosts are out of date or if the repo has no hosts.
-                    hostsRepositoryInfo.identity == hostsDataSource.identifier()
-                        && hostsRepository.hasHosts()
-                        && !forceRefresh
-                }.switchIfEmpty(
-                    hostsDataSourceProvider
-                        .createHostsDataSource()
-                        .loadHosts()
-                        .flatMapMaybe {
-                            when (it) {
-                                is HostsResult.Success -> Maybe.just(it.hosts)
-                                is HostsResult.Failure -> Maybe.empty<List<Host>>().doOnComplete {
-                                    logger.log(TAG, "Unable to load hosts", it.cause)
-                                }
-                            }
-                        }
-                        .flatMapSingleElement {
-                            // Clear out the old hosts and bloom filter now that we have the new hosts.
-                            hostsRepository.removeAllHosts()
-                                .andThen(hostsRepository.addHosts(it))
-                                .andThen(createAndSaveBloomFilter(it))
-                                .doOnSuccess {
-                                    hostsRepositoryInfo.identity = hostsDataSource.identifier()
-                                }
-                        }
-                )
-            }
-            .filter {
-                // If we were unsuccessful in loading hosts and we don't have hosts in the repo, don't
-                // allow initialization, as false positives will result in bad browsing experience.
-                hostsRepository.hasHosts()
-            }.subscribeOn(databaseScheduler)
-            .observeOn(mainScheduler)
-            .subscribeBy(
-                onSuccess = {
-                    bloomFilter.delegate = it
-                    logger.log(TAG, "Finished loading bloom filter")
-                },
-                onComplete = {
-                    application.toast(R.string.ad_block_load_failure)
-                }
-            )
+        // SafeWeb: nothing to populate. The bundled hosts list is gone (assets/hosts.txt was
+        // 1.6 MB parsed at startup); the ad list is the mmapped policy table, asked once per
+        // request in the web client. Loading it here threw FileNotFoundException on the first
+        // tab and took the whole app down before it drew a frame.
+        logger.log(TAG, "ad blocking is the policy table; no hosts list is bundled")
     }
+
 
     private fun loadStoredBloomFilter(): Maybe<BloomFilter<Host>> = Maybe.fromCallable {
         objectStore.retrieve(BLOOM_FILTER_KEY)

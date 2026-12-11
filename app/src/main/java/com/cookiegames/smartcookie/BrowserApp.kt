@@ -72,10 +72,12 @@ class BrowserApp : Application() {
             }
         }
 
+        // SafeWeb: recorded, never rethrown. This handler used to rethrow in debug builds,
+        // which is how a missing asset deep inside an Rx chain became "SafeWeb beta has
+        // stopped" instead of a logged line. The crash file keeps the stack either way.
         RxJavaPlugins.setErrorHandler { throwable: Throwable? ->
             if (throwable != null) {
                 com.safeweb.browser.CrashLog.record(applicationContext, throwable)
-                if (BuildConfig.DEBUG) throw throwable
             }
         }
 
