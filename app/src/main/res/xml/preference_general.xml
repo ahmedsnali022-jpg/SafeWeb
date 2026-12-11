@@ -10,7 +10,7 @@
     <Preference
         android:key="app_language"
         android:singleLineTitle="false"
-        android:title="@string/language" />
+        android:title="@string/safeweb_language" />
 
     <Preference
         android:key="search_engine"
