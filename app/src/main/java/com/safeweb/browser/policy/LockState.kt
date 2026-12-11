@@ -356,6 +356,20 @@ class LockState private constructor(private val context: Context) {
         }
     }
 
+    /** The sites he allowed himself, for the Protection screen. */
+    fun allowedHosts(): List<String> = synchronized(lock) {
+        ensureLoaded()
+        snapshot.allowed.sorted()
+    }
+
+    /** Take back one of his own allows. The site goes back to the ordinary rules. */
+    fun removeAllowed(host: String) {
+        synchronized(lock) {
+            ensureLoaded()
+            if (snapshot.allowed.remove(host.lowercase().trimEnd('.'))) persist()
+        }
+    }
+
     fun checkPassword(password: String): Boolean = synchronized(lock) {
         ensureLoaded()
         if (snapshot.hash.isEmpty()) return false

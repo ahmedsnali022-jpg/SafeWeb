@@ -51,6 +51,7 @@ class ProtectionActivity : AppCompatActivity() {
         passwordSection()
         waitingRow()
         blockedSection()
+        allowedSection()
         wordsSection()
     }
 
@@ -58,7 +59,7 @@ class ProtectionActivity : AppCompatActivity() {
         root.addView(label(getString(R.string.prot_title), 22, true, Gravity.END))
     }
 
-    /** The four counts, from the loaded binaries rather than from a constant. */
+    /** The five counts, from the loaded binaries rather than from a constant. */
     private fun tableCard() {
         val state = DomainPolicy.state(this)
         val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy
@@ -77,6 +78,15 @@ class ProtectionActivity : AppCompatActivity() {
             row.addView(number(policy.essentialsCount, getString(R.string.prot_essentials)))
             row.addView(number(policy.sharedHostingCount, getString(R.string.prot_shared)))
             card.addView(row)
+            // The ad list is the fifth table and the one that does the quiet work: it only
+            // ever touches subresources, so its count sits on its own line.
+            val adsRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(10), 0, 0)
+            }
+            adsRow.addView(number(policy.adsCount, getString(R.string.prot_ads)))
+            card.addView(adsRow)
             card.addView(
                 label(
                     getString(R.string.prot_footer, BuildConfig.BUILD_LABEL, now()),
@@ -167,6 +177,31 @@ class ProtectionActivity : AppCompatActivity() {
         }
         for (problem in blocks.problems()) {
             card.addView(label(problem, 12, false, Gravity.END))
+        }
+        root.addView(card)
+    }
+
+    /** The sites he allowed himself from the block page, each one his to take back. */
+    private fun allowedSection() {
+        val card = card()
+        card.addView(label(getString(R.string.prot_allowed_title), 15, true, Gravity.END))
+        val hosts = lock.allowedHosts()
+        if (hosts.isEmpty()) {
+            card.addView(label(getString(R.string.prot_allowed_empty), 13, false, Gravity.END))
+        }
+        for (host in hosts) {
+            card.addView(
+                row(host, getString(R.string.prot_allowed_detail)) {
+                    AlertDialog.Builder(this)
+                        .setMessage(getString(R.string.prot_allowed_remove_confirm, host))
+                        .setPositiveButton(R.string.prot_remove) { _, _ ->
+                            lock.removeAllowed(host)
+                            build()
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            )
         }
         root.addView(card)
     }

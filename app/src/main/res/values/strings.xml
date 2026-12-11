@@ -776,6 +776,20 @@
     <string name="safeweb_words_custom_count_one">1 word</string>
     <string name="safeweb_words_custom_help">One word per line, or separated by commas. They are added for good: there is no way to remove one.</string>
     <string name="settings_browser">Browser</string>
-    <string name="settings_browser_explain">Language, search engine, text size and the URL bar</string>
+    <string name="settings_browser_explain">Language, search engine and text size</string>
     <string name="waiting_action_allow">Allow this site permanently</string>
+    <!-- Protection: the ad figure, and the sites he allowed himself -->
+    <string name="prot_ads">ad hosts blocked</string>
+    <string name="prot_allowed_title">Sites you allowed yourself</string>
+    <string name="prot_allowed_empty">You have not allowed a site yourself</string>
+    <string name="prot_allowed_detail">allowed by you</string>
+    <string name="prot_allowed_remove_confirm">Stop allowing %1$s? It goes back to being blocked.</string>
+    <!-- About: the crash log, kept in release so a crash can be sent -->
+    <string name="about_share_crash">Share the crash log</string>
+    <string name="about_share_crash_detail">The last crash, with the build and the phone it happened on</string>
+    <string name="about_share_crash_empty">No crashes recorded</string>
+    <string name="about_share_crash_chooser">Share the crash log</string>
+    <string name="safeweb_allow_permanent_title">Allow this site for good?</string>
+    <string name="safeweb_allow_permanent_message">SafeWeb remembers %1$s as allowed and stops asking. You can undo it from Protection.</string>
+    <string name="safeweb_allow_permanent_confirm">Allow it</string>
 </resources>

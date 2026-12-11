@@ -667,4 +667,18 @@
     <string name="a11y_service_description">يقرأ نص الصفحة التي تفتحها لإغلاق الصفحات التي تحتوي محتوى غير مسموح. هذه الخدمة مرتبطة بتطبيق SafeWeb فقط ولا ترى أي تطبيق آخر على الهاتف.</string>
     <string name="safeweb_words_custom_count_one">كلمة واحدة</string>
     <string name="safeweb_words_custom_help">كلمة في كل سطر أو مفصولة بفواصل. تُضاف نهائياً: لا توجد طريقة لإزالتها.</string>
+    <string name="prot_ads">مضيف إعلاني محجوب</string>
+    <string name="prot_allowed_title">المواقع التي سمحت بها بنفسك</string>
+    <string name="prot_allowed_empty">لم تسمح بأي موقع بنفسك</string>
+    <string name="prot_allowed_detail">مسموح بقرارك</string>
+    <string name="prot_allowed_remove_confirm">هل تريد إيقاف السماح لـ %1$s؟ سيعود محجوباً.</string>
+    <string name="about_share_crash">إرسال سجل الأعطال</string>
+    <string name="about_share_crash_detail">آخر عطل، مع الإصدار والهاتف الذي حدث عليه</string>
+    <string name="about_share_crash_empty">لا يوجد سجل أعطال</string>
+    <string name="about_share_crash_chooser">إرسال سجل الأعطال</string>
+    <string name="safeweb_allow_permanent_title">السماح بهذا الموقع نهائياً؟</string>
+    <string name="safeweb_allow_permanent_message">سيتذكر SafeWeb أن %1$s مسموح ولن يسأل عنه مرة أخرى. يمكنك التراجع من شاشة الحماية.</string>
+    <string name="safeweb_allow_permanent_confirm">اسمح به</string>
+    <string name="settings_browser">المتصفح</string>
+    <string name="settings_browser_explain">اللغة ومحرك البحث وحجم النص</string>
 </resources>

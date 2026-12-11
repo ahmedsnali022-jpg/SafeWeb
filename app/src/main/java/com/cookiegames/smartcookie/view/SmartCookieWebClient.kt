@@ -1120,7 +1120,7 @@ class SmartCookieWebClient(
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
                 PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
                 PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
-                PolicyGate.Command.Unlock.Kind.ALLOW -> allowHostForGood(command.host)
+                PolicyGate.Command.Unlock.Kind.ALLOW -> confirmAllowForGood(command.host)
                 PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
             }
         }
@@ -1234,6 +1234,26 @@ class SmartCookieWebClient(
         // start the wait again, it just takes the site off the waiting list.
         gate.lock().cancelEntry(host)
         smartCookieView.reload()
+    }
+
+    /**
+     * "Allow this site for good" is final, so it asks once, and asks for the password when
+     * there is one: a permanent allow must not be cheaper than the wait it replaces.
+     */
+    private fun confirmAllowForGood(host: String) {
+        val lockState = gate.lock()
+        if (!lockState.hasPassword()) {
+            allowHostForGood(host)
+            return
+        }
+        MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.safeweb_allow_permanent_title))
+                .setMessage(activity.getString(R.string.safeweb_allow_permanent_message, host))
+                .setPositiveButton(activity.getString(R.string.safeweb_allow_permanent_confirm)) { _, _ ->
+                    promptForPassword(host)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
     }
 
     /** His own allow decision from the decision list: remembered, not a one-time pass. */

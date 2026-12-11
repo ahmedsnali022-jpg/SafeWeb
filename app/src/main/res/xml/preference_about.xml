@@ -20,6 +20,11 @@
         <Preference
             android:key="pref_webview"
             android:title="@string/webview_version" />
+        <Preference
+            android:key="pref_share_crash"
+            android:singleLineTitle="false"
+            android:summary="@string/about_share_crash_detail"
+            android:title="@string/about_share_crash" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/licenses">
         <Preference

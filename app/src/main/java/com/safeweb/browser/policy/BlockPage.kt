@@ -205,6 +205,19 @@ object BlockPage {
                     ) + "</div>"
                 )
             }
+            // The wait is one way in. This is the other, and it is permanent: he decides
+            // once per site, and Protection keeps the list so he can take it back.
+            if (reason == NavBlockReason.NOT_LISTED) {
+                actions.append(
+                    link(
+                        "safeweb://unlock?cmd=allow&host=$encodedHost&u=$encodedUrl",
+                        t(
+                            "Allow this site for good, so it never asks again",
+                            "اسمح بالموقع ده نهائي، ومش هيسأل تاني"
+                        )
+                    )
+                )
+            }
             actions.append(
                 link(
                     "safeweb://unlock?cmd=block&host=$encodedHost&u=$encodedUrl",

@@ -16,7 +16,6 @@ import com.cookiegames.smartcookie.di.DatabaseScheduler
 import com.cookiegames.smartcookie.di.injector
 import com.cookiegames.smartcookie.log.Logger
 import com.cookiegames.smartcookie.preference.DeveloperPreferences
-import com.cookiegames.smartcookie.utils.FileUtils
 import com.cookiegames.smartcookie.utils.MemoryLeakUtils
 import com.cookiegames.smartcookie.utils.installMultiDex
 import com.google.android.material.color.DynamicColors
@@ -62,9 +61,9 @@ class BrowserApp : Application() {
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
 
         Thread.setDefaultUncaughtExceptionHandler { thread, ex ->
-            if (BuildConfig.DEBUG) {
-                FileUtils.writeCrashToStorage(ex)
-            }
+            // SafeWeb: always, release included. A crash he can send is the only way to
+            // see what happened on his phone.
+            com.safeweb.browser.CrashLog.record(applicationContext, ex)
 
             if (defaultHandler != null) {
                 defaultHandler.uncaughtException(thread, ex)
@@ -74,9 +73,9 @@ class BrowserApp : Application() {
         }
 
         RxJavaPlugins.setErrorHandler { throwable: Throwable? ->
-            if (BuildConfig.DEBUG && throwable != null) {
-                FileUtils.writeCrashToStorage(throwable)
-                throw throwable
+            if (throwable != null) {
+                com.safeweb.browser.CrashLog.record(applicationContext, throwable)
+                if (BuildConfig.DEBUG) throw throwable
             }
         }
 
