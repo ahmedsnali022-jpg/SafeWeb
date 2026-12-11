@@ -703,4 +703,7 @@
     <string name="safeweb_wait_two_weeks">Two weeks</string>
     <string name="safeweb_wait_three_weeks">Three weeks</string>
     <string name="safeweb_wait_one_month">One month</string>
+    <!-- The page reader: off unless he turns it on, and it can only see SafeWeb. -->
+    <string name="a11y_service_label">قارئ صفحات SafeWeb</string>
+    <string name="a11y_service_description">بيقرا نص الصفحة اللي بتفتحها عشان يقفل الصفحات اللي محتواها مش مسموح. الخدمة دي مربوطة بتطبيق SafeWeb بس، ومش بتشوف أي تطبيق تاني على الموبايل.</string>
 </resources>
