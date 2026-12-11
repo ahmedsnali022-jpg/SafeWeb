@@ -17,10 +17,10 @@ package com.safeweb.browser.policy
  *    meaning. Stopped by: /ipfs/ and /ipns/ paths on any host, and the `<cid>.ipfs.`
  *    subdomain gateways.
  *  - URL_BOX: a page with its own address bar whose form posts the target URL, and the
- *    server fetches it. Stopped by: any navigation whose URL carries an absolute URL for
- *    a host that is not allowed; the target cannot be reached, so the box is useless.
- *    A link to an allowed host still passes, because proxying an allowed page changes
- *    nothing.
+ *    server fetches it. Stopped by: a navigation, on a host that is not on the allowlist,
+ *    whose URL carries an absolute URL for a host that is not allowed either; the target
+ *    cannot be reached, so the box is useless. An allowlisted carrier is never classed
+ *    this way, because that is the shape of a search result link or a login return.
  *  - EMBEDDED_BROWSER: a page that draws a mini browser in an iframe. Stopped by the
  *    frame rule in PolicyGate (every iframe/document request is checked as a navigation),
  *    and by URL_BOX when the iframe is fed by a server-side fetch.
@@ -69,7 +69,7 @@ object ProxyClass {
         "addr", "address", "web", "remote", "visit", "browse",
     )
 
-    fun classify(url: String, isAllowed: (String) -> Boolean): Hit? {
+    fun classify(url: String, carrierAllowed: Boolean, isAllowed: (String) -> Boolean): Hit? {
         val uri = parse(url) ?: return null
         val host = uri.host
         val path = uri.path
@@ -96,9 +96,17 @@ object ProxyClass {
         }
 
         // A URL in the address that points somewhere not allowed: this is a URL box.
-        val target = embeddedTarget(uri, host)
-        if (target != null && !isAllowed(target)) {
-            return Hit(Kind.URL_BOX, "a link that asks a server to fetch $target")
+        //
+        // Only a host nobody vetted can be one. An allowlisted host that carries another
+        // address is a search engine, a result redirector or a login that names where it
+        // returns to, and the destination is checked when it is navigated to, so closing
+        // the carrier would close Google's own links and every sign-in that names a
+        // return address.
+        if (!carrierAllowed) {
+            val target = embeddedTarget(uri, host)
+            if (target != null && !isAllowed(target)) {
+                return Hit(Kind.URL_BOX, "a link that asks a server to fetch $target")
+            }
         }
         return null
     }

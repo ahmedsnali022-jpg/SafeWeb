@@ -15,8 +15,8 @@
 
     <dimen name="navigation_drawer_max_width">300dp</dimen>
 
-    <dimen name="toolbar_height_portrait">56dp</dimen>
-    <dimen name="toolbar_height_landscape">52dp</dimen>
+    <dimen name="toolbar_height_portrait">64dp</dimen>
+    <dimen name="toolbar_height_landscape">58dp</dimen>
     <dimen name="navigation_drawer_minimum_space">56dp</dimen>
 
     <dimen name="desktop_tab_width">175dp</dimen>

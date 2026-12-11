@@ -647,6 +647,10 @@
     <!-- SafeWeb -->
     <string name="safeweb_password_hint">Password</string>
     <string name="safeweb_enter_password">Enter password</string>
+    <string name="safeweb_set_password_first">Set the unlock password here: it is what keeps this screen closed.</string>
+    <string name="safeweb_tries_left">Wrong password. %1$d tries left before a wait.</string>
+    <string name="safeweb_lockout_title">Too many tries</string>
+    <string name="safeweb_lockout_message">The password is locked for %1$s. The wait doubles each time.</string>
     <string name="safeweb_wrong_password">Wrong password</string>
     <string name="safeweb_wait_block_title">Wait before opening?</string>
     <string name="safeweb_wait_message">The wait is %1$d minutes. When it ends the site opens for %2$d minutes. The wait keeps running if the app is closed, and clearing the app data does not reset it.</string>

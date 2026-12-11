@@ -43,6 +43,10 @@ class LockState private constructor(private val context: Context) {
         var countdownMinutes: Int = DEFAULT_COUNTDOWN_MINUTES,
         var passMinutes: Int = 10,
         var lastSeen: Long = 0L,
+        /** Wrong passwords since the last good one. Five of them cost a wait. */
+        var failures: Int = 0,
+        /** While this is in the future, the password is not even checked. */
+        var lockedUntil: Long = 0L,
     )
 
     private val lock = Any()
@@ -173,6 +177,87 @@ class LockState private constructor(private val context: Context) {
 
     fun hasPassword(): Boolean = synchronized(lock) { ensureLoaded(); snapshot.hash.isNotEmpty() }
 
+    /**
+     * Sets a password. When one already exists the old one has to be given, so a phone
+     * left open on the settings screen cannot be handed to somebody else with a new
+     * password on it.
+     */
+    fun changePassword(oldPassword: String, newPassword: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        if (snapshot.hash.isNotEmpty() && !matches(oldPassword)) return false
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        snapshot.salt = Base64.encodeToString(salt, Base64.NO_WRAP)
+        snapshot.hash = Base64.encodeToString(pbkdf2(newPassword, salt), Base64.NO_WRAP)
+        snapshot.failures = 0
+        snapshot.lockedUntil = 0L
+        persist()
+        true
+    }
+
+    /** What a password attempt did. */
+    sealed class Attempt {
+        object Ok : Attempt()
+        /** Wrong, with how many tries are left before the wait. */
+        class Wrong(val triesLeft: Int) : Attempt()
+        /** Refused without checking, because the last five wrong tries are still counting down. */
+        class Locked(val remainingMs: Long) : Attempt()
+    }
+
+    fun passwordLockRemaining(): Long = synchronized(lock) {
+        ensureLoaded()
+        maxOf(0L, snapshot.lockedUntil - System.currentTimeMillis())
+    }
+
+    fun triesLeft(): Int = synchronized(lock) {
+        ensureLoaded()
+        (TRIES_PER_LOCK - snapshot.failures % TRIES_PER_LOCK).coerceIn(1, TRIES_PER_LOCK)
+    }
+
+    /**
+     * Checks a password and counts the failure. Five wrong tries cost five minutes, and
+     * every five after that doubles it, up to a day. A good password clears the count.
+     */
+    fun attemptPassword(password: String): Attempt = synchronized(lock) {
+        ensureLoaded()
+        if (snapshot.hash.isEmpty()) return@synchronized Attempt.Wrong(TRIES_PER_LOCK)
+        val remaining = snapshot.lockedUntil - System.currentTimeMillis()
+        if (remaining > 0) return@synchronized Attempt.Locked(remaining)
+        if (matches(password)) {
+            snapshot.failures = 0
+            snapshot.lockedUntil = 0L
+            persist()
+            return@synchronized Attempt.Ok
+        }
+        snapshot.failures += 1
+        if (snapshot.failures % TRIES_PER_LOCK == 0) {
+            val step = snapshot.failures / TRIES_PER_LOCK
+            val minutes = lockMinutesFor(step)
+            snapshot.lockedUntil = System.currentTimeMillis() + minutes * 60_000L
+            persist()
+            return@synchronized Attempt.Locked(minutes * 60_000L)
+        }
+        persist()
+        Attempt.Wrong(TRIES_PER_LOCK - snapshot.failures % TRIES_PER_LOCK)
+    }
+
+    private fun matches(password: String): Boolean {
+        if (snapshot.hash.isEmpty()) return false
+        val salt = Base64.decode(snapshot.salt, Base64.NO_WRAP)
+        val expected = Base64.decode(snapshot.hash, Base64.NO_WRAP)
+        return MessageDigest.isEqual(expected, pbkdf2(password, salt))
+    }
+
+    /** 5 minutes, then 10, 20, 40 ... capped at a day. */
+    private fun lockMinutesFor(step: Int): Long {
+        var minutes = BASE_LOCK_MINUTES
+        var i = 1
+        while (i < step && minutes < MAX_LOCK_MINUTES) {
+            minutes *= 2
+            i++
+        }
+        return minutes.coerceAtMost(MAX_LOCK_MINUTES)
+    }
+
     fun setPassword(password: String) = synchronized(lock) {
         ensureLoaded()
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
@@ -240,6 +325,8 @@ class LockState private constructor(private val context: Context) {
                 parsed.countdownMinutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
             )
             merged.passMinutes = minOf(merged.passMinutes, parsed.passMinutes)
+            merged.failures = maxOf(merged.failures, parsed.failures)
+            merged.lockedUntil = maxOf(merged.lockedUntil, parsed.lockedUntil)
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
         }
         merged.allowed.removeAll(merged.blocked)
@@ -283,6 +370,8 @@ class LockState private constructor(private val context: Context) {
             put("hash", snapshot.hash)
             put("countdownMinutes", snapshot.countdownMinutes)
             put("passMinutes", snapshot.passMinutes)
+            put("failures", snapshot.failures)
+            put("lockedUntil", snapshot.lockedUntil)
             put("lastSeen", snapshot.lastSeen)
         }.toString()
         val signed = sign(payload) + "\n" + payload
@@ -336,6 +425,8 @@ class LockState private constructor(private val context: Context) {
             snap.hash = json.optString("hash", "")
             snap.countdownMinutes = json.optInt("countdownMinutes", DEFAULT_COUNTDOWN_MINUTES)
             snap.passMinutes = json.optInt("passMinutes", 10)
+            snap.failures = json.optInt("failures", 0)
+            snap.lockedUntil = json.optLong("lockedUntil", 0L)
             snap.lastSeen = json.optLong("lastSeen", 0L)
             snap
         } catch (e: Exception) {
@@ -360,6 +451,9 @@ class LockState private constructor(private val context: Context) {
         const val MIN_COUNTDOWN_MINUTES = 7 * 24 * 60
         const val MAX_COUNTDOWN_MINUTES = 30 * 24 * 60
         const val DEFAULT_COUNTDOWN_MINUTES = 30 * 24 * 60
+        const val TRIES_PER_LOCK = 5
+        const val BASE_LOCK_MINUTES = 5L
+        const val MAX_LOCK_MINUTES = 24L * 60L
 
         @Volatile
         private var instance: LockState? = null

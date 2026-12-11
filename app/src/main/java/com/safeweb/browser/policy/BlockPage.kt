@@ -120,6 +120,16 @@ object BlockPage {
                     "دي استضافة مشتركة مفتوحة، أي حد يقدر ينشر صفحة تحت دومين حد تاني. الصفحات " +
                             "على الاستضافة المشتركة مش بتفتح في المتصفح ده أبدا."
                 )
+            reason == NavBlockReason.SHELL ->
+                t(
+                    "This page wrote almost nothing of its own and loads its scripts or frames " +
+                            "from somewhere nobody vetted, or it draws its content as pictures " +
+                            "instead of text. Either way the page you would read was made " +
+                            "somewhere else, so it is closed. There is no way past this page.",
+                    "الصفحة دي مكتوبة قليل أوي من نفسها وبتجيب السكربتات أو الفريمات من مكان مش " +
+                            "موثوق، أو بترسم محتواها صور مش نص. في الحالتين الصفحة اللي هتقراها اتعملت " +
+                            "في مكان تاني، فاتقفلت. مفيش طريق يتعدى الصفحة دي."
+                )
             else -> t(
                 "This site is not on your allowlist.",
                 "الموقع ده مش في قائمة المواقع المسموحة."
@@ -129,7 +139,8 @@ object BlockPage {
         val blockedHard = reason == NavBlockReason.HARD_BLOCKED ||
             reason == NavBlockReason.ADULT_NAME ||
             reason == NavBlockReason.PROXY ||
-            reason == NavBlockReason.WORD
+            reason == NavBlockReason.WORD ||
+            reason == NavBlockReason.SHELL
 
         val actions = StringBuilder()
         if (decision || suspect) {
@@ -289,7 +300,78 @@ $refresh
 </main></body></html>"""
     }
 
+    /**
+     * A notice over the page he is on, for a tapped link to a site that will not open.
+     *
+     * The full block page is for a typed address, the first page, and a reload: those are
+     * him asking for that site. A tap on a link inside a page he is reading is not, so it
+     * gets a card at the bottom that says what happened and offers the full page if he
+     * wants the reasons. The card lives in a shadow root so the page's own CSS cannot
+     * restyle it or hide it.
+     */
+    fun noticeJs(host: String, url: String, reason: NavBlockReason): String {
+        val html = noticeHtml(host, url, reason)
+        val quoted = org.json.JSONObject.quote(html)
+        return "(function(){try{" +
+                "var old=document.getElementById('safeweb-notice');if(old&&old.remove){old.remove();}" +
+                "var w=document.createElement('div');w.id='safeweb-notice';" +
+                "w.style.cssText='all:initial;position:fixed;left:0;right:0;bottom:0;z-index:2147483647;';" +
+                "var root=w;try{if(w.attachShadow){root=w.attachShadow({mode:'open'});}}catch(e){}" +
+                "root.innerHTML=$quoted;" +
+                "(document.documentElement||document.body).appendChild(w);" +
+                "}catch(e){}})()"
+    }
+
+    private fun noticeHtml(host: String, url: String, reason: NavBlockReason): String {
+        val title = when (reason) {
+            NavBlockReason.HARD_BLOCKED, NavBlockReason.ADULT_NAME -> t("Blocked for good", "محجوب نهائي")
+            NavBlockReason.PROXY, NavBlockReason.SHELL -> t("Closed", "اتقفل")
+            NavBlockReason.SHARED_HOSTING -> t("Shared hosting", "استضافة مشتركة")
+            else -> t("Not allowed", "مش مسموح")
+        }
+        val line = when (reason) {
+            NavBlockReason.HARD_BLOCKED -> t("This site is on the hard-block list.", "الموقع ده في قائمة الحجب الصارم.")
+            NavBlockReason.ADULT_NAME -> t("This address is named like adult content.", "العنوان ده شكله محتوى للبالغين.")
+            NavBlockReason.PROXY -> t("This address fetches pages from somewhere else.", "العنوان ده بيجيب الصفحات من مكان تاني.")
+            NavBlockReason.SHELL -> t("This page was made somewhere else.", "الصفحة دي اتعملت في مكان تاني.")
+            NavBlockReason.SHARED_HOSTING -> t("Anyone can publish under this domain.", "أي حد يقدر ينشر تحت الدومين ده.")
+            NavBlockReason.WORD -> t("The page contains a blocked word.", "الصفحة فيها كلمة ممنوعة.")
+            else -> t("This site is not on the allowlist.", "الموقع ده مش في قائمة المسموح.")
+        }
+        val safeHost = escape(host)
+        val details = "safeweb://details?u=" + encode(url)
+        val rtl = if (arabic()) "direction:rtl;" else ""
+        return """<style>
+  .card { $rtl margin:0 0 0 0; padding:14px 16px; background:#1b1e24; color:#e7e9ee;
+          border-top:1px solid #2c313a; font-family:system-ui,-apple-system,Roboto,"Noto Naskh Arabic",Tahoma,sans-serif;
+          box-shadow:0 -6px 24px rgba(0,0,0,.35); }
+  .t { font-size:15px; font-weight:600; margin:0 0 4px; }
+  .h { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#9aa0ad; margin:0 0 8px; word-break:break-all; }
+  .l { font-size:13px; color:#a9b0bd; margin:0 0 12px; line-height:1.45; }
+  .row { display:flex; gap:8px; }
+  a { flex:1; text-align:center; padding:10px 12px; border-radius:8px; text-decoration:none;
+      font-size:14px; border:1px solid #2c313a; color:#e7e9ee; background:#232830; }
+  a.p { background:#e7e9ee; color:#14161a; border-color:#e7e9ee; font-weight:600; }
+  @media (prefers-color-scheme: light) {
+    .card { background:#ffffff; color:#16181d; border-top-color:#d7dae0; }
+    .h { color:#6b7280; } .l { color:#4a505b; }
+    a { background:#f1f3f6; border-color:#d7dae0; color:#16181d; }
+    a.p { background:#14161a; color:#ffffff; border-color:#14161a; }
+  }
+</style>
+<div class="card">
+  <p class="t">${escape(title)}</p>
+  <p class="h">$safeHost</p>
+  <p class="l">${escape(line)}</p>
+  <div class="row">
+    <a class="p" href="${escape(details)}">${escape(t("Why", "ليه"))}</a>
+    <a href="safeweb://dismiss">${escape(t("Close", "إغلاق"))}</a>
+  </div>
+</div>"""
+    }
+
     private fun duration(ms: Long): String {
+
         val totalMinutes = ms / 60_000
         val days = totalMinutes / 1440
         val hours = (totalMinutes % 1440) / 60

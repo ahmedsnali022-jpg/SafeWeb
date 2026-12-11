@@ -50,6 +50,10 @@ import com.cookiegames.smartcookie.utils.Utils
 import com.cookiegames.smartcookie.utils.Utils.buildErrorPage
 import com.safeweb.browser.policy.PolicyGate
 import com.safeweb.browser.policy.SafeSearch
+import com.safeweb.browser.policy.DomainPolicy
+import com.safeweb.browser.policy.LockState
+import com.safeweb.browser.policy.PageInspector
+import com.safeweb.browser.policy.SafeWebBridge
 import com.cookiegames.smartcookie.utils.isSpecialUrl
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.reactivex.Observable
@@ -180,8 +184,9 @@ class SmartCookieWebClient(
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         // SafeWeb: the allowlist and hard-block decision, on every request. Returning a
-        // response here means the WebView never fetches the URL at all.
-        gate.intercept(request)?.let { return it }
+        // response here means the WebView never fetches the URL at all. The page's own host
+        // goes with it, so a site's scripts are not treated like a stranger's.
+        gate.intercept(request, pageHost())?.let { return it }
 
         if (shouldRequestBeBlocked(currentUrl, request.url.toString())) {
             val empty = ByteArrayInputStream(emptyResponseByteArray)
@@ -347,6 +352,8 @@ class SmartCookieWebClient(
         // against the bundled list and the user's own words, and a hit closes the page with the
         // final block page. The site itself is not blacklisted.
         checkPageText(view, url)
+        // SafeWeb: the same page, read as it renders, for the shapes the tables cannot see.
+        inspectPage(view, url)
 
         if(url.contains(BuildConfig.APPLICATION_ID + "/files/homepage.html")  || url.contains(BuildConfig.APPLICATION_ID + "/files/incognito.html")) {
             val preferenceArray = arrayListOf(userPreferences.link1, userPreferences.link2, userPreferences.link3, userPreferences.link4)
@@ -381,6 +388,7 @@ class SmartCookieWebClient(
 
         if (view.isShown) {
             uiController.updateUrl(url, false)
+            showBlockedCount()
 
             uiController.setBackButtonEnabled(view.canGoBack())
             uiController.setForwardButtonEnabled(view.canGoForward())
@@ -610,6 +618,10 @@ class SmartCookieWebClient(
         zoomed = false
         first = true
         currentUrl = url
+        // A new document: the per-page count and the re-check budget start again.
+        gate.resetBlockedCount()
+        recheckCount = 0
+        lastRecheckAt = 0L
         // SafeWeb: a hard-blocked page must never paint. shouldInterceptRequest is the
         // gate; this catches a main-frame navigation that reached the WebView by a route
         // the intercept did not see. The guard keeps the replacement from re-entering.
@@ -928,7 +940,7 @@ class SmartCookieWebClient(
 
     private fun shouldOverrideLoading(view: WebView, url: String): Boolean {
         // SafeWeb block-page links (password, countdown, AI, back). These never load.
-        if (handleSafeWebUrl(url)) {
+        if (handleSafeWebUrl(view, url)) {
             return true
         }
 
@@ -939,6 +951,14 @@ class SmartCookieWebClient(
             view.loadUrl(forcedSearch)
             return true
         }
+
+        // A page cannot hand the phone an app, a store link or a data: document. Only the
+        // schemes a browser needs are followed; everything else is refused here.
+        if (refuseScheme(url)) return true
+
+        // A tapped link to a site that will not open gets a notice over the page he is
+        // reading. The full block page is for a typed address, the first page and a reload.
+        if (showBlockNoticeIfNeeded(view, url)) return true
 
         // Check if configured proxy is available
         if (!proxyUtils.isProxyReady(activity)) {
@@ -1073,10 +1093,15 @@ class SmartCookieWebClient(
      * Handles the safeweb:// links the block page offers. Nothing here can be reached
      * from a web page: the scheme only appears on pages this app generated.
      */
-    private fun handleSafeWebUrl(url: String): Boolean {
+    private fun handleSafeWebUrl(view: WebView, url: String): Boolean {
         val command = gate.parseCommand(url) ?: return false
         when (command) {
             is PolicyGate.Command.Back -> smartCookieView.goBack()
+            is PolicyGate.Command.Dismiss -> view.evaluateJavascript(
+                "(function(){var n=document.getElementById('safeweb-notice');if(n&&n.remove){n.remove();}})()",
+                null
+            )
+            is PolicyGate.Command.Details -> view.loadUrl(command.url)
             is PolicyGate.Command.Unlock -> when (command.kind) {
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
                 PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
@@ -1102,28 +1127,78 @@ class SmartCookieWebClient(
     }
 
     private fun promptForPassword(host: String) {
-        if (!gate.lock().hasPassword()) {
+        val lockState = gate.lock()
+        if (!lockState.hasPassword()) {
             activity.snackbar(R.string.safeweb_no_password_set)
+            return
+        }
+        // Five wrong tries already cost a wait, and the wait is checked before the field is
+        // even shown: there is nothing to guess at while it runs.
+        val locked = lockState.passwordLockRemaining()
+        if (locked > 0) {
+            showLockout(locked)
             return
         }
         val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
         val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
         input.setHint(R.string.safeweb_password_hint)
-        MaterialAlertDialogBuilder(activity)
+        val dialog = MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.getString(R.string.safeweb_enter_password))
                 .setView(dialogView)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    if (gate.lock().checkPassword(input.text.toString())) {
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                when (val attempt = lockState.attemptPassword(input.text.toString())) {
+                    is LockState.Attempt.Ok -> {
                         // SafeWeb: the password opens the site and records it as allowed.
                         // No timer, no expiry.
-                        gate.lock().allowHost(host)
+                        lockState.allowHost(host)
+                        dialog.dismiss()
                         smartCookieView.reload()
-                    } else {
-                        activity.snackbar(R.string.safeweb_wrong_password)
+                    }
+                    is LockState.Attempt.Wrong -> {
+                        input.setText("")
+                        dialog.setMessage(activity.getString(R.string.safeweb_tries_left, attempt.triesLeft))
+                    }
+                    is LockState.Attempt.Locked -> {
+                        dialog.dismiss()
+                        showLockout(attempt.remainingMs)
                     }
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            }
+        }
+        dialog.show()
+    }
+
+    /** The wait after five wrong tries: counted down in the dialog, with nothing to type. */
+    private fun showLockout(remainingMs: Long) {
+        val dialog = MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.safeweb_lockout_title))
+                .setMessage(activity.getString(R.string.safeweb_lockout_message, clock(remainingMs)))
+                .setPositiveButton(android.R.string.ok, null)
+                .create()
+        val timer = object : android.os.CountDownTimer(remainingMs.coerceAtLeast(1000L), 1000L) {
+            override fun onTick(msUntilFinished: Long) {
+                dialog.setMessage(activity.getString(R.string.safeweb_lockout_message, clock(msUntilFinished)))
+            }
+
+            override fun onFinish() {
+                dialog.dismiss()
+            }
+        }
+        dialog.setOnDismissListener { timer.cancel() }
+        dialog.show()
+        timer.start()
+    }
+
+    private fun clock(ms: Long): String {
+        val total = (ms + 999L) / 1000L
+        val minutes = total / 60L
+        val seconds = total % 60L
+        return if (minutes > 0) String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
+        else String.format(java.util.Locale.US, "%d", seconds)
     }
 
     private fun confirmCountdown(host: String) {
@@ -1194,4 +1269,138 @@ class SmartCookieWebClient(
         "(function(){try{var b=document.body;if(!b){return '';}var t=b.innerText||'';" +
             "if(t.length>40000){t=t.substring(0,40000);}return t;}catch(e){return '';}})()"
 
+    // ---- SafeWeb: the rendered-page rules ------------------------------------------------
+
+    /** The host of the document the WebView is showing, for the subresource and frame rules. */
+    private fun pageHost(): String? {
+        val url = currentUrl
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+        return runCatching { Uri.parse(url).host?.lowercase()?.trimEnd('.') }.getOrNull()
+    }
+
+    /**
+     * The schemes a browser may follow. Everything else, including intent:, market: and a
+     * top-level data: or blob:, is refused: those are how a page hands the phone an app or
+     * a document this app never saw.
+     */
+    private fun refuseScheme(url: String): Boolean {
+        val scheme = runCatching { Uri.parse(url).scheme?.lowercase() }.getOrNull() ?: return false
+        return when (scheme) {
+            "http", "https", "about", "file", "javascript", "content", "safeweb",
+            "mailto", "tel", "sms", "smsto", "mmsto" -> false
+            else -> true
+        }
+    }
+
+    /**
+     * A notice over the page he is on, when the link he tapped goes somewhere that will not
+     * open. Only when a page is already showing and its JavaScript is on; otherwise the
+     * navigation goes ahead and he gets the full block page, which is the right answer for
+     * a typed address or a reload anyway.
+     */
+    private fun showBlockNoticeIfNeeded(view: WebView, url: String): Boolean {
+        if (!view.settings.javaScriptEnabled) return false
+        val current = view.url ?: return false
+        if (!current.startsWith("http://") && !current.startsWith("https://")) return false
+        if (current == url) return false
+        val reason = gate.navigationVerdict(url) ?: return false
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
+        view.evaluateJavascript(BlockPage.noticeJs(host, url, reason), null)
+        return true
+    }
+
+    /**
+     * Reads the page as it renders and applies the shape rules: a page with almost no text
+     * of its own that pulls code or frames from a host nobody vetted, or that paints its
+     * content as pictures instead of writing it. Both close the page.
+     *
+     * This runs again, up to [PageInspector.MAX_RECHECKS] times, when the page asks through
+     * the bridge: content injected after load is otherwise never seen.
+     */
+    private fun inspectPage(view: WebView, url: String) {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        if (!view.settings.javaScriptEnabled) return
+        ensureBridge(view)
+        view.evaluateJavascript(PageInspector.script()) { raw ->
+            if (url != currentUrl && url != view.url) return@evaluateJavascript
+            val verdict = PageInspector.parse(url, raw)
+            if (verdict.empty) return@evaluateJavascript
+            val state = DomainPolicy.state(activity)
+            if (state is DomainPolicy.PolicyState.Ready) {
+                val policy = state.policy
+                val reason = PageInspector.shellReason(verdict, pageHost()) { host ->
+                    policy.explicitlyAllowed(host, gate.lock().isAllowed(host))
+                }
+                if (reason != null) {
+                    showPolicyPage(view, url, reason)
+                    return@evaluateJavascript
+                }
+            }
+            // Late content is the common case on a page that loads itself in pieces, so the
+            // watcher goes in after the first clean look.
+            view.evaluateJavascript(PageInspector.watchScript(), null)
+        }
+    }
+
+    private fun showPolicyPage(view: WebView, url: String, reason: NavBlockReason) {
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: url
+        val page = BlockPage.html(
+            host = host,
+            url = url,
+            reason = reason,
+            countdownMs = 0L,
+            hasPassword = false,
+            countdownMinutes = 0,
+            tampered = gate.lock().tampered(),
+        )
+        view.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
+    }
+
+    /**
+     * The bridge the in-page guards ask: may this host be reached, and please look again.
+     * It is added once per WebView and carries no way to unlock anything.
+     */
+    private fun ensureBridge(view: WebView) {
+        inspectedView = view
+        if (!bridgeInstalled) {
+            view.addJavascriptInterface(
+                SafeWebBridge(
+                    isHostAllowed = { host -> gate.isHostAllowed(host) },
+                    onRecheck = {
+                        val target = inspectedView
+                        val now = System.currentTimeMillis()
+                        if (target != null &&
+                            recheckCount < PageInspector.MAX_RECHECKS &&
+                            now - lastRecheckAt >= PageInspector.RECHECK_MIN_INTERVAL_MS
+                        ) {
+                            recheckCount++
+                            lastRecheckAt = now
+                            activity.runOnUiThread { inspectPage(target, target.url ?: "") }
+                        }
+                    },
+                ),
+                "SafeWeb",
+            )
+            bridgeInstalled = true
+        }
+        // Every new document gets a fresh script context, so the guard goes in every time.
+        view.evaluateJavascript(PageInspector.networkGuardScript(), null)
+    }
+
+    /**
+     * How many requests this page made were refused, in the address field. A page that
+     * looks broken because its scripts were stopped says so instead of just sitting there.
+     */
+    private fun showBlockedCount() {
+        val badge = activity.findViewById<android.widget.TextView>(R.id.search_blocked_count)
+                ?: return
+        val count = gate.blockedCount()
+        badge.visibility = if (count > 0) android.view.View.VISIBLE else android.view.View.GONE
+        badge.text = count.toString()
+    }
+
+    private var bridgeInstalled = false
+    private var inspectedView: WebView? = null
+    private var recheckCount = 0
+    private var lastRecheckAt = 0L
 }
