@@ -56,7 +56,7 @@ class HomePageFactory @Inject constructor(
                 }
                 body {
                     // Add background image
-                    if(userPreferences.imageUrlString != ""){ tag("body") { attr("style", "background: url('" + userPreferences.imageUrlString + "') no-repeat scroll;") } }
+                    if(userPreferences.imageUrlString != ""){ tag("body") { attr("style", "background: url('" + userPreferences.imageUrlString + "') center/cover no-repeat fixed;") } }
 
                     // The engine mark is its own element at the start of the row, so the field
                     // no longer needs a background image and a padding guess to clear it.
@@ -125,7 +125,7 @@ class HomePageFactory @Inject constructor(
                 }
             }
         }
-        .map { content -> Pair(createHomePage(), content) }
+        .map { content -> Pair(createHomePage(), if (userPreferences.startPageBlank) blankPage() else content) }
         .doOnSuccess { (page, content) ->
             FileWriter(page, false).use {
                 if(userPreferences.startPageThemeEnabled && userPreferences.useTheme == AppTheme.LIGHT){
@@ -153,6 +153,20 @@ class HomePageFactory @Inject constructor(
             }
         }
         .map { (page, _) -> "$FILE$page" }
+
+    /**
+     * A start page with nothing on it: still our own file, never a third-party page, so the
+     * gate has nothing to inspect and nothing can load that we did not write.
+     */
+    private fun blankPage(): String {
+        val background = if (userPreferences.imageUrlString.isEmpty()) "" else
+            "body{background:url('" + userPreferences.imageUrlString + "') center/cover no-repeat fixed;}"
+        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
+                "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">" +
+                "<title></title><style>html,body{margin:0;height:100%;background:#fcfaf6;}" +
+                "@media (prefers-color-scheme: dark){html,body{background:#121311;}}" +
+                background + "</style></head><body></body></html>"
+    }
 
     /**
      * Create the home page file.

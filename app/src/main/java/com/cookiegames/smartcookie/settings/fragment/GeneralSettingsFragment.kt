@@ -8,12 +8,20 @@ import android.text.Editable
 import android.text.InputFilter
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.Gravity
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import com.cookiegames.smartcookie.extensions.resizeAndShow
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.cookiegames.smartcookie.AppTheme
 import com.cookiegames.smartcookie.MainActivity
 import com.cookiegames.smartcookie.R
 import com.cookiegames.smartcookie.browser.JavaScriptChoice
@@ -23,7 +31,9 @@ import com.cookiegames.smartcookie.di.injector
 import com.cookiegames.smartcookie.dialog.BrowserDialog
 import com.cookiegames.smartcookie.extensions.withSingleChoiceItems
 import com.cookiegames.smartcookie.preference.UserPreferences
+import com.cookiegames.smartcookie.html.homepage.HomePageFactory
 import com.cookiegames.smartcookie.search.SearchEngineProvider
+import com.safeweb.browser.StartPageBackground
 import com.cookiegames.smartcookie.search.Suggestions
 import com.cookiegames.smartcookie.search.engine.BaseSearchEngine
 import com.cookiegames.smartcookie.search.engine.CustomSearch
@@ -40,6 +50,7 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
 
     @Inject lateinit var searchEngineProvider: SearchEngineProvider
     @Inject lateinit var userPreferences: UserPreferences
+    @Inject lateinit var homePageFactory: HomePageFactory
 
     private lateinit var proxyChoices: Array<String>
 
@@ -158,6 +169,221 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
                 onCheckChange = { userPreferences.closeOnLastTab = it }
         )
 
+        // The rows this screen actually shows. Text size and the search engine are here
+        // because they are the two he keeps using; the keys must match preference_general.xml
+        // exactly, or the row draws and does nothing, which is what happened to both.
+        clickableDynamicPreference(
+                preference = SETTINGS_TEXT_SIZE,
+                summary = textSizeSummary(),
+                onClick = { showTextSizePicker() }
+        )
+
+        clickableDynamicPreference(
+                preference = SETTINGS_THEME,
+                summary = themeSummary(),
+                onClick = { showThemePicker() }
+        )
+
+        clickableDynamicPreference(
+                preference = SETTINGS_START_PAGE,
+                summary = startPageSummary(),
+                onClick = { showStartPagePicker() }
+        )
+
+        clickableDynamicPreference(
+                preference = SETTINGS_START_BACKGROUND,
+                summary = startBackgroundSummary(),
+                onClick = { showStartBackgroundPicker() }
+        )
+
+        switchPreference(
+                preference = SETTINGS_HIDE_URL_BAR,
+                isChecked = userPreferences.hideUrlBarOnScroll,
+                onCheckChange = { userPreferences.hideUrlBarOnScroll = it }
+        )
+
+    }
+
+    // ---- the rows this screen shows -------------------------------------------------
+
+    private fun textSizeSummary(): String = getString(R.string.text_size_value, userPreferences.textSize)
+
+    private fun showTextSizePicker() {
+        val maxValue = 7
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val customView = (layoutInflater.inflate(R.layout.dialog_seek_bar, null) as LinearLayout).apply {
+            val sample = TextView(requireContext()).apply {
+                setText(R.string.untitled)
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            addView(sample)
+            val label = TextView(requireContext()).apply {
+                setText(R.string.untitled)
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            addView(label)
+            val listener = TextSizeListener(sample, label)
+            findViewById<SeekBar>(R.id.text_size_seekbar).apply {
+                setOnSeekBarChangeListener(listener)
+                max = maxValue
+                progress = maxValue - userPreferences.textSize
+                listener.onProgressChanged(this, progress, false)
+            }
+        }
+        builder.setView(customView)
+                .setTitle(R.string.title_text_size)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    val bar = customView.findViewById<SeekBar>(R.id.text_size_seekbar)
+                    userPreferences.textSize = maxValue - bar.progress
+                    findPreference<androidx.preference.Preference>(SETTINGS_TEXT_SIZE)?.summary = textSizeSummary()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
+
+    private class TextSizeListener(
+            private val sample: TextView,
+            private val label: TextView
+    ) : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+            sample.textSize = 12f + progress * 4f
+            label.text = (progress * 15 + 40).toString() + "%"
+        }
+
+        override fun onStartTrackingTouch(bar: SeekBar) {}
+
+        override fun onStopTrackingTouch(bar: SeekBar) {}
+    }
+
+    private fun themeSummary(): String = when {
+        userPreferences.themeFollowSystem -> getString(R.string.safeweb_theme_follow)
+        userPreferences.useTheme == AppTheme.LIGHT -> getString(R.string.safeweb_theme_light)
+        else -> getString(R.string.safeweb_theme_dark)
+    }
+
+    /**
+     * One place sets the theme: the stored pair that every screen reads, and the delegate that
+     * applies it to the whole app. Nothing else keeps a second copy of this choice.
+     */
+    private fun showThemePicker() {
+        val options = arrayOf(
+                getString(R.string.safeweb_theme_light),
+                getString(R.string.safeweb_theme_dark),
+                getString(R.string.safeweb_theme_follow))
+        val current = when {
+            userPreferences.themeFollowSystem -> 2
+            userPreferences.useTheme == AppTheme.LIGHT -> 0
+            else -> 1
+        }
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_theme)
+                .setSingleChoiceItems(options, current) { dialog, which ->
+                    applyTheme(which)
+                    findPreference<androidx.preference.Preference>(SETTINGS_THEME)?.summary = themeSummary()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
+
+    private fun applyTheme(which: Int) {
+        when (which) {
+            0 -> {
+                userPreferences.themeFollowSystem = false
+                userPreferences.useTheme = AppTheme.LIGHT
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            }
+            1 -> {
+                userPreferences.themeFollowSystem = false
+                userPreferences.useTheme = AppTheme.DARK
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+            }
+            else -> {
+                userPreferences.themeFollowSystem = true
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            }
+        }
+    }
+
+    private fun startPageSummary(): String =
+            getString(if (userPreferences.startPageBlank) R.string.safeweb_start_page_blank else R.string.safeweb_start_page_ours)
+
+    /** Ours, or ours with nothing on it. A third-party homepage would need inspecting, so no. */
+    private fun showStartPagePicker() {
+        val options = arrayOf(
+                getString(R.string.safeweb_start_page_ours),
+                getString(R.string.safeweb_start_page_blank))
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_start_page)
+                .setSingleChoiceItems(options, if (userPreferences.startPageBlank) 1 else 0) { dialog, which ->
+                    userPreferences.startPageBlank = which == 1
+                    rebuildStartPage()
+                    findPreference<androidx.preference.Preference>(SETTINGS_START_PAGE)?.summary = startPageSummary()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
+
+    private fun startBackgroundSummary(): String =
+            if (userPreferences.imageUrlString.isEmpty()) getString(R.string.safeweb_start_background_none)
+            else getString(R.string.safeweb_start_background_set)
+
+    private fun showStartBackgroundPicker() {
+        val hasImage = userPreferences.imageUrlString.isNotEmpty()
+        val options = if (hasImage) {
+            arrayOf(getString(R.string.safeweb_start_background_pick), getString(R.string.safeweb_start_background_remove))
+        } else {
+            arrayOf(getString(R.string.safeweb_start_background_pick))
+        }
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_start_background)
+                .setItems(options) { dialog, which ->
+                    if (hasImage && which == 1) {
+                        StartPageBackground.clear(requireContext())
+                        userPreferences.imageUrlString = ""
+                        rebuildStartPage()
+                        findPreference<androidx.preference.Preference>(SETTINGS_START_BACKGROUND)?.summary = startBackgroundSummary()
+                    } else {
+                        pickStartBackground()
+                    }
+                    dialog.dismiss()
+                }
+                .show()
+    }
+
+    private fun pickStartBackground() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        startActivityForResult(
+                Intent.createChooser(intent, getString(R.string.safeweb_start_background_pick)),
+                REQUEST_START_BACKGROUND)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_START_BACKGROUND || resultCode != Activity.RESULT_OK) return
+        val context = context ?: return
+        val uri = data?.data ?: return
+        if (!StartPageBackground.save(context, uri)) {
+            Toast.makeText(context, R.string.safeweb_start_background_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        userPreferences.imageUrlString = "file://" + StartPageBackground.file(context).absolutePath
+        rebuildStartPage()
+        findPreference<androidx.preference.Preference>(SETTINGS_START_BACKGROUND)?.summary = startBackgroundSummary()
+        Toast.makeText(context, R.string.safeweb_start_background_done, Toast.LENGTH_SHORT).show()
+    }
+
+    /** The page is a file on disk, so it is rebuilt now and shows the next time it opens. */
+    private fun rebuildStartPage() {
+        homePageFactory.buildPage()
+                .subscribeOn(io.reactivex.schedulers.Schedulers.io())
+                .subscribe({ }, { })
     }
 
     private fun showSuggestionNumPicker(summaryUpdater: SummaryUpdater) {
@@ -578,6 +804,12 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_SUGGESTIONS = "suggestions_choice"
         private const val SETTINGS_SUGGESTIONS_NUM = "suggestions_number"
         private const val SETTINGS_LAST_TAB = "last_tab"
+        private const val SETTINGS_TEXT_SIZE = "text_size"
+        private const val SETTINGS_THEME = "theme"
+        private const val SETTINGS_START_PAGE = "start_page"
+        private const val SETTINGS_START_BACKGROUND = "start_page_background"
+        private const val SETTINGS_HIDE_URL_BAR = "hideUrlBarOnScroll"
+        private const val REQUEST_START_BACKGROUND = 4401
         private const val SETTINGS_ALL_TABS = "load_tabs"
         private const val SETTINGS_TRANSLATE = "translate"
         private const val SETTINGS_AMP = "amp"

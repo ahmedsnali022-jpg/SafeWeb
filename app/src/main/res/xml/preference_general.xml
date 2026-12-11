@@ -13,7 +13,7 @@
         android:title="@string/safeweb_language" />
 
     <Preference
-        android:key="search_engine"
+        android:key="search"
         android:singleLineTitle="false"
         android:title="@string/search" />
 
@@ -21,4 +21,24 @@
         android:key="text_size"
         android:singleLineTitle="false"
         android:title="@string/title_text_size" />
+
+    <Preference
+        android:key="theme"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_theme" />
+
+    <Preference
+        android:key="start_page"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_start_page" />
+
+    <Preference
+        android:key="start_page_background"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_start_background" />
+
+    <SwitchPreference
+        android:key="hideUrlBarOnScroll"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_hide_url_bar" />
 </androidx.preference.PreferenceScreen>

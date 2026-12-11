@@ -21,11 +21,16 @@ object ThemeChoice {
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
 
+    /** The keys UserPreferences writes: "theme_follow_system" and "Theme" as an int. */
+    fun followsSystem(context: Context): Boolean =
+            context.getSharedPreferences("settings", 0).getBoolean("theme_follow_system", true)
+
+    fun storedTheme(context: Context): Int =
+            context.getSharedPreferences("settings", 0).getInt("Theme", 0)
+
     fun style(context: Context): Int {
         if (!isNight(context)) return R.style.Theme_SettingsTheme
-        val stored = context.getSharedPreferences("settings", 0)
-        val followsSystem = stored.getBoolean("follow_system_theme", true)
-        val black = !followsSystem && stored.getString("theme", "light") == "black"
+        val black = !followsSystem(context) && storedTheme(context) == 2
         return if (black) R.style.Theme_SettingsTheme_Black else R.style.Theme_SettingsTheme_Dark
     }
 }

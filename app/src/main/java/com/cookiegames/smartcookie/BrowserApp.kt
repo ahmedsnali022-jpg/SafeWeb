@@ -97,15 +97,15 @@ class BrowserApp : Application() {
         // "light" was the default, so a stored light value means he never picked, not that he
         // wants light. That is why the flag defaults to following the system, and why his
         // phone will come up dark after installing this.
+        // The keys UserPreferences writes, so the theme has exactly one source of truth:
+        // "theme_follow_system" and "Theme" (0 light, 1 dark, 2 black).
         val themePrefs = getSharedPreferences("settings", 0)
-        val followsSystem = themePrefs.getBoolean("follow_system_theme", true)
+        val followsSystem = themePrefs.getBoolean("theme_follow_system", true)
+        val storedTheme = themePrefs.getInt("Theme", 0)
         AppCompatDelegate.setDefaultNightMode(
                 if (followsSystem) AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                else when (themePrefs.getString("theme", "light")) {
-                    "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-                    "black" -> AppCompatDelegate.MODE_NIGHT_YES
-                    else -> AppCompatDelegate.MODE_NIGHT_NO
-                }
+                else if (storedTheme == 0) AppCompatDelegate.MODE_NIGHT_NO
+                else AppCompatDelegate.MODE_NIGHT_YES
         )
 
         // SafeWeb: no first-run seeding. Upstream copied a set of default bookmarks into the

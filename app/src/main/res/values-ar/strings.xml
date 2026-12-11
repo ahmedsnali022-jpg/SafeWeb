@@ -682,4 +682,20 @@
     <string name="settings_browser">المتصفح</string>
     <string name="settings_browser_explain">اللغة ومحرك البحث وحجم النص</string>
     <string name="about_whats_new">الجديد:\n- شاشة الحماية بتعرض قائمة الإعلانات والمواقع اللي سمحت بها\n- سجل الأعطال ممكن يتبعت من شاشة حول\n- القائمة بقت مجموعات وأزرار مدورة\n- الوضع الداكن بيتبع الموبايل والكروت بقت داكنة كمان</string>
+    <string name="safeweb_theme">المظهر</string>
+    <string name="safeweb_theme_light">فاتح</string>
+    <string name="safeweb_theme_dark">داكن</string>
+    <string name="safeweb_theme_follow">يتبع الموبايل</string>
+    <string name="safeweb_start_page">صفحة البداية</string>
+    <string name="safeweb_start_page_ours">صفحة SafeWeb</string>
+    <string name="safeweb_start_page_blank">صفحة فاضية</string>
+    <string name="safeweb_start_background">خلفية صفحة البداية</string>
+    <string name="safeweb_start_background_pick">اختر صورة</string>
+    <string name="safeweb_start_background_remove">إزالة الصورة</string>
+    <string name="safeweb_start_background_none">بدون صورة</string>
+    <string name="safeweb_start_background_set">صورة من عندك</string>
+    <string name="safeweb_start_background_done">الصورة اتسجلت، وهتظهر أول ما تفتح صفحة البداية.</string>
+    <string name="safeweb_start_background_failed">الصورة دي مش مقروءة</string>
+    <string name="safeweb_hide_url_bar">إخفاء شريط العنوان أثناء التمرير</string>
+    <string name="text_size_value">%1$d من 7</string>
 </resources>

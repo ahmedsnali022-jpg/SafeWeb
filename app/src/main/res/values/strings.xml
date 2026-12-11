@@ -793,4 +793,21 @@
     <string name="safeweb_allow_permanent_message">SafeWeb remembers %1$s as allowed and stops asking. You can undo it from Protection.</string>
     <string name="safeweb_allow_permanent_confirm">Allow it</string>
     <string name="about_whats_new">What is new:\n- Protection shows the ad list and the sites you allowed\n- The crash log can be shared from About\n- The menu is grouped, with round buttons\n- Dark follows the phone, and the cards are dark too</string>
+    <!-- Browser: the rows he asked to keep and the three he asked for -->
+    <string name="safeweb_theme">Theme</string>
+    <string name="safeweb_theme_light">Light</string>
+    <string name="safeweb_theme_dark">Dark</string>
+    <string name="safeweb_theme_follow">Follow the phone</string>
+    <string name="safeweb_start_page">Start page</string>
+    <string name="safeweb_start_page_ours">SafeWeb start page</string>
+    <string name="safeweb_start_page_blank">Blank page</string>
+    <string name="safeweb_start_background">Start page background</string>
+    <string name="safeweb_start_background_pick">Choose an image</string>
+    <string name="safeweb_start_background_remove">Remove the image</string>
+    <string name="safeweb_start_background_none">No image</string>
+    <string name="safeweb_start_background_set">An image of yours</string>
+    <string name="safeweb_start_background_done">The image is set. It shows the next time the start page opens.</string>
+    <string name="safeweb_start_background_failed">That image could not be read</string>
+    <string name="safeweb_hide_url_bar">Hide the URL bar while scrolling</string>
+    <string name="text_size_value">%1$d of 7</string>
 </resources>

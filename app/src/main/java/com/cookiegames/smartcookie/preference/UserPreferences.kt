@@ -191,6 +191,12 @@ class UserPreferences @Inject constructor(
 
     var imageUrlString by preferences.stringPreference(IMAGE_URL, "")
 
+    /** Hide the strip while the page scrolls down, and bring it back on the first scroll up. */
+    var hideUrlBarOnScroll by preferences.booleanPreference(HIDE_URL_BAR, true)
+
+    /** Start page: ours, or ours with nothing on it. Never a third-party page. */
+    var startPageBlank by preferences.booleanPreference(START_PAGE_BLANK, false)
+
     var whatsNewEnabled by preferences.booleanPreference(WHATS_NEW, true)
 
 
@@ -507,3 +513,5 @@ private const val HOMEPAGE_TYPE = "homepageType"
 private const val STACK_FROM_BOTTOM = "stackFromBottom"
 private const val DRAWER_OFFSET = "drawerOffset"
 private const val APP_LANGUAGE = "appLanguage"
+private const val HIDE_URL_BAR = "hideUrlBarOnScroll"
+private const val START_PAGE_BLANK = "startPageBlank"

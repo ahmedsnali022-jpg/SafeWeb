@@ -58,7 +58,9 @@ abstract class ThemableSettingsActivity : AppCompatPreferenceActivity() {
     override fun onResume() {
         super.onResume()
         resetPreferences()
-        if (userPreferences.useTheme != themeId) {
+        // Only an explicit choice can disagree with the theme on screen; when it follows the
+        // phone, useTheme is whatever was stored and comparing it would recreate forever.
+        if (!userPreferences.themeFollowSystem && userPreferences.useTheme != themeId) {
             recreate()
         }
     }

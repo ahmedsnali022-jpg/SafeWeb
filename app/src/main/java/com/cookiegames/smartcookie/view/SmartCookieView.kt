@@ -859,10 +859,14 @@ class SmartCookieView(
                 location = y
             } else if (action == MotionEvent.ACTION_UP) {
                 val distance = y - location
-                if (distance > SCROLL_UP_THRESHOLD && view.scrollY < SCROLL_UP_THRESHOLD) {
-                    uiController.showActionBar()
-                } else if (distance < -SCROLL_UP_THRESHOLD) {
-                    uiController.hideActionBar()
+                // SafeWeb: the switch on the Browser screen decides whether the strip hides
+                // while he scrolls. Off means it stays put.
+                if (userPreferences.hideUrlBarOnScroll) {
+                    if (distance > SCROLL_UP_THRESHOLD && view.scrollY < SCROLL_UP_THRESHOLD) {
+                        uiController.showActionBar()
+                    } else if (distance < -SCROLL_UP_THRESHOLD) {
+                        uiController.hideActionBar()
+                    }
                 }
                 location = 0f
             }
@@ -897,10 +901,12 @@ class SmartCookieView(
             velocityY: Float
         ): Boolean {
             val power = (velocityY * 100 / maxFling).toInt()
-            if (power < -10) {
-                uiController.hideActionBar()
-            } else if (power > 15) {
-                uiController.showActionBar()
+            if (userPreferences.hideUrlBarOnScroll) {
+                if (power < -10) {
+                    uiController.hideActionBar()
+                } else if (power > 15) {
+                    uiController.showActionBar()
+                }
             }
             return super.onFling(e1, e2, velocityX, velocityY)
         }
