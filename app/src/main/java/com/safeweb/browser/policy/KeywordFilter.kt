@@ -62,15 +62,22 @@ object Fold {
         var s = Normalizer.normalize(raw, Normalizer.Form.NFKC)
         val decomposed = Normalizer.normalize(s, Normalizer.Form.NFD)
         val noMarks = StringBuilder(decomposed.length)
+        var prev = '\u0000'
         for (c in decomposed) {
             val type = Character.getType(c)
-            if (type == Character.NON_SPACING_MARK.toInt() ||
+            val isMark = type == Character.NON_SPACING_MARK.toInt() ||
                 type == Character.ENCLOSING_MARK.toInt() ||
                 type == Character.COMBINING_SPACING_MARK.toInt()
-            ) continue
+            // A mark is dropped only where it decorates a Latin or Arabic letter. Kana
+            // dakuten, Thai vowels, Hebrew niqqud and Indic matras change the word itself:
+            // stripping them turned アダルト into アタルト and เซ็กส์ into เซกส.
+            val latinOrArabic = prev != '\u0000' &&
+                ((prev.code < 128 && prev.isLetter()) || prev in '\u0600'..'\u06ff')
+            if (isMark && latinOrArabic) continue
             noMarks.append(c)
+            if (type != Character.NON_SPACING_MARK.toInt()) prev = c
         }
-        s = noMarks.toString()
+        s = Normalizer.normalize(noMarks.toString(), Normalizer.Form.NFC)
 
         val out = StringBuilder(s.length)
         for (c0 in s) {
@@ -79,7 +86,6 @@ object Fold {
             // 3. Arabic letter folds, then 5. homoglyphs, then 4. digits, then 6. lowercase.
             var c = ARABIC_FOLDS[c0] ?: c0
             if (c == '\u0000') continue
-            c = HOMOGLYPHS[c] ?: c
             c = digits(c)
             if (c.isWhitespace()) {
                 out.append(' ')
@@ -89,7 +95,13 @@ object Fold {
         }
 
         val collapsed = out.toString().replace(Regex(" +"), " ").trim()
-        return joinSingleCharacters(collapsed)
+        // Homoglyph folding is per token and only for a token that is already Latin: it
+        // exists to catch "porn" typed with a Cyrillic o, not to turn real Cyrillic or Greek
+        // words into nonsense.
+        val folded = collapsed.split(' ').joinToString(" ") { token ->
+            if (token.any { it in 'a'..'z' }) token.map { HOMOGLYPHS[it] ?: it }.joinToString("") else token
+        }
+        return joinSingleCharacters(folded)
     }
 
     /**
@@ -99,7 +111,7 @@ object Fold {
     private fun joinSingleCharacters(text: String): String {
         if (text.isEmpty()) return text
         val tokens = text.split(' ')
-        if (tokens.size < 2) return text
+        if (tokens.size < 3) return text
         if (tokens.any { it.length != 1 }) return text
         return tokens.joinToString("")
     }
