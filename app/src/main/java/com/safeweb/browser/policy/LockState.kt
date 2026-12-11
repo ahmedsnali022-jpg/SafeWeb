@@ -558,10 +558,10 @@ class LockState private constructor(private val context: Context) {
         private const val ITERATIONS = 60_000
         const val MIN_COUNTDOWN_MINUTES = 7 * 24 * 60
         const val MAX_COUNTDOWN_MINUTES = 30 * 24 * 60
-        const val DEFAULT_COUNTDOWN_MINUTES = BLOCKED_SITE_WAIT_MINUTES
-
         /** The undo of a block: a month, fixed, with no row to shorten it. */
         const val BLOCKED_SITE_WAIT_MINUTES = 30 * 24 * 60
+
+        const val DEFAULT_COUNTDOWN_MINUTES = BLOCKED_SITE_WAIT_MINUTES
         const val TRIES_PER_LOCK = 5
         const val BASE_LOCK_MINUTES = 5L
         const val MAX_LOCK_MINUTES = 24L * 60L
