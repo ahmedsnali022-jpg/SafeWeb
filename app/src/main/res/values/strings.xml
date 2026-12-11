@@ -810,4 +810,5 @@
     <string name="safeweb_start_background_failed">That image could not be read</string>
     <string name="safeweb_hide_url_bar">Hide the URL bar while scrolling</string>
     <string name="text_size_value">%1$d of 7</string>
+    <string name="prot_failed_detail">This screen could not draw. The reason is below.</string>
 </resources>

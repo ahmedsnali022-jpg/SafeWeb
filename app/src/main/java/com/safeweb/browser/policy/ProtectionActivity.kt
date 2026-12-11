@@ -38,12 +38,39 @@ class ProtectionActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(24))
         }
         setContentView(ScrollView(this).apply { addView(root) })
-        build()
+        safeBuild()
     }
 
     override fun onResume() {
         super.onResume()
-        build()
+        safeBuild()
+    }
+
+    /**
+     * This screen has closed the app twice tonight with nothing to read. Whatever goes wrong
+     * inside it is now drawn on the screen instead, so the reason is visible without a log.
+     */
+    private fun safeBuild() {
+        try {
+            lock = LockState.get(this)
+            build()
+        } catch (t: Throwable) {
+            showFailure(t)
+        }
+    }
+
+    private fun showFailure(t: Throwable) {
+        try {
+            root.removeAllViews()
+            root.addView(label(getString(R.string.prot_title), 22, true, Gravity.END))
+            root.addView(label(getString(R.string.prot_failed_detail), 13, false, Gravity.START))
+            root.addView(label("${t.javaClass.name}: ${t.message}", 13, false, Gravity.START))
+            val trace = t.stackTrace.take(8)
+                    .joinToString("\n") { "${it.fileName}:${it.lineNumber} ${it.methodName}" }
+            root.addView(label(trace, 11, false, Gravity.START))
+        } catch (ignored: Throwable) {
+            // nothing left to do: the screen is already failing
+        }
     }
 
     private fun build() {

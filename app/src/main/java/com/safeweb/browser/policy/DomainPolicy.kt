@@ -78,7 +78,15 @@ object DomainPolicy {
         return try {
             val classes = readClasses(context)
             val dir = versionDir(context, classes)
-            for (name in classes.all()) install(context, dir, name)
+            // The ad table is read by the policy but is not one of the classes in classes.json,
+            // so it has to be named here. It was missing from this list, which meant the policy
+            // asked for a file nothing had copied and every page hit the error page.
+            val needed = (classes.all() + ADS).distinct()
+            for (name in needed) install(context, dir, name)
+            val missing = needed.filterNot { File(dir, it).isFile }
+            if (missing.isNotEmpty()) {
+                throw IOException("policy files missing after install: ${missing.joinToString()}")
+            }
             pruneOlderVersions(dir)
             val policy = BrowserPolicy(
                 noExceptionFiles = classes.noException.map { File(dir, it) },
@@ -88,7 +96,7 @@ object DomainPolicy {
                 arabCctlFile = File(dir, classes.arabCctl),
                 nameRuleAllowFile = File(dir, classes.nameRuleAllow),
                 adultSuspectFile = classes.adultSuspect.firstOrNull()?.let { File(dir, it) },
-                adsFile = File(dir, "ads-h64.bin"),
+                adsFile = File(dir, ADS),
                 adultNameTerms = readTerms(context),
             )
             stamp = classes.version

@@ -7,15 +7,14 @@
     xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Protection first: it is the screen he opens most, and it is the whole point. -->
+    <!-- Started from code with an explicit component, in SettingsFragment: nothing to parse,
+         no action to match, no package to name, so it cannot resolve to nothing. -->
     <androidx.preference.Preference
+        android:key="protection"
         android:icon="@drawable/ic_shield_ok"
         android:singleLineTitle="false"
         android:title="@string/prot_title"
-        android:summary="@string/prot_header_summary">
-        <!-- The action, not targetClass: an <intent> with only a target class parses to an
-             empty Intent, which is what threw ActivityNotFoundException on this row. -->
-        <intent android:action="com.safeweb.browser.action.PROTECTION" />
-    </androidx.preference.Preference>
+        android:summary="@string/prot_header_summary" />
 
     <androidx.preference.Preference
         android:fragment="com.cookiegames.smartcookie.settings.fragment.GeneralSettingsFragment"
