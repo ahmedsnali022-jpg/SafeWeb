@@ -14,9 +14,12 @@ import java.io.IOException
  * which role. Nothing here assumes a file name: a rebuilt table can add a class or move
  * one, and only classes.json changes.
  *
- * The tables are copied once into app-private storage so they can be memory-mapped. Each
- * copy is size-checked against the asset, so a rebuilt table with a different size is
- * re-copied automatically.
+ * The tables are copied once into app-private storage so they can be memory-mapped. The
+ * copy lives in a directory named after the version in classes.json, so an update can
+ * never run on the previous build's files: a new version means a new directory and a
+ * fresh copy, whatever the file sizes are. Old versions are deleted once the new copy is
+ * in place. A downgrade installs its own older version directory, so the app runs the
+ * tables that came with the build that is actually installed.
  *
  * Failure is not silent: if the tables cannot be loaded, [state] is [PolicyState.Failed]
  * and the browser shows a policy-error page instead of the web. It never falls back to
@@ -72,10 +75,10 @@ object DomainPolicy {
         if (existing is PolicyState.Failed) return existing
 
         return try {
-            val dir = File(context.filesDir, "policy")
-            if (!dir.exists() && !dir.mkdirs()) throw IOException("cannot create ${dir.absolutePath}")
             val classes = readClasses(context)
+            val dir = versionDir(context, classes)
             for (name in classes.all()) install(context, dir, name)
+            pruneOlderVersions(dir)
             val policy = BrowserPolicy(
                 noExceptionFiles = classes.noException.map { File(dir, it) },
                 allowFile = File(dir, classes.allow),
@@ -142,6 +145,33 @@ object DomainPolicy {
                 .filter { it.isNotEmpty() && !it.startsWith("#") }
                 .toList()
         }
+
+    /**
+     * The directory the tables live in: one per shipped version. Anything but a letter,
+     * digit, dot, dash or underscore is dropped, so a version string can never escape the
+     * policy directory.
+     */
+    private fun versionDir(context: Context, classes: Classes): File {
+        val version = classes.version
+            .filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
+            .ifEmpty { "unversioned" }
+        val dir = File(File(context.filesDir, "policy"), version)
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("cannot create ${dir.absolutePath}")
+        return dir
+    }
+
+    /** After a successful copy the previous version's directory is dead weight. */
+    private fun pruneOlderVersions(keep: File) {
+        val root = keep.parentFile ?: return
+        root.listFiles()?.forEach { entry ->
+            if (entry.absolutePath == keep.absolutePath) return@forEach
+            try {
+                if (entry.isDirectory) entry.deleteRecursively() else entry.delete()
+            } catch (e: Exception) {
+                Log.w(TAG, "could not remove ${entry.name}", e)
+            }
+        }
+    }
 
     private fun install(context: Context, dir: File, name: String) {
         val assetLength = context.assets.openFd("$ASSET_DIR/$name").use { it.length }
