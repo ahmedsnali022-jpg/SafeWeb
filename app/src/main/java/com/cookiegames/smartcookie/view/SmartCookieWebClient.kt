@@ -1216,7 +1216,9 @@ class SmartCookieWebClient(
     }
 
     private fun restartCountdown(host: String) {
-        gate.lock().cancelCountdown(host)
+        // Cancelling an entry keeps the site blocked: it does not open it and it does not
+        // start the wait again, it just takes the site off the waiting list.
+        gate.lock().cancelEntry(host)
         smartCookieView.reload()
     }
 

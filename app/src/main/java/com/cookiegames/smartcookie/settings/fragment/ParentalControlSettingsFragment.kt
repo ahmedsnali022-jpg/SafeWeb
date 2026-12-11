@@ -250,11 +250,27 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 .setTitle(R.string.safeweb_pending_title)
                 .setItems(items) { _, which ->
                     val host = pending[which].first
+                    val actions = arrayOf(
+                            getString(R.string.safeweb_pending_cancel),
+                            getString(R.string.safeweb_block_permanent_confirm))
                     MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.safeweb_block_permanent_title)
-                            .setMessage(getString(R.string.safeweb_block_permanent_message, host))
-                            .setPositiveButton(R.string.safeweb_block_permanent_confirm) { _, _ ->
-                                lock.blockPermanently(host)
+                            .setTitle(host)
+                            .setItems(actions) { _, choice ->
+                                when (choice) {
+                                    0 -> {
+                                        // Off the waiting list, and still blocked.
+                                        lock.cancelEntry(host)
+                                        Toast.makeText(activity, R.string.safeweb_pending_cancelled, Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> MaterialAlertDialogBuilder(requireContext())
+                                            .setTitle(R.string.safeweb_block_permanent_title)
+                                            .setMessage(getString(R.string.safeweb_block_permanent_message, host))
+                                            .setPositiveButton(R.string.safeweb_block_permanent_confirm) { _, _ ->
+                                                lock.blockPermanently(host)
+                                            }
+                                            .setNegativeButton(android.R.string.cancel, null)
+                                            .show()
+                                }
                             }
                             .setNegativeButton(android.R.string.cancel, null)
                             .show()

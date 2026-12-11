@@ -532,6 +532,8 @@
     <!-- finish pages -->
     <string name="safeweb_password_hint">كلمة السر</string>
     <string name="safeweb_enter_password">اكتب كلمة السر</string>
+    <string name="safeweb_pending_cancel">ألغي الطلب (الموقع يفضل محجوب)</string>
+    <string name="safeweb_pending_cancelled">اتشال من قائمة الانتظار. الموقع فضل محجوب.</string>
     <string name="safeweb_set_password_first">سجّل كلمة سر الفتح هنا: هي اللي بتحفظ الشاشة دي مقفولة.</string>
     <string name="safeweb_tries_left">كلمة السر غلط. باقي %1$d محاولات قبل الانتظار.</string>
     <string name="safeweb_lockout_title">محاولات كتير</string>

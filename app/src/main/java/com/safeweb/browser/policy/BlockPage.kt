@@ -131,8 +131,10 @@ object BlockPage {
                             "في مكان تاني، فاتقفلت. مفيش طريق يتعدى الصفحة دي."
                 )
             else -> t(
-                "This site is not on your allowlist.",
-                "الموقع ده مش في قائمة المواقع المسموحة."
+                "This site is on no list yet, so it does not open on the first ask. The wait is " +
+                        "running: when it ends the site opens. Nothing has loaded meanwhile.",
+                "الموقع ده لسه مش في أي قائمة، فمش بيفتح من أول طلب. العد شغال، ولما يخلص " +
+                        "الموقع هيفتح. مفيش حاجة اتحملت في الوقت ده."
             )
         }
 
@@ -172,8 +174,8 @@ object BlockPage {
                     link(
                         "safeweb://unlock?cmd=cancel&host=$encodedHost&u=$encodedUrl",
                         t(
-                            "Cancel the wait (it starts again from the beginning)",
-                            "ألغي الانتظار (العد بيرجع من الأول)"
+                            "Cancel the entry (it stays blocked)",
+                            "ألغي الطلب (الموقع يفضل محجوب)"
                         )
                     )
                 )

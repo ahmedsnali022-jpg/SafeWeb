@@ -647,6 +647,8 @@
     <!-- SafeWeb -->
     <string name="safeweb_password_hint">Password</string>
     <string name="safeweb_enter_password">Enter password</string>
+    <string name="safeweb_pending_cancel">Cancel the entry (it stays blocked)</string>
+    <string name="safeweb_pending_cancelled">Taken off the waiting list. The site stays blocked.</string>
     <string name="safeweb_set_password_first">Set the unlock password here: it is what keeps this screen closed.</string>
     <string name="safeweb_tries_left">Wrong password. %1$d tries left before a wait.</string>
     <string name="safeweb_lockout_title">Too many tries</string>

@@ -164,8 +164,14 @@ class PolicyGate(context: Context) {
                     return htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
                 }
                 if (reason == NavBlockReason.NONE) return null
-                // Neither list: he decides before anything loads, and the answer is kept.
-                if (reason == NavBlockReason.NOT_LISTED || reason == NavBlockReason.ADULT_SUSPECT) {
+                // A site on no list does not open on the first ask: it enters a short wait,
+                // and the page says how long is left. Nothing of the site loads meanwhile.
+                if (reason == NavBlockReason.NOT_LISTED) {
+                    lock.startUnlistedWait(host)
+                    return htmlResponse(page(host, uri, reason))
+                }
+                // Flagged by one adult list: he decides, and the answer is kept.
+                if (reason == NavBlockReason.ADULT_SUSPECT) {
                     return htmlResponse(page(host, uri, reason, decision = true))
                 }
                 return htmlResponse(page(host, uri, reason))

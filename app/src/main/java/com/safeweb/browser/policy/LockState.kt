@@ -47,6 +47,8 @@ class LockState private constructor(private val context: Context) {
         var failures: Int = 0,
         /** While this is in the future, the password is not even checked. */
         var lockedUntil: Long = 0L,
+        /** How long a site on no list waits before it opens. Ten minutes by default. */
+        var unlistedWaitMinutes: Int = DEFAULT_UNLISTED_WAIT_MINUTES,
     )
 
     private val lock = Any()
@@ -134,6 +136,46 @@ class LockState private constructor(private val context: Context) {
         snapshot.lastSeen = now
         persist()
         deadline - now
+    }
+
+    /**
+     * A site on no list does not open on the first ask. It enters a short wait first, so
+     * that a link somebody sent cannot open a page he never chose to open.
+     */
+    fun startUnlistedWait(host: String): Long = synchronized(lock) {
+        ensureLoaded()
+        val running = countdownRemaining(host)
+        if (running > 0) return@synchronized running
+        val now = System.currentTimeMillis()
+        val deadline = now + snapshot.unlistedWaitMinutes * 60_000L
+        for (suffix in suffixes(host)) {
+            val existing = snapshot.countdowns[suffix] ?: 0L
+            if (deadline > existing) snapshot.countdowns[suffix] = deadline
+        }
+        snapshot.lastSeen = now
+        persist()
+        deadline - now
+    }
+
+    /**
+     * Cancel an entry from the waiting list. It does not open the site: the site stays
+     * blocked, exactly as it was before anybody asked for it.
+     */
+    fun cancelEntry(host: String) = synchronized(lock) {
+        ensureLoaded()
+        for (suffix in suffixes(host)) {
+            snapshot.countdowns.remove(suffix)
+        }
+        snapshot.lastSeen = System.currentTimeMillis()
+        persist()
+    }
+
+    fun unlistedWaitMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.unlistedWaitMinutes }
+
+    fun setUnlistedWaitMinutes(minutes: Int) = synchronized(lock) {
+        ensureLoaded()
+        snapshot.unlistedWaitMinutes = minutes.coerceIn(1, MAX_UNLISTED_WAIT_MINUTES)
+        persist()
     }
 
     fun passMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.passMinutes }
@@ -327,6 +369,8 @@ class LockState private constructor(private val context: Context) {
             merged.passMinutes = minOf(merged.passMinutes, parsed.passMinutes)
             merged.failures = maxOf(merged.failures, parsed.failures)
             merged.lockedUntil = maxOf(merged.lockedUntil, parsed.lockedUntil)
+            // A longer wait is the stricter value, so the merge keeps it.
+            merged.unlistedWaitMinutes = maxOf(merged.unlistedWaitMinutes, parsed.unlistedWaitMinutes)
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
         }
         merged.allowed.removeAll(merged.blocked)
@@ -372,6 +416,7 @@ class LockState private constructor(private val context: Context) {
             put("passMinutes", snapshot.passMinutes)
             put("failures", snapshot.failures)
             put("lockedUntil", snapshot.lockedUntil)
+            put("unlistedWaitMinutes", snapshot.unlistedWaitMinutes)
             put("lastSeen", snapshot.lastSeen)
         }.toString()
         val signed = sign(payload) + "\n" + payload
@@ -427,6 +472,7 @@ class LockState private constructor(private val context: Context) {
             snap.passMinutes = json.optInt("passMinutes", 10)
             snap.failures = json.optInt("failures", 0)
             snap.lockedUntil = json.optLong("lockedUntil", 0L)
+            snap.unlistedWaitMinutes = json.optInt("unlistedWaitMinutes", DEFAULT_UNLISTED_WAIT_MINUTES)
             snap.lastSeen = json.optLong("lastSeen", 0L)
             snap
         } catch (e: Exception) {
@@ -454,6 +500,8 @@ class LockState private constructor(private val context: Context) {
         const val TRIES_PER_LOCK = 5
         const val BASE_LOCK_MINUTES = 5L
         const val MAX_LOCK_MINUTES = 24L * 60L
+        const val DEFAULT_UNLISTED_WAIT_MINUTES = 10
+        const val MAX_UNLISTED_WAIT_MINUTES = 24 * 60
 
         @Volatile
         private var instance: LockState? = null
