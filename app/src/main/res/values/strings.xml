@@ -775,4 +775,6 @@
     <string name="prot_header_summary">قوائم الحجب، كلمة السر، والكلمات اللي ضفتها</string>
     <string name="safeweb_words_custom_count_one">1 word</string>
     <string name="safeweb_words_custom_help">One word per line, or separated by commas. They are added for good: there is no way to remove one.</string>
+    <string name="settings_browser">Browser</string>
+    <string name="settings_browser_explain">Language, search engine, text size and the URL bar</string>
 </resources>
