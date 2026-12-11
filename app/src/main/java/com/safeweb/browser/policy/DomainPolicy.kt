@@ -38,6 +38,7 @@ object DomainPolicy {
     const val ARAB_CCTL = "arab-cctl-h64.bin"
     const val NAME_RULE_ALLOW = "name-rule-allow-h64.bin"
     const val ADULT_NAME_TERMS = "adult-name-terms.txt"
+    const val ADS = "ads-h64.bin"
 
     /** Which table is which class, straight out of the shipped data. */
     class Classes(
@@ -87,6 +88,7 @@ object DomainPolicy {
                 arabCctlFile = File(dir, classes.arabCctl),
                 nameRuleAllowFile = File(dir, classes.nameRuleAllow),
                 adultSuspectFile = classes.adultSuspect.firstOrNull()?.let { File(dir, it) },
+                adsFile = File(dir, "ads-h64.bin"),
                 adultNameTerms = readTerms(context),
             )
             stamp = classes.version

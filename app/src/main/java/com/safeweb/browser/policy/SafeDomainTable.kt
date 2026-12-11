@@ -132,6 +132,8 @@ class BrowserPolicy(
     nameRuleAllowFile: File,
     adultSuspectFile: File?,
     adultNameTerms: List<String>,
+    /** The ad list: subresources only, asked after essentials and the allowlist. */
+    adsFile: File? = null,
 ) {
     private val hardBlock = noExceptionFiles.map { HashTable(it) }
     private val allow = HashTable(allowFile)
@@ -149,6 +151,7 @@ class BrowserPolicy(
     val essentialsCount: Int = (essentialsFile.length() / 8).toInt()
     val arabCctlCount: Int = (arabCctlFile.length() / 8).toInt()
     val nameRuleAllowCount: Int = (nameRuleAllowFile.length() / 8).toInt()
+    val adsCount: Int = (adsFile?.length() ?: 0L).let { (it / 8).toInt() }
 
     /** The no-exception tables, checked on every single request. */
     fun hardBlocked(host: String): Boolean = hardBlock.any { it.matches(host) }
@@ -185,6 +188,20 @@ class BrowserPolicy(
      * allowed by hand. Says nothing about the hard block, which is checked before it
      * everywhere: this is the question the subresource rule and the page inspector ask.
      */
+    private val ads: HashTable? = adsFile?.let { HashTable(it) }
+
+    /**
+     * True when this host is on the ad list. Only ever asked about a subresource: a host that
+     * is essential, or that the allowlist carries, is not an ad for our purposes whatever the
+     * public list says.
+     */
+    fun adsBlocked(host: String): Boolean {
+        val table = ads ?: return false
+        if (essentials.matches(host)) return false
+        if (explicitlyAllowed(host, false)) return false
+        return table.contains(host)
+    }
+
     fun explicitlyAllowed(host: String, userAllowed: Boolean = false): Boolean =
         essentials.matches(host) || arabCctl.matches(host) || allow.matches(host) || userAllowed
 

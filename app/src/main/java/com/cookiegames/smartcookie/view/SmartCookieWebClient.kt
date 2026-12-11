@@ -161,8 +161,17 @@ class SmartCookieWebClient(
      */
     private fun chooseAdBlocker(): AdBlocker = activity.injector.provideBloomFilterAdBlocker()
 
-    private fun shouldRequestBeBlocked(pageUrl: String, requestUrl: String) =
-        !whitelistModel.isUrlAllowedAds(pageUrl) && adBlock.isAd(requestUrl)
+    /**
+     * The ad filter, decided by the shipped table rather than by a bloom filter built from a
+     * text list at startup: mmapped, binary searched, no parse, no heap.
+     */
+    private fun shouldRequestBeBlocked(pageUrl: String, requestUrl: String): Boolean {
+        if (whitelistModel.isUrlAllowedAds(pageUrl)) return false
+        val host = runCatching { Uri.parse(requestUrl).host?.lowercase() }.getOrNull() ?: return false
+        val state = DomainPolicy.state(activity)
+        if (state is DomainPolicy.PolicyState.Ready && state.policy.adsBlocked(host)) return true
+        return adBlock.isAd(requestUrl)
+    }
 
     fun exists(URLName: String): Boolean {
 
