@@ -2,7 +2,7 @@ package com.safeweb.browser.policy
 
 import android.content.Context
 import android.util.Log
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.HttpUrl
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -162,7 +162,9 @@ class UserBlockList private constructor(private val file: File) {
          * host is blocked instead, which is the narrowest thing that still does something.
          */
         fun domainOf(url: String): String? {
-            val parsed = url.toHttpUrlOrNull() ?: return null
+            // HttpUrl.parse rather than the Kotlin extension: the extension lives in okhttp's
+            // Kotlin module, which is not on this module's compile classpath.
+            val parsed = HttpUrl.parse(url) ?: return null
             val host = parsed.host.lowercase()
             val top = parsed.topPrivateDomain()?.lowercase()
             val domain = if (!top.isNullOrEmpty() && top != host && host.endsWith("." + top)) top else host
