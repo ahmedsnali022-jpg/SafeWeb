@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-11b",
+  "version": "2026-12-11c",
   "noException": [
     "hard-block-h64.bin"
   ],
@@ -17,5 +17,8 @@
   ],
   "nameRuleAllow": [
     "name-rule-allow-h64.bin"
+  ],
+  "adultSuspect": [
+    "adult-suspect-h64.bin"
   ]
 }
