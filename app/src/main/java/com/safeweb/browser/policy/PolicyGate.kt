@@ -138,6 +138,24 @@ class PolicyGate(context: Context) {
         decision = decision,
     )
 
+    /**
+     * Backstop for a main-frame navigation that reached the WebView without passing
+     * through [intercept]: the block page for a hard-blocked host, or null when the page
+     * may load. Only the hard block is repeated here, so the decision page and the
+     * countdown keep their single path.
+     */
+    fun hardBlockPage(url: String): String? {
+        val uri = Uri.parse(url)
+        val scheme = uri.scheme?.lowercase() ?: return null
+        if (scheme != "http" && scheme != "https") return null
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
+        if (host.isEmpty()) return null
+        val state = DomainPolicy.state(appContext)
+        if (state !is DomainPolicy.PolicyState.Ready) return null
+        if (!state.policy.hardBlocked(host)) return null
+        return page(host, uri, NavBlockReason.HARD_BLOCKED)
+    }
+
     /** safeweb:// links from the block page. Returns null for anything else. */
     fun parseCommand(raw: String?): Command? {
         if (raw == null || !raw.startsWith("safeweb://", ignoreCase = true)) return null

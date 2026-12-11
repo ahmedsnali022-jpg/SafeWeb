@@ -82,6 +82,9 @@ class SmartCookieWebClient(
     /** SafeWeb's allowlist / hard-block gate. One per WebView. */
     private val gate = PolicyGate(activity)
 
+    /** The URL the hard-block backstop last replaced, so the replacement does not loop. */
+    private var policyHardBlockPage: String? = null
+
     private var knownUndetectedVideoUrls: Array<String> = arrayOf("xvideos.com")
 
     private var badsslList: MutableList<String> = ArrayList()
@@ -607,6 +610,17 @@ class SmartCookieWebClient(
         zoomed = false
         first = true
         currentUrl = url
+        // SafeWeb: a hard-blocked page must never paint. shouldInterceptRequest is the
+        // gate; this catches a main-frame navigation that reached the WebView by a route
+        // the intercept did not see. The guard keeps the replacement from re-entering.
+        if (url != policyHardBlockPage) {
+            gate.hardBlockPage(url)?.let { blockedHtml ->
+                policyHardBlockPage = url
+                view.stopLoading()
+                view.loadDataWithBaseURL(url, blockedHtml, "text/html", "utf-8", url)
+                return
+            }
+        }
         view.settings.javaScriptEnabled = userPreferences.javaScriptEnabled
 
         if(userPreferences.noAmp){
