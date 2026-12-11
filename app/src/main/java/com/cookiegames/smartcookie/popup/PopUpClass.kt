@@ -157,7 +157,7 @@ class PopUpClass {
                 MenuItemClass("new_private_tab", R.string.action_incognito, R.drawable.incognito_mode, true),
                 MenuDividerClass(),
                 MenuItemClass("share", R.string.action_share, R.drawable.ic_share_black, true),
-                MenuItemClass("open_in_app", R.string.open_in_app, R.drawable.ic_round_open_in_new, userPreferences.navbar && !activity.isIncognito() && intent.resolveActivity(packageManager) != null && intent.resolveActivity(packageManager).packageName != activity.applicationContext.packageName && !currentUrl.isSpecialUrl()),
+                MenuItemClass("open_in_app", R.string.open_in_app, R.drawable.ic_round_open_in_new, false),
                 MenuItemClass("translate", R.string.translator, R.drawable.translate, userPreferences.translateExtension),
                 MenuItemClass("print", R.string.action_print, R.drawable.ic_round_print, true),
                 MenuDividerClass(),

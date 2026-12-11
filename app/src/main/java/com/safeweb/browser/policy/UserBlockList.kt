@@ -164,9 +164,10 @@ class UserBlockList private constructor(private val file: File) {
         fun domainOf(url: String): String? {
             // HttpUrl.parse rather than the Kotlin extension: the extension lives in okhttp's
             // Kotlin module, which is not on this module's compile classpath.
-            val parsed = HttpUrl.parse(url) ?: return null
-            val host = parsed.host.lowercase()
-            val top = parsed.topPrivateDomain()?.lowercase()
+            // The host comes from Android's parser and only the registrable domain from
+            // okhttp: HttpUrl.host is not reachable from Kotlin on this okhttp version.
+            val host = android.net.Uri.parse(url).host?.lowercase() ?: return null
+            val top = HttpUrl.parse(url)?.topPrivateDomain()?.lowercase()
             val domain = if (!top.isNullOrEmpty() && top != host && host.endsWith("." + top)) top else host
             return if (isDomain(domain)) domain else null
         }
