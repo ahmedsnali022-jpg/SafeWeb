@@ -133,21 +133,20 @@ object Scoring {
     /** Group H: medium confidence, off by default. Terms most likely to close a page about something else. */
     const val INCLUDE_GROUP_H = false
 
-    /** A single hit never closes a page. */
-    const val MIN_DISTINCT_TERMS = 2
+    /** No single hit ever closes a page, high-signal or not. */
+    const val MIN_WEIGHT = 2.0
 
-    /** Two distinct high-signal terms at this density close the page. */
-    const val DENSITY_TWO_HIGH = 0.005
+    /** Two distinct terms at this density close the page. */
+    const val DENSITY_TWO = 0.005
 
     /** Three or more distinct terms close at this density. */
     const val DENSITY_THREE = 0.003
 
-    /** One high-signal term needs one of these to close on its own. */
-    const val DENSITY_ONE_WITH_SIGNAL = 0.01
-
-    /** Supporting signals: a page that is mostly pictures, or dominated by video. */
-    const val PAINTED_RATIO_SIGNAL = 0.60
-    const val MEDIA_DOMINANCE_SIGNAL = 0.5
+    /**
+     * A high-signal term counts for this much toward distinctness. It is a weight, not a
+     * rule: one high-signal term alone is worth two, which is not enough on its own.
+     */
+    const val HIGH_SIGNAL_WEIGHT = 2.0
 
     /** Shortest folded text worth scoring at all. */
     const val MIN_TEXT_LENGTH = 40
@@ -160,15 +159,12 @@ class KeywordFilter(
 ) {
 
     /**
-     * Scores folded page text. [paintedRatio], [imageCount], [videoCount] come from the page
-     * inspector; they only ever add support, they never close a page alone.
+     * Scores folded page text, and only the text. Pictures and video are not evidence here:
+     * a page full of images with no explicit words has to open, so the painted ratio and the
+     * media counts are not consulted. The painted ratio still feeds the cloaked-shell rule,
+     * which is a different question and needs unlisted scripts or frames as well.
      */
-    fun score(
-        foldedText: String,
-        paintedRatio: Double = 0.0,
-        imageCount: Int = 0,
-        videoCount: Int = 0,
-    ): TextVerdict {
+    fun score(foldedText: String): TextVerdict {
         if (foldedText.length < Scoring.MIN_TEXT_LENGTH) return TextVerdict(false, emptyList(), 0.0, emptyList())
 
         val words = foldedText.split(' ').filter { it.isNotEmpty() }
@@ -192,17 +188,15 @@ class KeywordFilter(
         val hits = words.count { word -> variants(word).any { tokens.contains(it) } }
         val density = hits.toDouble() / words.size.toDouble()
 
-        val signals = ArrayList<String>(3)
-        if (paintedRatio >= Scoring.PAINTED_RATIO_SIGNAL) signals.add("painted=${"%.2f".format(paintedRatio)}")
-        if (videoCount > 0 && videoCount >= words.size * Scoring.MEDIA_DOMINANCE_SIGNAL) signals.add("video=$videoCount")
-        if (imageCount > 0 && imageCount >= words.size * Scoring.MEDIA_DOMINANCE_SIGNAL) signals.add("image=$imageCount")
-
-        val strong = matched.count { highSignal.contains(it) }
-        val distinct = matched.size
+        // High-signal terms weigh more toward distinctness, and nothing else about them is
+        // special: one on its own is still not enough to close a page.
+        val weight = matched.sumOf { if (highSignal.contains(it)) Scoring.HIGH_SIGNAL_WEIGHT else 1.0 }
+        val signals = ArrayList<String>(2)
+        signals.add("terms=${matched.size}")
+        if (weight > matched.size) signals.add("weight=${"%.1f".format(weight)}")
         val closed = when {
-            distinct >= 3 -> density >= Scoring.DENSITY_THREE
-            distinct == 2 && strong >= 1 -> density >= Scoring.DENSITY_TWO_HIGH
-            distinct == 1 && strong >= 1 -> density >= Scoring.DENSITY_ONE_WITH_SIGNAL && signals.isNotEmpty()
+            weight >= 3.0 -> density >= Scoring.DENSITY_THREE
+            weight >= Scoring.MIN_WEIGHT -> density >= Scoring.DENSITY_TWO
             else -> false
         }
         return TextVerdict(closed, matched.toList(), density, signals)
