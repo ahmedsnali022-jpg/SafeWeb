@@ -97,7 +97,9 @@ class LockState private constructor(private val context: Context) {
     fun startCountdown(host: String) = synchronized(lock) {
         ensureLoaded()
         val now = System.currentTimeMillis()
-        val deadline = now + snapshot.countdownMinutes * 60_000L
+        // Fixed at a month. The undo of a block is not something that should be shortenable
+        // in a weak moment, so it is a constant rather than a setting.
+        val deadline = now + BLOCKED_SITE_WAIT_MINUTES * 60_000L
         for (suffix in suffixes(host)) {
             val existing = snapshot.countdowns[suffix] ?: 0L
             if (deadline > existing) snapshot.countdowns[suffix] = deadline
@@ -137,7 +139,7 @@ class LockState private constructor(private val context: Context) {
     fun cancelCountdown(host: String): Long = synchronized(lock) {
         ensureLoaded()
         val now = System.currentTimeMillis()
-        val deadline = now + snapshot.countdownMinutes * 60_000L
+        val deadline = now + BLOCKED_SITE_WAIT_MINUTES * 60_000L
         for (suffix in suffixes(host)) {
             snapshot.countdowns[suffix] = deadline
         }
@@ -556,7 +558,10 @@ class LockState private constructor(private val context: Context) {
         private const val ITERATIONS = 60_000
         const val MIN_COUNTDOWN_MINUTES = 7 * 24 * 60
         const val MAX_COUNTDOWN_MINUTES = 30 * 24 * 60
-        const val DEFAULT_COUNTDOWN_MINUTES = 30 * 24 * 60
+        const val DEFAULT_COUNTDOWN_MINUTES = BLOCKED_SITE_WAIT_MINUTES
+
+        /** The undo of a block: a month, fixed, with no row to shorten it. */
+        const val BLOCKED_SITE_WAIT_MINUTES = 30 * 24 * 60
         const val TRIES_PER_LOCK = 5
         const val BASE_LOCK_MINUTES = 5L
         const val MAX_LOCK_MINUTES = 24L * 60L
