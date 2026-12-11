@@ -371,7 +371,7 @@ class UserPreferences @Inject constructor(
     var ssl by preferences.booleanPreference(SSL, true)
 
     // Show homepage shortcuts
-    var showShortcuts by preferences.booleanPreference(SHOW_SHORTCUTS, true)
+    var showShortcuts by preferences.booleanPreference(SHOW_SHORTCUTS, false)
 
     // Homepage shortcuts
     var link1 by preferences.stringPreference(LINK1, "https://github.com")

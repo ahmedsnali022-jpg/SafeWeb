@@ -113,7 +113,7 @@ object BlockPage {
                         "safeweb://unlock?cmd=cancel&host=$encodedHost&u=$encodedUrl",
                         t(
                             "Cancel the wait (it starts again from the beginning)",
-                            "ألغي الانتظار (هيبدأ من الأول)"
+                            "ألغي الانتظار (العد بيرجع من الأول)"
                         )
                     )
                 )

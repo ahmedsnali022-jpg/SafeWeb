@@ -95,6 +95,8 @@ class HomePageFactory @Inject constructor(
                         id("link4click"){ attr("href", shortcuts[3])}
 
                         shortcuts.forEachIndexed { index, element ->
+                            // The label carries the meaning even before a favicon loads.
+                            id("link" + (index + 1) + "label") { text(shortcutLabel(element)) }
                             if(!URLUtil.isValidUrl(element)){
                                 val icon = createIconByName('?')
                                 val encoded = bitmapToBase64(icon)
@@ -156,6 +158,16 @@ class HomePageFactory @Inject constructor(
      * Create the home page file.
      */
     fun createHomePage() = File(application.filesDir, FILENAME)
+
+    /** A short name for a shortcut tile: the host without www, or the text itself if it is not a URL. */
+    private fun shortcutLabel(element: String): String {
+        if (!URLUtil.isValidUrl(element)) return element.take(14)
+        return try {
+            URI(element).host?.removePrefix("www.")?.take(20) ?: element.take(14)
+        } catch (e: Exception) {
+            element.take(14)
+        }
+    }
 
     fun createIconByName(name: Char): Bitmap{
         val icon = DrawableUtils.createRoundedLetterImage(
