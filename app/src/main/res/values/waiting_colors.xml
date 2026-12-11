@@ -3,4 +3,5 @@
     <!-- The accent from the sakina tokens, for the countdown and the elapsed bar. -->
     <color name="waiting_accent">#9C6B2F</color>
     <color name="waiting_track">#338A6A2E</color>
+    <color name="search_field">#1F000000</color>
 </resources>
