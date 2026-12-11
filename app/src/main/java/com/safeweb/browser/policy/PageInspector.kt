@@ -143,6 +143,12 @@ object PageInspector {
     for (var i = 0; i < fms.length && i < 50; i++) {
       if (fms[i].querySelector('input[type=text],input[type=search],input[type=url],textarea')) { forms++; }
     }
+    // SafeWeb: no peer connection. The permission row stops a site asking for the camera,
+    // but the connection itself is what leaks an address, and it needs no permission at all.
+    try { delete window.RTCPeerConnection; } catch (e) {}
+    try { delete window.webkitRTCPeerConnection; } catch (e) {}
+    try { window.RTCPeerConnection = undefined; window.webkitRTCPeerConnection = undefined; } catch (e) {}
+    try { delete window.RTCDataChannel; } catch (e) {}
     var title = d.title || '';
     var meta = '';
     var ms = d.querySelectorAll('meta[name=description],meta[name=keywords],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:description"]');

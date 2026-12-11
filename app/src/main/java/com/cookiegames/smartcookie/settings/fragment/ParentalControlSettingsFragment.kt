@@ -205,12 +205,14 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
         dialog.show()
     }
 
+    /** The count comes from the one list the scorer reads, never from the dialog's own state. */
     private fun customWordsSummary(): String {
-        val count = userPreferences.wordFilterCustom
-                .split('\n', ',')
-                .count { it.isNotBlank() }
-        return if (count == 0) getString(R.string.safeweb_words_custom_none)
-        else getString(R.string.safeweb_words_custom_count, count)
+        val count = com.safeweb.browser.policy.UserTermList.get(requireContext()).count()
+        return when (count) {
+            0 -> getString(R.string.safeweb_words_custom_none)
+            1 -> getString(R.string.safeweb_words_custom_count_one)
+            else -> getString(R.string.safeweb_words_custom_count, count)
+        }
     }
 
     /** His own words, one per line. The word filter closes the page, it never blacklists the site. */
@@ -218,12 +220,24 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
         val editText = view.findViewById<EditText>(R.id.dialog_edit_text)
         editText.setHint(R.string.safeweb_words_custom_hint)
-        editText.setText(userPreferences.wordFilterCustom)
+        editText.setSingleLine(false)
+        editText.minLines = 3
+        editText.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        // Never repopulate the field from the list: the words are stored folded and hidden, so
+        // showing them back would be showing him something he cannot remove.
+        editText.setText("")
         MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.safeweb_words_custom_dialog_title)
+                .setMessage(R.string.safeweb_words_custom_help)
                 .setView(view)
                 .setPositiveButton(R.string.safeweb_words_save) { _, _ ->
-                    userPreferences.wordFilterCustom = editText.text.toString()
+                    val list = com.safeweb.browser.policy.UserTermList.get(requireContext())
+                    editText.text.toString()
+                            .split('\n', ',', '\u060C')
+                            .map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                            .forEach { list.add(it) }
                     updater.updateSummary(customWordsSummary())
                 }
                 .setNegativeButton(android.R.string.cancel, null)

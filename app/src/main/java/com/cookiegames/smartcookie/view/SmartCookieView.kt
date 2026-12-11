@@ -326,8 +326,9 @@ class SmartCookieView(
             requestHeaders.remove(HEADER_WAP_PROFILE)
         }
 
-        settings.defaultTextEncodingName = userPreferences.textEncoding
-        setColorMode(userPreferences.renderingMode)
+        // Pinned: the row is gone, and a stored value from an older install must not win.
+        settings.defaultTextEncodingName = "UTF-8"
+        setColorMode(com.cookiegames.smartcookie.view.RenderingMode.NORMAL)
 
         if (!isIncognito) {
             settings.setGeolocationEnabled(userPreferences.locationEnabled)
@@ -339,7 +340,9 @@ class SmartCookieView(
 
         settings.saveFormData = userPreferences.savePasswordsEnabled && !isIncognito
 
-        if (userPreferences.javaScriptEnabled) {
+        // Pinned on. The inspector, the notice card and the content scorer all run through
+        // page script, so a stored "off" from an older install would silently disable them.
+        if (true) {
             settings.javaScriptEnabled = true
             // SafeWeb: a page must never open a window on its own. A window.open()
             // without a tap on the page is dropped outright.

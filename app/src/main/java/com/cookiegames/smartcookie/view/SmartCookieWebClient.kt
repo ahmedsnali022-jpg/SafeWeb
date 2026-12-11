@@ -155,11 +155,11 @@ class SmartCookieWebClient(
         whitelistIntent = a
     }
 
-    private fun chooseAdBlocker(): AdBlocker = if (userPreferences.adBlockEnabled) {
-        activity.injector.provideBloomFilterAdBlocker()
-    } else {
-        activity.injector.provideNoOpAdBlocker()
-    }
+    /**
+     * Pinned on: the row is gone, so nothing can turn the ad filter off, and an imported
+     * settings file cannot either.
+     */
+    private fun chooseAdBlocker(): AdBlocker = activity.injector.provideBloomFilterAdBlocker()
 
     private fun shouldRequestBeBlocked(pageUrl: String, requestUrl: String) =
         !whitelistModel.isUrlAllowedAds(pageUrl) && adBlock.isAd(requestUrl)
@@ -368,28 +368,9 @@ class SmartCookieWebClient(
             }
         }
 
-        if(url.contains(".user.js") && view.isShown && userPreferences.javaScriptEnabled){
-            val builder = MaterialAlertDialogBuilder(activity)
-            builder.setTitle(activity.resources.getString(R.string.install_userscript))
-            builder.setMessage(activity.resources.getString(R.string.install_userscript_description))
-            builder.setPositiveButton(R.string.yes){ dialog, which ->
-                view.evaluateJavascript("""(function() {
-                return document.body.innerText;
-                })()""".trimMargin()) {
-                    val extensionSource = it.substring(1, it.length - 1)
-                    installExtension(extensionSource)
-                    if(uiController.getTabModel().allTabs.size > 1) {
-                        uiController.tabCloseClicked(uiController.getTabModel().positionOf(uiController.getTabModel().currentTab))
-                    }
-                }
-
-            }
-            builder.setNegativeButton("No"){ _, _ ->
-            }
-            val dialog: androidx.appcompat.app.AlertDialog = builder.create()
-            dialog.show()
-        }
-
+        // SafeWeb: no userscript installation. A page that could install a script into every
+        // other page could rewrite the DOM the inspector reads, which is the one thing the
+        // content rules depend on. The prompt, the store and the removal row are all gone.
         if (view.isShown) {
             uiController.updateUrl(url, false)
             showBlockedCount()

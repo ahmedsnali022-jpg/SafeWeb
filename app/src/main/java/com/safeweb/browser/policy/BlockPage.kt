@@ -359,16 +359,24 @@ $refresh
         val details = "safeweb://details?u=" + encode(url)
         val rtl = if (arabic()) "direction:rtl;" else ""
         return """<style>
+  @font-face { font-family:"IBM Plex Sans Arabic"; font-weight:400; font-display:swap;
+    src:url("https://appassets.androidplatform.net/assets/fonts/IBMPlexSansArabic-Regular.ttf") format("truetype"); }
+  @font-face { font-family:"IBM Plex Sans Arabic"; font-weight:500; font-display:swap;
+    src:url("https://appassets.androidplatform.net/assets/fonts/IBMPlexSansArabic-Medium.ttf") format("truetype"); }
+  @font-face { font-family:"IBM Plex Sans Arabic"; font-weight:600 700; font-display:swap;
+    src:url("https://appassets.androidplatform.net/assets/fonts/IBMPlexSansArabic-SemiBold.ttf") format("truetype"); }
   .card { $rtl --surface-c:#1D1E1B; --surface-ch:#282925; --on-surface:#E6E3DA; --on-variant:#C4C0B4;
           --outline-v:#3F403A; --primary:#9BD1B7; --on-primary:#00382A;
-          margin:0; padding:14px 16px; background:var(--surface-c); color:var(--on-surface);
+          margin:0; padding:16px 18px calc(16px + env(safe-area-inset-bottom,0px)) 18px;
+          background:var(--surface-c); color:var(--on-surface);
           border-top:1px solid var(--outline-v);
           font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,-apple-system,Roboto,Tahoma,sans-serif;
           box-shadow:0 -6px 24px rgba(0,0,0,.35); }
-  .t { font-size:14px; line-height:20px; font-weight:600; margin:0 0 4px; }
+  .t { font-size:15px; line-height:22px; font-weight:600; margin:0 0 6px; unicode-bidi:plaintext; }
   .h { font-family:ui-monospace,Menlo,monospace; font-size:12px; line-height:18px;
-       color:var(--on-variant); margin:0 0 8px; word-break:break-all; }
-  .l { font-size:13px; line-height:20px; color:var(--on-variant); margin:0 0 12px; }
+       color:var(--on-variant); margin:0 0 10px; word-break:break-all; unicode-bidi:plaintext; }
+  .l { font-size:13px; line-height:21px; color:var(--on-variant); margin:0 0 14px;
+       unicode-bidi:plaintext; }
   .row { display:flex; gap:8px; }
   a { flex:1; text-align:center; padding:12px; border-radius:12px; text-decoration:none;
       font-size:14px; line-height:20px; font-weight:600;
@@ -381,9 +389,9 @@ $refresh
   }
 </style>
 <div class="card">
-  <p class="t">${escape(title)}</p>
-  <p class="h">$safeHost</p>
-  <p class="l">${escape(line)}</p>
+  <p class="t" dir="auto">${escape(title)}</p>
+  <p class="h" dir="ltr">$safeHost</p>
+  <p class="l" dir="auto">${escape(line)}</p>
   <div class="row">
     <a class="p" href="${escape(details)}">${escape(t("Why", "ليه"))}</a>
     <a href="safeweb://dismiss">${escape(t("Close", "إغلاق"))}</a>
