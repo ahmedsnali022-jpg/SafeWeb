@@ -247,14 +247,24 @@ img {
 }
 
 
+
+    @media (prefers-color-scheme: dark) {
+        body { background: #14161a; color: #e7e9ee; }
+        .text { color: #e7e9ee; }
+        #search_input { background-color: #1e2128 !important; color: #e7e9ee !important; }
+        #search_input::placeholder { color: #8a92a0; }
+        #search_submit { background-color: #1e2128 !important; }
+        .shortcuts { box-shadow: 0 0 2px #2c313a !important; }
+        .button-material { color: #e7e9ee !important; background-color: #1e2128 !important; }
+    }
 </style>
 
 <body>
     <div class="outer">
         <div class="middle">
             <div class="inner">
-                <img id="image_url" class="smaller" src="file:///android_asset/smartcookieweb.webp"/>
-                <h2 class="text">SmartCookieWeb</h2>
+                <img id="image_url" class="smaller" src="file:///android_asset/safeweb.png" alt="SafeWeb"/>
+                <h2 class="text">SafeWeb</h2>
                 <br />
                 <br />
                 <div class="search_bar" id="search_bar" autocomplete="off">

@@ -6,7 +6,7 @@ import com.cookiegames.smartcookie.R
  * A custom search engine.
  */
 class CustomSearch(queryUrl: String) : BaseSearchEngine(
-    "file:///android_asset/smartcookieweb.webp",
+    "file:///android_asset/safeweb.png",
     queryUrl,
     R.string.search_engine_custom
 )

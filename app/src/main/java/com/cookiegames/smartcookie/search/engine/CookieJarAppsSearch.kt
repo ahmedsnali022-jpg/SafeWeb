@@ -7,7 +7,7 @@ import com.cookiegames.smartcookie.R
  *
  */
 class CookieJarAppsSearch : BaseSearchEngine(
-    "file:///android_asset/smartcookieweb.webp",
+    "file:///android_asset/safeweb.png",
     "https://searx.cookiejarapps.com/?safesearch=2&q=",
     R.string.search_engine_searx_cookiejarapps
 )
