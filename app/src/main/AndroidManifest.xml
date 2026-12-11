@@ -54,16 +54,19 @@
         <activity
             android:name="com.safeweb.browser.policy.ProtectionActivity"
             android:exported="false"
+            android:theme="@style/Theme.SettingsTheme"
             android:label="@string/prot_title" />
 
         <activity
             android:name="com.safeweb.browser.policy.StartPageActivity"
             android:exported="false"
+            android:theme="@style/Theme.SettingsTheme"
             android:label="@string/app_name" />
 
         <activity
             android:name="com.safeweb.browser.policy.WaitingActivity"
             android:exported="false"
+            android:theme="@style/Theme.SettingsTheme"
             android:label="@string/waiting_title" />
 
         <!-- Reads this app's own windows only, to close the cross-origin frame blind spot. -->
