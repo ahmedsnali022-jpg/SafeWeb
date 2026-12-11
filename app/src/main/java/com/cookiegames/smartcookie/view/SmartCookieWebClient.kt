@@ -1321,6 +1321,17 @@ class SmartCookieWebClient(
         val current = view.url ?: return false
         if (!current.startsWith("http://") && !current.startsWith("https://")) return false
         if (current == url) return false
+        return refuseNavigation(view, url) { view.loadUrl(url) }
+    }
+
+    /**
+     * The single decision for any URL the app is about to load on his behalf, whether it came
+     * from a tap in the page, a long press menu or a tab opened for him. True means: do not
+     * navigate, the reason is on screen.
+     */
+    fun refuseNavigation(view: WebView, url: String, onProceed: () -> Unit): Boolean {
+        if (!view.settings.javaScriptEnabled) return false
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
         val reason = gate.navigationVerdict(url)
         if (reason != null) {
@@ -1332,7 +1343,7 @@ class SmartCookieWebClient(
         // the shortener he tapped and nowhere else, and the answer decides which of two
         // things happens: the card, or the navigation he asked for.
         if (host in SHORTENER_HOSTS) {
-            resolveShortener(view, url)
+            resolveShortener(view, url, onProceed)
             return true
         }
         return false
@@ -1342,17 +1353,17 @@ class SmartCookieWebClient(
      * One HEAD, one byte if the HEAD is refused, three hops, three seconds a hop. Any failure
      * and the tap behaves exactly as it did before: the navigation proceeds.
      */
-    private fun resolveShortener(view: WebView, url: String) {
+    private fun resolveShortener(view: WebView, url: String, onProceed: () -> Unit) {
         resolver.execute {
             val target = resolveOnThread(url)
             activity.runOnUiThread {
                 if (target == null) {
-                    view.loadUrl(url)
+                    onProceed()
                     return@runOnUiThread
                 }
                 val reason = gate.navigationVerdict(target)
                 if (reason == null) {
-                    view.loadUrl(url)
+                    onProceed()
                 } else {
                     val host = runCatching { Uri.parse(target).host?.lowercase() }.getOrNull() ?: target
                     view.evaluateJavascript(BlockPage.noticeJs(host, target, reason), null)

@@ -815,7 +815,21 @@ class SmartCookieView(
             return
         }
 
+        if (refuseNavigation(url) { webView?.loadUrl(url, requestHeaders) }) {
+            return
+        }
+
         webView?.loadUrl(url, requestHeaders)
+    }
+
+    /**
+     * The one place the app asks before it loads a URL itself. The client holds the tables and
+     * the card, so the decision stays in one place for menus, new tabs and the address bar.
+     */
+    fun refuseNavigation(url: String, onProceed: () -> Unit): Boolean {
+        val view = webView ?: return false
+        val client = view.webViewClient as? SmartCookieWebClient ?: return false
+        return client.refuseNavigation(view, url, onProceed)
     }
 
     /**
