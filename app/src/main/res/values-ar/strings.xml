@@ -33,7 +33,7 @@
     <string name="size">حجم الخط</string>
     <string name="recommended">مُوصى به</string>
     <string name="search">محرك البحث</string>
-    <string name="search_hint">ابحث أو ادخل عنوان موقع ويب</string>
+    <string name="search_hint">ابحث أو اكتب عنوان</string>
     <string name="wideViewPort">استخدام إطار عرض واسع</string>
     <string name="overViewMode">تحميل الصفحات في وضع النظرة العامة</string>
     <string name="restore">استعادة علامات التبويب عند بدء التشغيل</string>

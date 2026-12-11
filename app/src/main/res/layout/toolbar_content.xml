@@ -67,6 +67,7 @@
             android:completionThreshold="1"
             android:dropDownAnchor="@+id/toolbar_layout"
             android:dropDownWidth="match_parent"
+            android:ellipsize="end"
             android:gravity="start|center_vertical"
             android:hint="@string/search_hint"
             android:imeOptions="actionGo"
