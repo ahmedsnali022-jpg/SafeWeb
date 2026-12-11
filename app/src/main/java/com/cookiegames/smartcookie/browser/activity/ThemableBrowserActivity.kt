@@ -36,7 +36,7 @@ abstract class ThemableBrowserActivity : AppCompatActivity() {
      * SafeWeb: light and dark are both real, and the phone's own dark mode decides until the
      * user picks a theme in settings.
      */
-    protected fun effectiveTheme(): AppTheme {
+    fun effectiveTheme(): AppTheme {
         if (!userPreferences.themeFollowSystem) return userPreferences.useTheme
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES

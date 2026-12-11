@@ -344,6 +344,9 @@ class UserPreferences @Inject constructor(
 
     /** SafeWeb: follow the phone's dark mode until the user picks a theme themselves. */
     var themeFollowSystem by preferences.booleanPreference(THEME_FOLLOW_SYSTEM, true)
+
+    /** SafeWeb: in-app language. "system" follows the phone, "ar"/"en" pin the app. */
+    var appLanguage by preferences.stringPreference(APP_LANGUAGE, "system")
     var translateExtension by preferences.booleanPreference(TRANSLATE, false)
 
     // The color of the main navbar
@@ -503,3 +506,4 @@ private const val NEWS_ENDPOINT = "newsEndpoint"
 private const val HOMEPAGE_TYPE = "homepageType"
 private const val STACK_FROM_BOTTOM = "stackFromBottom"
 private const val DRAWER_OFFSET = "drawerOffset"
+private const val APP_LANGUAGE = "appLanguage"

@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.cookiegames.smartcookie.database.bookmark.BookmarkRepository
 import com.cookiegames.smartcookie.device.BuildInfo
 import com.cookiegames.smartcookie.device.BuildType
@@ -44,6 +45,14 @@ class BrowserApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // SafeWeb: apply the in-app language before any activity or string is resolved.
+        val languageTag = getSharedPreferences("settings", 0).getString("appLanguage", "system")
+        if (!languageTag.isNullOrEmpty() && languageTag != "system") {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
+        } else {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        }
         if (Build.VERSION.SDK_INT >= 28) {
             if (getProcessName() == "$packageName:incognito") {
                 WebView.setDataDirectorySuffix("incognito")

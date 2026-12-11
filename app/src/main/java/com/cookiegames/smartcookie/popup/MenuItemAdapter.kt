@@ -23,7 +23,11 @@ import com.cookiegames.smartcookie.browser.MenuItemClass
 import com.cookiegames.smartcookie.preference.UserPreferences
 import javax.inject.Inject
 
-class MenuItemAdapter(private val mContext: Context, private val items: MutableList<out Any>) : BaseAdapter() {
+class MenuItemAdapter(
+        private val mContext: Context,
+        private val items: MutableList<out Any>,
+        private val dark: Boolean = false
+) : BaseAdapter() {
 
     @Inject
     lateinit var userPreferences: UserPreferences
@@ -52,26 +56,21 @@ class MenuItemAdapter(private val mContext: Context, private val items: MutableL
                 icon.setImageResource((items[position] as MenuItemClass).icon)
                 title.text = mContext.resources?.getString((items[position] as MenuItemClass).name)
 
-                val tint: Int
-                val typedValue = TypedValue()
-                val theme = mContext.theme
-
-                theme.resolveAttribute(R.attr.iconColor, typedValue, true)
-                @ColorInt val color = typedValue.data
-                //TODO: find another way to get the theme here, this'll break if I add new themes
-                if (color == -16777216) {
-                    tint = ContextCompat.getColor(mContext, R.color.black)
-                    title.setTextColor(ContextCompat.getColor(mContext, R.color.black))
-                } else {
-                    tint = ContextCompat.getColor(mContext, R.color.white)
-                    title.setTextColor(ContextCompat.getColor(mContext, R.color.white))
-                }
-                ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(tint))
+                // SafeWeb: explicit on-surface colour, from the same flag that picks the panel
+                // surface. Reading the theme's iconColor and testing it against pure black broke
+                // as soon as the theme followed the system, and left white text on a white panel.
+                val onSurface = ContextCompat.getColor(mContext, if (dark) R.color.white else R.color.black)
+                title.setTextColor(onSurface)
+                ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(onSurface))
 
                 return row
             }
             is MenuDividerClass -> {
-                return inflater.inflate(R.layout.divider, parent, false)
+                val divider = inflater.inflate(R.layout.divider, parent, false)
+                // SafeWeb: the upstream divider is 12% black, invisible on the dark panel.
+                divider.findViewById<View>(R.id.view)?.setBackgroundColor(
+                        if (dark) 0x33FFFFFF.toInt() else 0x1F000000)
+                return divider
             }
             else -> return null
         }

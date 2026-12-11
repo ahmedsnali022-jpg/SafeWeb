@@ -1,6 +1,7 @@
 package com.cookiegames.smartcookie.settings.fragment
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.Environment
 import android.text.Editable
@@ -10,7 +11,10 @@ import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
+import com.cookiegames.smartcookie.MainActivity
 import com.cookiegames.smartcookie.R
 import com.cookiegames.smartcookie.browser.JavaScriptChoice
 import com.cookiegames.smartcookie.browser.ProxyChoice
@@ -49,6 +53,12 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         injector.inject(this)
 
         proxyChoices = resources.getStringArray(R.array.proxy_choices_array)
+
+        clickableDynamicPreference(
+                preference = SETTINGS_LANGUAGE,
+                summary = languageSummary(),
+                onClick = ::showLanguagePicker
+        )
 
 
         clickableDynamicPreference(
@@ -424,6 +434,40 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         }
     }
 
+    private fun languageSummary(): String = when (userPreferences.appLanguage) {
+        "ar" -> getString(R.string.safeweb_language_arabic)
+        "en" -> getString(R.string.safeweb_language_english)
+        else -> getString(R.string.safeweb_language_system)
+    }
+
+    private fun showLanguagePicker(summaryUpdater: SummaryUpdater) {
+        val choices = listOf(
+                "system" to getString(R.string.safeweb_language_system),
+                "ar" to getString(R.string.safeweb_language_arabic),
+                "en" to getString(R.string.safeweb_language_english)
+        )
+        BrowserDialog.showCustomDialog(activity) {
+            setTitle(R.string.safeweb_language)
+            withSingleChoiceItems(choices, userPreferences.appLanguage) {
+                applyLanguage(it, summaryUpdater)
+            }
+            setNegativeButton(R.string.action_cancel, null)
+        }
+    }
+
+    /** SafeWeb: set the app's own language, then restart so every screen picks it up. */
+    private fun applyLanguage(tag: String, summaryUpdater: SummaryUpdater) {
+        if (userPreferences.appLanguage == tag) return
+        userPreferences.appLanguage = tag
+        summaryUpdater.updateSummary(languageSummary())
+        AppCompatDelegate.setApplicationLocales(
+                if (tag == "system") LocaleListCompat.getEmptyLocaleList()
+                else LocaleListCompat.forLanguageTags(tag))
+        val ctx = activity ?: return
+        ctx.finishAffinity()
+        ctx.startActivity(Intent(ctx, MainActivity::class.java))
+    }
+
     private fun showJavaScriptPicker(summaryUpdater: SummaryUpdater) {
         BrowserDialog.showCustomDialog(activity) {
             setTitle(R.string.block_javascript)
@@ -520,6 +564,7 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
     }
 
     companion object {
+        private const val SETTINGS_LANGUAGE = "app_language"
         private const val SETTINGS_PROXY = "proxy"
         private const val SETTINGS_FORCE_ZOOM = "force_zoom"
         private const val SETTINGS_IMAGES = "cb_images"

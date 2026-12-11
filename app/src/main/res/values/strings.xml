@@ -687,4 +687,9 @@
     <string name="safeweb_words_custom_dialog_title">My own blocked words</string>
     <string name="safeweb_words_custom_hint">One word per line</string>
     <string name="safeweb_words_save">Save</string>
+    <string name="safeweb_language">Language</string>
+    <string name="safeweb_language_system">Follow the phone\'s language</string>
+    <string name="safeweb_language_arabic">العربية</string>
+    <string name="safeweb_language_english">English</string>
+    <string name="safeweb_language_restart">The app restarts to apply the language.</string>
 </resources>

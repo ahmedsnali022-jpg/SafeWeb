@@ -23,6 +23,7 @@ import android.view.View
 import android.webkit.CookieManager
 import android.widget.*
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
 import com.cookiegames.smartcookie.AppTheme
 import com.cookiegames.smartcookie.IncognitoActivity
 import com.cookiegames.smartcookie.R
@@ -94,16 +95,25 @@ class PopUpClass {
 
         var relView = popupView.findViewById<RelativeLayout>(R.id.toolbar_menu)
 
-        if(activity.isIncognito()){
-            popupView.findViewById<ConstraintLayout>(R.id.transparent_container).setBackgroundResource(R.drawable.toolbar_dark)
+        // SafeWeb: the menu gets an explicit surface + on-surface pair. It must not inherit the
+        // app theme's text colour, and it must not guess the surface from userPreferences.useTheme:
+        // the activity's real theme can be dark (follow system) while that preference is still LIGHT,
+        // which is what left white text on a white panel. Both the panel and the text/icon colour
+        // now come from the same effective theme, so they cannot disagree.
+        val effectiveTheme = activity.effectiveTheme()
+        val darkMenu = activity.isIncognito() || effectiveTheme != AppTheme.LIGHT
+        val panelRes = when {
+            activity.isIncognito() -> R.drawable.toolbar_dark
+            effectiveTheme == AppTheme.DARK -> R.drawable.toolbar_dark
+            effectiveTheme == AppTheme.BLACK -> R.drawable.toolbar_black
+            else -> R.drawable.toolbar
         }
-        else{
-            when(userPreferences.useTheme){
-                AppTheme.DARK -> popupView.findViewById<ConstraintLayout>(R.id.transparent_container).setBackgroundResource(R.drawable.toolbar_dark)
-                AppTheme.BLACK -> popupView.findViewById<ConstraintLayout>(R.id.transparent_container).setBackgroundResource(R.drawable.toolbar_black)
-                else -> {}
-            }
-        }
+        popupView.findViewById<ConstraintLayout>(R.id.transparent_container).setBackgroundResource(panelRes)
+        val panelColor = ContextCompat.getColor(view.context, when {
+            activity.isIncognito() || effectiveTheme == AppTheme.DARK -> R.color.gray_dark
+            effectiveTheme == AppTheme.BLACK -> R.color.black
+            else -> R.color.white
+        })
 
         val currentView = activity.tabsManager.currentTab
         val currentUrl = uiController!!.getTabModel().currentTab?.url
@@ -202,9 +212,9 @@ class PopUpClass {
             popupWindow.showAtLocation(view, Gravity.TOP or Gravity.END, 0, 0)
         }
 
-        popupWindow.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+        popupWindow.setBackgroundDrawable(ColorDrawable(panelColor))
 
-        val adapter = MenuItemAdapter(view.context, finalMenu)
+        val adapter = MenuItemAdapter(view.context, finalMenu, darkMenu)
         list = popupView.findViewById(R.id.menuList)
         list?.adapter = adapter
         list?.setOnItemClickListener { parent, listView, position, id ->

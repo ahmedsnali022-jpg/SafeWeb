@@ -582,4 +582,9 @@
     <string name="search_engine_startpage">Startpage</string>
     <string name="app_lightning">Lightning</string>
     <string name="data_scheme">روابط البيانات</string>
+    <string name="safeweb_language">اللغة</string>
+    <string name="safeweb_language_system">اتبع لغة الهاتف</string>
+    <string name="safeweb_language_arabic">العربية</string>
+    <string name="safeweb_language_english">English</string>
+    <string name="safeweb_language_restart">التطبيق هيعيد التشغيل عشان يطبّق اللغة.</string>
 </resources>
