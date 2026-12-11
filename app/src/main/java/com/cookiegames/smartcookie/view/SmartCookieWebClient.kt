@@ -1235,6 +1235,22 @@ class SmartCookieWebClient(
         /** How long a password or an AI verdict opens a host for. */
         private const val PASSWORD_PASS_MINUTES = 15
 
+        /** Hops and time for shortener resolution. Small on purpose. */
+        private const val MAX_SHORTENER_HOPS = 3
+        private const val SHORTENER_TIMEOUT_MS = 3000
+        private const val SHORTENER_USER_AGENT = "Mozilla/5.0 (Linux; Android) SafeWeb"
+
+        /**
+         * Hosts whose whole job is to hide the destination. Only these are resolved before a
+         * navigation starts; every other tap is decided from its own address.
+         */
+        private val SHORTENER_HOSTS = setOf(
+            "bit.ly", "bit.do", "tinyurl.com", "tiny.cc", "goo.gl", "ow.ly", "buff.ly",
+            "is.gd", "v.gd", "cutt.ly", "shorturl.at", "rebrand.ly", "t.ly", "s.id",
+            "t.co", "lnkd.in", "rb.gy", "shorte.st", "x.co", "clck.ru", "u.to",
+            "surl.li", "linktr.ee", "tiny.one", "bl.ink", "snip.ly",
+        )
+
     }
     private fun checkPageText(view: WebView, url: String) {
         if (!userPreferences.wordFilterEnabled) return
@@ -1305,10 +1321,93 @@ class SmartCookieWebClient(
         val current = view.url ?: return false
         if (!current.startsWith("http://") && !current.startsWith("https://")) return false
         if (current == url) return false
-        val reason = gate.navigationVerdict(url) ?: return false
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
-        view.evaluateJavascript(BlockPage.noticeJs(host, url, reason), null)
-        return true
+        val reason = gate.navigationVerdict(url)
+        if (reason != null) {
+            view.evaluateJavascript(BlockPage.noticeJs(host, url, reason), null)
+            return true
+        }
+        // A shortener hides where it goes, and letting it redirect would replace the page
+        // before anything could be said about the destination. It is resolved first, against
+        // the shortener he tapped and nowhere else, and the answer decides which of two
+        // things happens: the card, or the navigation he asked for.
+        if (host in SHORTENER_HOSTS) {
+            resolveShortener(view, url)
+            return true
+        }
+        return false
+    }
+
+    /**
+     * One HEAD, one byte if the HEAD is refused, three hops, three seconds a hop. Any failure
+     * and the tap behaves exactly as it did before: the navigation proceeds.
+     */
+    private fun resolveShortener(view: WebView, url: String) {
+        resolver.execute {
+            val target = resolveOnThread(url)
+            activity.runOnUiThread {
+                if (target == null) {
+                    view.loadUrl(url)
+                    return@runOnUiThread
+                }
+                val reason = gate.navigationVerdict(target)
+                if (reason == null) {
+                    view.loadUrl(url)
+                } else {
+                    val host = runCatching { Uri.parse(target).host?.lowercase() }.getOrNull() ?: target
+                    view.evaluateJavascript(BlockPage.noticeJs(host, target, reason), null)
+                }
+            }
+        }
+    }
+
+    private fun resolveOnThread(url: String): String? {
+        return try {
+            var current = url
+            var hops = 0
+            while (hops < MAX_SHORTENER_HOPS) {
+                val (code, location) = headOrRange(current)
+                if (code in 300..399 && !location.isNullOrEmpty()) {
+                    current = java.net.URL(java.net.URL(current), location).toString()
+                    hops++
+                    continue
+                }
+                break
+            }
+            if (current == url) null else current
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun headOrRange(url: String): Pair<Int, String?> {
+        val head = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = SHORTENER_TIMEOUT_MS
+            readTimeout = SHORTENER_TIMEOUT_MS
+            requestMethod = "HEAD"
+            setRequestProperty("User-Agent", SHORTENER_USER_AGENT)
+        }
+        val code = try { head.responseCode } catch (e: Exception) { -1 }
+        val location = head.getHeaderField("Location")
+        head.disconnect()
+        if (code in 300..399 && !location.isNullOrEmpty()) return code to location
+        if (code != -1 && code != 405 && code != 501) return code to location
+        // HEAD refused: ask for the first byte only, the smallest GET there is.
+        val get = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = SHORTENER_TIMEOUT_MS
+            readTimeout = SHORTENER_TIMEOUT_MS
+            setRequestProperty("Range", "bytes=0-0")
+            setRequestProperty("User-Agent", SHORTENER_USER_AGENT)
+        }
+        return try {
+            get.responseCode to get.getHeaderField("Location")
+        } catch (e: Exception) {
+            -1 to null
+        } finally {
+            get.disconnect()
+        }
     }
 
     /**
@@ -1402,6 +1501,7 @@ class SmartCookieWebClient(
     }
 
     private var bridgeInstalled = false
+    private val resolver = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var inspectedView: WebView? = null
     private var recheckCount = 0
     private var lastRecheckAt = 0L
