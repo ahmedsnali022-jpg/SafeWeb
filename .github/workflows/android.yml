@@ -70,13 +70,24 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "build-${{ github.run_number }}" \
-            $(ls app/build/outputs/apk/beta/debug/*.apk) \
-            $(ls app/build/outputs/apk/scMain/debug/*.apk) \
-            --repo "${{ github.repository }}" \
-            --title "SafeWeb build ${{ github.run_number }}" \
-            --notes "Automatic build of commit ${{ github.sha }}" \
-            --latest
+          # Three runs can land at once, so a release create can lose a race or hit a
+          # secondary rate limit. Retry before calling the build a failure.
+          for attempt in 1 2 3 4; do
+            if gh release create "build-${{ github.run_number }}" \
+              $(ls app/build/outputs/apk/beta/debug/*.apk) \
+              $(ls app/build/outputs/apk/scMain/debug/*.apk) \
+              --repo "${{ github.repository }}" \
+              --title "SafeWeb build ${{ github.run_number }}" \
+              --notes "Automatic build of commit ${{ github.sha }}" \
+              --latest; then
+              echo "release created on attempt $attempt"
+              exit 0
+            fi
+            echo "release attempt $attempt failed, waiting"
+            sleep 20
+          done
+          echo "release could not be created after 4 attempts"
+          exit 1
 
       - id: record
         name: Record CI status
