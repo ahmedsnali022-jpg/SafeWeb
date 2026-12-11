@@ -31,7 +31,7 @@ class PolicyGate(context: Context) {
     sealed class Command {
         object Back : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
-            enum class Kind { PASSWORD, COUNTDOWN, CANCEL, AI, BLOCK }
+            enum class Kind { PASSWORD, COUNTDOWN, CANCEL, ALLOW, BLOCK }
         }
     }
 
@@ -67,6 +67,9 @@ class PolicyGate(context: Context) {
                     else emptyForbidden()
                 }
 
+                // A site he blocked for good does not load inside other pages either.
+                if (!navigation && lock.isPermanentlyBlocked(host)) return emptyForbidden()
+
                 // SafeSearch: a link that turns it off gets the same search with it on.
                 val offValue = SafeSearch.disablingValue(uri.toString())
                 if (offValue != null) {
@@ -83,6 +86,8 @@ class PolicyGate(context: Context) {
                 }
 
                 if (lock.hasPass(host)) return null
+                // A site he allowed from the decision list opens without asking again.
+                if (lock.isAllowed(host)) return null
                 var reason = policy.navigationDecision(host)
                 // A site the user blocked for good is final, whatever the allowlist says.
                 if (reason != NavBlockReason.NONE && lock.isPermanentlyBlocked(host)) {
@@ -90,6 +95,10 @@ class PolicyGate(context: Context) {
                     else emptyForbidden()
                 }
                 if (reason == NavBlockReason.NONE) return null
+                // Neither list: he decides before anything loads, and the answer is kept.
+                if (reason == NavBlockReason.NOT_LISTED) {
+                    return htmlResponse(page(host, uri, reason, decision = true))
+                }
                 return htmlResponse(page(host, uri, reason))
             }
             else -> return htmlResponse(
@@ -112,6 +121,7 @@ class PolicyGate(context: Context) {
         uri: Uri,
         reason: NavBlockReason,
         detail: String? = null,
+        decision: Boolean = false,
     ): String = BlockPage.html(
         host = host,
         url = uri.toString(),
@@ -121,6 +131,7 @@ class PolicyGate(context: Context) {
         countdownMinutes = lock.countdownMinutes(),
         tampered = lock.tampered(),
         detail = detail,
+        decision = decision,
     )
 
     /** safeweb:// links from the block page. Returns null for anything else. */
@@ -134,7 +145,7 @@ class PolicyGate(context: Context) {
             "password" -> Command.Unlock.Kind.PASSWORD
             "countdown" -> Command.Unlock.Kind.COUNTDOWN
             "cancel" -> Command.Unlock.Kind.CANCEL
-            "ai" -> Command.Unlock.Kind.AI
+            "allow" -> Command.Unlock.Kind.ALLOW
             "block" -> Command.Unlock.Kind.BLOCK
             else -> return null
         }

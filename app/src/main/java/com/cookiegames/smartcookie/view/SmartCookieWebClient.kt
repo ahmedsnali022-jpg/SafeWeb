@@ -48,7 +48,6 @@ import com.cookiegames.smartcookie.utils.IntentUtils
 import com.cookiegames.smartcookie.utils.ProxyUtils
 import com.cookiegames.smartcookie.utils.Utils
 import com.cookiegames.smartcookie.utils.Utils.buildErrorPage
-import com.safeweb.browser.policy.AiUnlock
 import com.safeweb.browser.policy.PolicyGate
 import com.safeweb.browser.policy.SafeSearch
 import com.cookiegames.smartcookie.utils.isSpecialUrl
@@ -1068,7 +1067,7 @@ class SmartCookieWebClient(
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
                 PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
                 PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
-                PolicyGate.Command.Unlock.Kind.AI -> requestAiVerdict(command.host, command.url)
+                PolicyGate.Command.Unlock.Kind.ALLOW -> allowHostForGood(command.host)
                 PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
             }
         }
@@ -1126,20 +1125,10 @@ class SmartCookieWebClient(
         smartCookieView.reload()
     }
 
-    private fun requestAiVerdict(host: String, url: String) {
-        val provider = AiUnlock.provider
-        if (provider == null) {
-            activity.snackbar(R.string.safeweb_ai_not_ready)
-            return
-        }
-        provider.request(activity, host, url) { allowed ->
-            activity.runOnUiThread {
-                if (allowed) {
-                    gate.lock().grantPass(host, PASSWORD_PASS_MINUTES)
-                    smartCookieView.reload()
-                }
-            }
-        }
+    /** His own allow decision from the decision list: remembered, not a one-time pass. */
+    private fun allowHostForGood(host: String) {
+        gate.lock().allowHost(host)
+        smartCookieView.reload()
     }
 
     companion object {

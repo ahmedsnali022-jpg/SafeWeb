@@ -650,7 +650,6 @@
     <string name="safeweb_wrong_password">Wrong password</string>
     <string name="safeweb_wait_title">Wait before opening?</string>
     <string name="safeweb_wait_message">The wait is %1$d minutes. When it ends the site opens for %2$d minutes. The wait keeps running if the app is closed, and clearing the app data does not reset it.</string>
-    <string name="safeweb_ai_not_ready">The AI check is not built yet</string>
     <string name="safeweb_set_password">Set the unlock password</string>
     <string name="safeweb_change_password">Change the unlock password</string>
     <string name="safeweb_password_set">Password set</string>

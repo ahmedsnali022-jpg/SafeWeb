@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * The block page. Deliberately has no "proceed" control: every way out is a separate,
- * slow route (password, countdown, or the AI hook) that the app has to act on itself.
+ * slow route (password or countdown) that the app has to act on itself.
  *
  * A hard-blocked or proxy-class site gets no route out at all, only "go back".
  *
@@ -45,13 +45,22 @@ object BlockPage {
         tampered: Boolean,
         policyError: String? = null,
         detail: String? = null,
+        decision: Boolean = false,
     ): String {
         val safeHost = escape(host)
         val encodedHost = encode(host)
         val encodedUrl = encode(url)
 
-        val headline = t("Blocked", "محجوب")
+        val headline = if (decision) t("Not on any list", "الموقع مش في أي قائمة") else t("Blocked", "محجوب")
         val text = when {
+            decision ->
+                t(
+                    "This site is not on the block list and not on the allowlist. Nothing has " +
+                            "loaded yet. Open it and SafeWeb remembers it as allowed, or block it " +
+                            "for good. You choose once per site.",
+                    "الموقع ده مش في قائمة الحجب ومش في قائمة المسموح. لسه مفيش حاجة اتحملت. " +
+                            "افتحه وهايتسجل في المسموح، أو احجبه نهائي. بتختار مرة واحدة لكل موقع."
+                )
             policyError != null ->
                 t(
                     "Nothing opens until the block list loads. Reason: ${escape(policyError)}",
@@ -101,7 +110,23 @@ object BlockPage {
             reason == NavBlockReason.WORD
 
         val actions = StringBuilder()
-        if (policyError == null && !blockedHard) {
+        if (decision) {
+            actions.append(
+                link(
+                    "safeweb://unlock?cmd=allow&host=$encodedHost&u=$encodedUrl",
+                    t("Open this site, and remember it", "افتح الموقع ده، وهايتسجل في المسموح")
+                )
+            )
+            actions.append(
+                link(
+                    "safeweb://unlock?cmd=block&host=$encodedHost&u=$encodedUrl",
+                    t(
+                        "Block this site permanently (cannot be undone)",
+                        "احجب الموقع ده نهائي (مش ممكن التراجع)"
+                    )
+                )
+            )
+        } else if (policyError == null && !blockedHard) {
             if (countdownMs > 0) {
                 actions.append(
                     "<div class=\"wait\">" +
@@ -143,12 +168,6 @@ object BlockPage {
                         "Block this site permanently (cannot be undone)",
                         "احجب الموقع ده نهائي (مش ممكن التراجع)"
                     )
-                )
-            )
-            actions.append(
-                link(
-                    "safeweb://unlock?cmd=ai&host=$encodedHost&u=$encodedUrl",
-                    t("Ask an AI to judge this page", "اسأل ذكاء اصطناعي يحكم على الصفحة")
                 )
             )
         }

@@ -35,6 +35,8 @@ class LockState private constructor(private val context: Context) {
         val countdowns: MutableMap<String, Long> = mutableMapOf(),
         /** Hosts the user blocked for good from the block page. Final: nothing removes them. */
         val blocked: MutableSet<String> = mutableSetOf(),
+        /** Hosts the user allowed for good from the decision list. A permanent block wins. */
+        val allowed: MutableSet<String> = mutableSetOf(),
         val passes: MutableMap<String, Long> = mutableMapOf(),
         var salt: String = "",
         var hash: String = "",
@@ -179,6 +181,25 @@ class LockState private constructor(private val context: Context) {
         persist()
     }
 
+    /** A host he allowed from the decision list, or a parent of it. A permanent block wins. */
+    fun isAllowed(host: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        val chain = suffixes(host)
+        if (chain.any { it in snapshot.blocked }) return false
+        chain.any { it in snapshot.allowed }
+    }
+
+    /** Remember "open this site" from the decision list, for good. */
+    fun allowHost(host: String) {
+        synchronized(lock) {
+            ensureLoaded()
+            val key = host.lowercase().trimEnd('.')
+            if (key.isEmpty() || key in snapshot.blocked) return
+            snapshot.allowed.add(key)
+            persist()
+        }
+    }
+
     fun checkPassword(password: String): Boolean = synchronized(lock) {
         ensureLoaded()
         if (snapshot.hash.isEmpty()) return false
@@ -203,6 +224,9 @@ class LockState private constructor(private val context: Context) {
             for (k in parsed.blocked) {
                 merged.blocked.add(k)
             }
+            for (k in parsed.allowed) {
+                merged.allowed.add(k)
+            }
             for ((k, v) in parsed.passes) {
                 val existing = merged.passes[k]
                 merged.passes[k] = if (existing == null) v else minOf(existing, v)
@@ -218,6 +242,7 @@ class LockState private constructor(private val context: Context) {
             merged.passMinutes = minOf(merged.passMinutes, parsed.passMinutes)
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
         }
+        merged.allowed.removeAll(merged.blocked)
         snapshot = merged
         if (!any) return
         // A clock set backwards must not shorten a wait: shift every deadline forward.
@@ -254,6 +279,7 @@ class LockState private constructor(private val context: Context) {
             put("countdowns", jsonOf(snapshot.countdowns))
             put("passes", jsonOf(snapshot.passes))
             put("blocked", org.json.JSONArray(snapshot.blocked.toList()))
+            put("allowed", org.json.JSONArray(snapshot.allowed.toList()))
             put("salt", snapshot.salt)
             put("hash", snapshot.hash)
             put("countdownMinutes", snapshot.countdownMinutes)
@@ -294,6 +320,12 @@ class LockState private constructor(private val context: Context) {
             }
             json.optJSONObject("passes")?.let { obj ->
                 for (key in obj.keys()) snap.passes[key.lowercase()] = obj.optLong(key)
+            }
+            json.optJSONArray("allowed")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val value = arr.optString(i, "").lowercase().trimEnd('.')
+                    if (value.isNotEmpty()) snap.allowed.add(value)
+                }
             }
             json.optJSONArray("blocked")?.let { arr ->
                 for (i in 0 until arr.length()) {
