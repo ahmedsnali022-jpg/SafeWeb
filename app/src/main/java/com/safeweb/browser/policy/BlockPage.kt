@@ -148,7 +148,7 @@ object BlockPage {
         } else ""
 
         return """<!DOCTYPE html>
-<html$langAttr><head>
+<html${langAttr()}><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 $refresh
@@ -197,7 +197,7 @@ $refresh
     fun safeSearchPage(fixedUrl: String): String {
         val safe = escape(fixedUrl)
         return """<!DOCTYPE html>
-<html$langAttr><head>
+<html${langAttr()}><head>
 <meta charset="utf-8">
 <meta http-equiv="refresh" content="0; url=$safe">
 <meta name="viewport" content="width=device-width, initial-scale=1">
