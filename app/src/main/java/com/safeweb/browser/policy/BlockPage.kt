@@ -250,6 +250,12 @@ $refresh
   }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
          background:var(--surface); color:var(--on-surface);
+  @font-face { font-family:"IBM Plex Sans Arabic"; font-weight:400; font-display:swap;
+    src:url("https://appassets.androidplatform.net/assets/fonts/IBMPlexSansArabic-Regular.ttf") format("truetype"); }
+  @font-face { font-family:"IBM Plex Sans Arabic"; font-weight:500; font-display:swap;
+    src:url("https://appassets.androidplatform.net/assets/fonts/IBMPlexSansArabic-Medium.ttf") format("truetype"); }
+  @font-face { font-family:"IBM Plex Sans Arabic"; font-weight:600 700; font-display:swap;
+    src:url("https://appassets.androidplatform.net/assets/fonts/IBMPlexSansArabic-SemiBold.ttf") format("truetype"); }
          font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif; }
   main { width:100%; max-width:34rem; padding:2rem 1.5rem; }
   h1 { font-size:24px; line-height:34px; font-weight:600; margin:0 0 12px; }

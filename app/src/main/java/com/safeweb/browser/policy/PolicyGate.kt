@@ -78,6 +78,10 @@ class PolicyGate(context: Context) {
         val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
         if (host.isEmpty()) return null
 
+        // The block page's own font and styles come from the asset loader's domain. They are
+        // ours, they are never a site, and they must load on a page we just blocked.
+        if (host == "appassets.androidplatform.net") return null
+
         val navigation = isNavigation(request)
         val mainFrame = request.isForMainFrame
 

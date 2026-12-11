@@ -188,6 +188,7 @@ class SmartCookieWebClient(
         // SafeWeb: the allowlist and hard-block decision, on every request. Returning a
         // response here means the WebView never fetches the URL at all. The page's own host
         // goes with it, so a site's scripts are not treated like a stranger's.
+        assetLoader.shouldInterceptRequest(request.url)?.let { return it }
         gate.intercept(request, pageHost())?.let { return it }
 
         if (shouldRequestBeBlocked(currentUrl, request.url.toString())) {
@@ -1257,6 +1258,9 @@ class SmartCookieWebClient(
         /** How long a password or an AI verdict opens a host for. */
         private const val PASSWORD_PASS_MINUTES = 15
 
+        /** Where the block page's own assets live: the asset loader's domain, not a file:// path. */
+        const val ASSET_BASE = "https://appassets.androidplatform.net/assets/"
+
         /** Hops and time for shortener resolution. Small on purpose. */
         private const val MAX_SHORTENER_HOPS = 3
         private const val SHORTENER_TIMEOUT_MS = 3000
@@ -1292,7 +1296,7 @@ class SmartCookieWebClient(
                     countdownMinutes = 0,
                     tampered = false,
                 )
-                view.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
+                view.loadDataWithBaseURL(ASSET_BASE, page, "text/html", "utf-8", null)
             }
         }
     }
@@ -1509,7 +1513,7 @@ class SmartCookieWebClient(
             tampered = gate.lock().tampered(),
             detail = detail,
         )
-        view.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
+        view.loadDataWithBaseURL(ASSET_BASE, page, "text/html", "utf-8", null)
     }
 
     private fun showPolicyPage(view: WebView, url: String, reason: NavBlockReason) {
@@ -1523,7 +1527,7 @@ class SmartCookieWebClient(
             countdownMinutes = 0,
             tampered = gate.lock().tampered(),
         )
-        view.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
+        view.loadDataWithBaseURL(ASSET_BASE, page, "text/html", "utf-8", null)
     }
 
     /**
@@ -1571,6 +1575,17 @@ class SmartCookieWebClient(
 
     private var bridgeInstalled = false
     private val resolver = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /**
+     * Serves the block page's own assets (the bundled IBM Plex Sans Arabic) under
+     * https://appassets.androidplatform.net/assets/, which is the only base URL a WebView
+     * accepts for local files without weakening file access.
+     */
+    private val assetLoader: androidx.webkit.WebViewAssetLoader by lazy {
+        androidx.webkit.WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(activity))
+            .build()
+    }
     private var inspectedView: WebView? = null
     private var recheckCount = 0
     private var lastRecheckAt = 0L
