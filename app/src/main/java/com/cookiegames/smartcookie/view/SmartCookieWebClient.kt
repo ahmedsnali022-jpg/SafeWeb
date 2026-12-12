@@ -1613,21 +1613,23 @@ class SmartCookieWebClient(
             // A provisional page is never revealed on the strength of being clean. Until a rule
             // says this is a kind of site that opens, it stays closed, exactly as it was before
             // the cover existed. The kind rule is what turns this line into a reveal.
-            if (gate.isProvisional(host)) {
-                gate.endProvisional(host)
+            val decidedHost = runCatching { Uri.parse(url).host }.getOrNull()
+                ?.lowercase()?.trimEnd('.')
+            if (gate.isProvisional(decidedHost)) {
+                gate.endProvisional(decidedHost)
                 // The one case default deny leaves open: a hospital, a school or a government
                 // body on a domain nobody knows. Two independent signals are required, the
                 // page has already survived the shape, globals and object-storage rules, and
                 // the verdict is written down where he can see it and remove it.
-                if (host != null && SiteKindRule.publicService(verdict, host)) {
-                    gate.lock().allowHost(host)
+                if (decidedHost != null && SiteKindRule.publicService(verdict, decidedHost)) {
+                    gate.lock().allowHost(decidedHost)
                     hideDecisionCover()
                     return@evaluateJavascript
                 }
                 showPolicyPage(view, url, NavBlockReason.NOT_LISTED)
                 return@evaluateJavascript
             }
-            gate.endProvisional(host)
+            gate.endProvisional(decidedHost)
             hideDecisionCover()
             view.evaluateJavascript(PageInspector.watchScript(), null)
         }
