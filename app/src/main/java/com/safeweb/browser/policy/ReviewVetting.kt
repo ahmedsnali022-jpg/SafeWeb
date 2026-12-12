@@ -68,7 +68,7 @@ object ReviewVetting {
         context: Context,
         host: String,
         url: String,
-        policy: SafeDomainTable,
+        policy: BrowserPolicy,
         userAllowed: Boolean,
     ): Verdict {
         val h = host.lowercase(Locale.US).trimEnd('.')
