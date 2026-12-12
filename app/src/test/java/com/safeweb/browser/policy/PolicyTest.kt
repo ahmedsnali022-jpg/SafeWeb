@@ -88,7 +88,9 @@ class PolicyTest {
         assertEquals(NavBlockReason.NONE, p.navigationDecision("nbe.com.eg"))
         assertEquals(NavBlockReason.NONE, p.navigationDecision("wikipedia.org"))
         assertEquals(NavBlockReason.NONE, p.navigationDecision("youtube.com"))
-        assertEquals(NavBlockReason.NONE, p.navigationDecision("telegram.org"))
+        // Telegram is excluded on purpose since 2026-12-12: he asked for the app stores but not
+        // for Telegram, so its hosts are out of the allowlist and fall to the password surface.
+        assertEquals(NavBlockReason.NOT_LISTED, p.navigationDecision("telegram.org"))
         assertEquals(NavBlockReason.SHARED_HOSTING, p.navigationDecision("sites.google.com"))
         assertEquals(NavBlockReason.SHARED_HOSTING, p.navigationDecision("gateway.pinata.cloud"))
         assertEquals(NavBlockReason.NOT_LISTED, p.navigationDecision("random-nothing-abc123.com"))
