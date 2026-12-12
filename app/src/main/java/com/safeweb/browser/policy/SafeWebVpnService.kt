@@ -11,41 +11,38 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.cookiegames.smartcookie.R
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.InetAddress
-import java.net.InetSocketAddress
+import hev.htproxy.TProxyService
+import java.io.File
 
 /**
- * The phone-wide filter, route A: DNS.
+ * The phone-wide filter, route B: a full tunnel.
  *
- * The tunnel carries DNS and nothing else. The builder points one route at the tunnel, the
- * address the system is told to use as its resolver, so the only packets that ever arrive here
- * are queries. Everything else on the phone keeps using the normal network, untouched, which
- * is why there is no packet forwarding in this class and no user-space TCP stack behind it.
+ * Every packet on the phone comes in here. hev-socks5-tunnel turns the TCP and UDP flows into
+ * SOCKS5 requests, [LocalSocks5] answers them, and that is where the decision is made: the
+ * CONNECT request carries the name the app asked for, the same tables the browser uses are
+ * asked about it, and a blocked name is refused with a SOCKS refusal so the connection fails at
+ * once instead of hanging.
  *
- * The value: every app on the phone, including one with its own WebView, gets its names
- * resolved through the tables this app already ships. A blocked name is answered NXDOMAIN, so
- * it fails at once the way a typo fails, and there is no block page because in another app
- * there is nowhere to put one.
+ * Why the tunnel is worth this: an app that reaches a blocked site through its own WebView never
+ * touches the browser's rules, and its DNS may not be ours either. Inside the tunnel the name
+ * appears in the CONNECT request whatever the app's resolver did, so the filter holds without
+ * reading DNS and without touching his Private DNS setting.
  *
- * The limit, stated here so nobody thinks it is covered: an app that connects to a bare
- * address, or reaches a blocked site through a name this filter never saw resolved, gets
- * through. The TLS layer is route B, a separate build with a native forwarding stack.
+ * DNS: the tunnel's resolver is our own address, queries arrive as UDP flows, and LocalSocks5
+ * answers port 53 from the tables (NXDOMAIN for a blocked name) and forwards the rest upstream
+ * through a protected socket. Port 853 is left alone, so NextDNS over DoT keeps working; the
+ * filter does not need to read it.
  *
- * Fail closed: if the policy tables are not loaded, nothing resolves. If the service is not
- * running at all, the phone's DNS goes back to the system's own resolvers, which is the
- * ordinary, unprotected state, and the status row says so.
+ * Fail fast, never hang: the native pump and the tunnel descriptor are closed together, a
+ * one-second heartbeat asks the native side whether it is still running and tears the tunnel
+ * down when it is not, and every wait in the SOCKS endpoint is bounded.
  */
 class SafeWebVpnService : VpnService() {
 
     companion object {
         private const val TAG = "SafeWebVpn"
         private const val TUN_ADDRESS = "10.111.222.1"
-        private const val UPSTREAM = "1.1.1.1"
-        private const val UPSTREAM_ALT = "8.8.8.8"
+        private const val TUN_ADDRESS_V6 = "fd00:1:fd00:1:fd00:1:fd00:1"
         private const val CHANNEL = "safeweb_vpn"
         private const val NOTIFICATION_ID = 71
         private const val PREFS = "safeweb_vpn"
@@ -66,7 +63,6 @@ class SafeWebVpnService : VpnService() {
                 .edit().putString(KEY_STATE, state).apply()
         }
 
-        /** Start it, from the app or from the system after a boot. */
         fun start(context: Context) {
             val intent = Intent(context, SafeWebVpnService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -78,8 +74,8 @@ class SafeWebVpnService : VpnService() {
     }
 
     private var tun: ParcelFileDescriptor? = null
-    private var loop: Thread? = null
-    private var upstream: DatagramSocket? = null
+    private var socks: LocalSocks5? = null
+    private var watchdog: Thread? = null
 
     @Volatile
     private var stopping = false
@@ -87,7 +83,6 @@ class SafeWebVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, notification())
         if (tun == null) establish()
-        // Sticky: if the system kills the process, it brings the service back.
         return START_STICKY
     }
 
@@ -126,13 +121,25 @@ class SafeWebVpnService : VpnService() {
     }
 
     private fun establish() {
+        // The endpoint the tunnel forwards to has to be listening before the tunnel starts.
+        val endpoint = LocalSocks5(
+            blocked = { host -> isBlocked(host) },
+            protect = { socket -> try { protect(socket) } catch (e: Exception) { false } },
+        )
+        if (!endpoint.start()) {
+            recordState(this, STATE_FAILED)
+            stopSelf()
+            return
+        }
+        socks = endpoint
+
         val builder = Builder()
             .setSession(getString(R.string.safeweb_vpn_session))
             .addAddress(TUN_ADDRESS, 32)
+            .addAddress(TUN_ADDRESS_V6, 128)
             .addDnsServer(TUN_ADDRESS)
-            // Only the resolver address is routed into the tunnel. Everything else on the
-            // phone keeps the normal path, which is the whole point of route A.
-            .addRoute(TUN_ADDRESS, 32)
+            .addRoute("0.0.0.0", 0)
+            .addRoute("::", 0)
             .setBlocking(true)
             .setMetered(false)
         val established = try {
@@ -143,175 +150,126 @@ class SafeWebVpnService : VpnService() {
         }
         if (established == null) {
             recordState(this, STATE_FAILED)
+            endpoint.stop()
             stopSelf()
             return
         }
         tun = established
-        val socket = try {
-            DatagramSocket().also { protect(it) }
-        } catch (e: Exception) {
-            Log.w(TAG, "cannot open upstream: ${e.javaClass.simpleName}")
+
+        val config = writeConfig()
+        val started = try {
+            TProxyService.TProxyStartService(config.absolutePath, established.fd)
+        } catch (e: Throwable) {
+            Log.w(TAG, "native start failed: ${e.javaClass.simpleName}")
+            false
+        }
+        if (!started) {
             recordState(this, STATE_FAILED)
+            closeTunnel()
+            endpoint.stop()
             stopSelf()
             return
         }
-        upstream = socket
         stopping = false
         recordState(this, STATE_ON)
-        loop = Thread({ pump(established, socket) }, "safeweb-dns").also {
-            it.isDaemon = true
-            it.start()
-        }
+        startWatchdog()
     }
 
-    /** Reads queries from the tunnel and writes answers back into it. */
-    private fun pump(descriptor: ParcelFileDescriptor, socket: DatagramSocket) {
-        val input = FileInputStream(descriptor.fileDescriptor)
-        val output = FileOutputStream(descriptor.fileDescriptor)
-        val buffer = ByteArray(4096)
-        while (!stopping) {
-            val length = try {
-                input.read(buffer)
-            } catch (e: Exception) {
-                if (!stopping) Log.w(TAG, "tun read ended: ${e.javaClass.simpleName}")
-                break
-            }
-            if (length <= 0) continue
-            val reply = try {
-                answer(buffer, length, socket)
-            } catch (e: Exception) {
-                Log.w(TAG, "cannot answer: ${e.javaClass.simpleName}")
-                null
-            } ?: continue
-            try {
-                output.write(reply)
-            } catch (e: Exception) {
-                if (!stopping) Log.w(TAG, "tun write failed: ${e.javaClass.simpleName}")
-                break
-            }
-        }
+    /** The native side reads this file. Loopback only, and it is written fresh every start. */
+    private fun writeConfig(): File {
+        val file = File(filesDir, "hev-socks5-tunnel.yml")
+        file.writeText(
+            """
+            tunnel:
+              mtu: 8500
+              ipv4: $TUN_ADDRESS
+              ipv6: '$TUN_ADDRESS_V6'
+              icmp: 'off'
+            socks5:
+              port: 1080
+              address: 127.0.0.1
+              udp: 'udp'
+            misc:
+              log-level: warn
+            """.trimIndent(),
+        )
+        return file
     }
 
     /**
-     * One packet in, one packet out, or null when there is nothing to say. Only IPv4 UDP to
-     * port 53 ever reaches this, because it is the only route in the tunnel.
+     * One second heartbeat. The native pump cannot watch itself, so the service asks it whether
+     * it is still running; when it is not, the tunnel is closed in the same breath, which makes
+     * every open connection fail at once rather than wait. Then it tries once to come back.
      */
-    private fun answer(packet: ByteArray, length: Int, socket: DatagramSocket): ByteArray? {
-        if (length < 28) return null
-        val version = (packet[0].toInt() and 0xF0) shr 4
-        if (version != 4) return null
-        val headerLength = (packet[0].toInt() and 0x0F) * 4
-        if (headerLength < 20 || length < headerLength + 8) return null
-        val protocol = packet[9].toInt() and 0xFF
-        if (protocol != 17) return null                       // UDP only
-        val dstPort = ((packet[headerLength + 2].toInt() and 0xFF) shl 8) or
-            (packet[headerLength + 3].toInt() and 0xFF)
-        if (dstPort != 53) return null
-        val udpLength = ((packet[headerLength + 4].toInt() and 0xFF) shl 8) or
-            (packet[headerLength + 5].toInt() and 0xFF)
-        val payloadLength = udpLength - 8
-        if (payloadLength <= 0 || headerLength + 8 + payloadLength > length) return null
-        val payload = packet.copyOfRange(headerLength + 8, headerLength + 8 + payloadLength)
-        if (!DnsPacket.isQuery(payload, payload.size)) return null
-
-        val name = DnsPacket.questionName(payload, payload.size) ?: return null
-        val blocked = try {
-            isBlocked(name)
-        } catch (e: Exception) {
-            true        // fail closed: a table we cannot read resolves nothing
-        }
-        val answerPayload = if (blocked) {
-            DnsPacket.nxdomain(payload, payload.size) ?: return null
-        } else {
-            forward(payload, socket) ?: return null
-        }
-        return ipUdpReply(packet, headerLength, answerPayload)
+    private fun startWatchdog() {
+        val thread = Thread({
+            var restarts = 0
+            while (!stopping) {
+                try {
+                    Thread.sleep(1_000)
+                } catch (e: InterruptedException) {
+                    break
+                }
+                if (stopping) break
+                val alive = try {
+                    TProxyService.TProxyIsRunning()
+                } catch (e: Throwable) {
+                    false
+                }
+                if (alive) continue
+                Log.w(TAG, "the tunnel stopped answering")
+                closeTunnel()
+                if (restarts >= 1) {
+                    recordState(this, STATE_FAILED)
+                    socks?.stop()
+                    stopSelf()
+                    break
+                }
+                restarts++
+                stopping = false
+                if (tun == null) establish()
+                if (tun == null) break
+            }
+        }, "safeweb-vpn-watchdog")
+        thread.isDaemon = true
+        thread.start()
+        watchdog = thread
     }
 
     /** The same decision the browser makes, asked about a bare host name. */
     private fun isBlocked(host: String): Boolean {
+        if (host.isEmpty()) return true
         val state = DomainPolicy.state(applicationContext)
         val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy ?: return true
         val allowed = LockState.get(applicationContext).isAllowed(host)
         return policy.navigationDecision(host, allowed) != NavBlockReason.NONE
     }
 
-    /** Ask the upstream resolver, through the protected socket, so it never re-enters the tun. */
-    private fun forward(query: ByteArray, socket: DatagramSocket): ByteArray? {
-        for (server in listOf(UPSTREAM, UPSTREAM_ALT)) {
-            try {
-                val target = InetSocketAddress(InetAddress.getByName(server), 53)
-                socket.send(DatagramPacket(query, query.size, target))
-                socket.soTimeout = 2500
-                val response = ByteArray(4096)
-                val packet = DatagramPacket(response, response.size)
-                socket.receive(packet)
-                if (packet.length > 0) return response.copyOf(packet.length)
-            } catch (e: Exception) {
-                Log.w(TAG, "upstream $server: ${e.javaClass.simpleName}")
-            }
-        }
-        return null
-    }
-
-    /** Wrap the answer in the IP and UDP headers it came in with, with the ends swapped. */
-    private fun ipUdpReply(request: ByteArray, headerLength: Int, payload: ByteArray): ByteArray {
-        val total = 20 + 8 + payload.size
-        val out = ByteArray(total)
-        out[0] = 0x45
-        out[1] = 0
-        out[2] = ((total shr 8) and 0xFF).toByte()
-        out[3] = (total and 0xFF).toByte()
-        out[4] = 0; out[5] = 0                     // id
-        out[6] = 0x40                              // don't fragment
-        out[7] = 0
-        out[8] = 64                                // ttl
-        out[9] = 17                                // UDP
-        out[10] = 0; out[11] = 0                   // checksum, filled below
-        // Source is now the resolver, destination is whoever asked.
-        System.arraycopy(request, 16, out, 12, 4)  // old dst -> new src
-        System.arraycopy(request, 12, out, 16, 4)  // old src -> new dst
-        var sum = 0
-        for (i in 0 until 20 step 2) {
-            sum += ((out[i].toInt() and 0xFF) shl 8) or (out[i + 1].toInt() and 0xFF)
-        }
-        while (sum shr 16 != 0) sum = (sum and 0xFFFF) + (sum shr 16)
-        val checksum = sum.inv() and 0xFFFF
-        out[10] = ((checksum shr 8) and 0xFF).toByte()
-        out[11] = (checksum and 0xFF).toByte()
-        // UDP header: source port 53, destination is the original source port.
-        out[20] = 0; out[21] = 53
-        out[22] = request[headerLength]
-        out[23] = request[headerLength + 1]
-        val udpLength = 8 + payload.size
-        out[24] = ((udpLength shr 8) and 0xFF).toByte()
-        out[25] = (udpLength and 0xFF).toByte()
-        out[26] = 0; out[27] = 0                   // no UDP checksum: optional in IPv4
-        System.arraycopy(payload, 0, out, 28, payload.size)
-        return out
+    private fun closeTunnel() {
+        try { TProxyService.TProxyStopService() } catch (e: Throwable) { }
+        try { tun?.close() } catch (e: Exception) { }
+        tun = null
     }
 
     override fun onRevoke() {
-        // Another VPN took the slot, or the user turned always-on off. This is the one signal
-        // that arrives at the moment it happens, so the state is written here and the status
-        // row can say why the filter is off rather than leaving him to guess.
+        // Another VPN took the slot, or always-on was turned off. This is the signal that
+        // arrives at the moment it happens, so the reason is written here.
         recordState(this, STATE_REPLACED)
         shutdown()
         super.onRevoke()
     }
 
     override fun onDestroy() {
-        if (SafeWebVpnService.state(this) != STATE_REPLACED) recordState(this, STATE_OFF)
+        if (state(this) != STATE_REPLACED) recordState(this, STATE_OFF)
         shutdown()
         super.onDestroy()
     }
 
     private fun shutdown() {
         stopping = true
-        try { tun?.close() } catch (e: Exception) { }
-        try { upstream?.close() } catch (e: Exception) { }
-        tun = null
-        upstream = null
-        loop = null
+        closeTunnel()
+        socks?.stop()
+        socks = null
+        watchdog = null
     }
 }
