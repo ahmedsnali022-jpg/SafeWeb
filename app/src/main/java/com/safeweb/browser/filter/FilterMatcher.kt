@@ -40,9 +40,12 @@ class FilterMatcher(
         val contains: String?,
         val prefix: String?,
         val thirdParty: Boolean?,
-        val domains: List<String>,
-        val negatedDomains: List<String>,
-        val types: Set<String>,
+        /** Lowercased page domains, joined by '|'. Null when the rule has none. */
+        val domains: String?,
+        /** Lowercased page domains this rule must not apply on, joined by '|'. */
+        val negatedDomains: String?,
+        /** Request types as a bitmask; zero means every type. */
+        val types: Int,
         val important: Boolean,
     )
 
@@ -93,17 +96,35 @@ class FilterMatcher(
             // A whole-host exception is the only thing that can save it.
             if (!containsAny(allowedHosts, suffixes)) return true
         }
+        // The verdict does not depend on the order rules are looked at: an important block wins
+        // outright, and otherwise a block counts only if no exception matched. So the candidates
+        // are walked as they lie, without the map and the sort this used to build per request.
         var matched = false
         var exception = false
-        for (rule in candidates(url, host)) {
-            if (!applies(rule, url, host, pageHost, type)) continue
+        var decided = false
+        fun consider(rule: Rule) {
+            if (decided) return
+            if (!applies(rule, url, host, pageHost, type)) return
             if (rule.block) {
-                if (rule.important) return true
-                matched = true
+                if (rule.important) decided = true else matched = true
             } else {
                 exception = true
             }
         }
+        for (rule in fallback) consider(rule)
+        var token = StringBuilder()
+        val text = url.lowercase(Locale.US)
+        for (i in 0..text.length) {
+            val c = if (i < text.length) text[i] else ' '
+            if (c.isLetterOrDigit()) {
+                token.append(c)
+            } else {
+                if (token.length >= 4) buckets[token.toString()]?.forEach { consider(it) }
+                token = StringBuilder()
+            }
+        }
+        for (rule in byHost[host] ?: emptyList()) consider(rule)
+        if (decided) return true
         return matched && !exception
     }
 
@@ -131,46 +152,28 @@ class FilterMatcher(
         return matched && !exception
     }
 
-    /**
-     * The rules that could match this URL, in the order they appear in the list. The order is the
-     * correctness guarantee: within the candidates the verdict must equal a scan over every rule,
-     * which is what the test asserts against a reference implementation.
-     */
-    private fun candidates(url: String, host: String): List<Rule> {
-        val picked = HashMap<Int, Rule>()
-        for (rule in fallback) picked[rule.index] = rule
-        var token = StringBuilder()
-        val text = url.lowercase(Locale.US)
-        for (i in 0..text.length) {
-            val c = if (i < text.length) text[i] else ' '
-            if (c.isLetterOrDigit()) {
-                token.append(c)
-            } else {
-                if (token.length >= 4) buckets[token.toString()]?.forEach { picked[it.index] = it }
-                token = StringBuilder()
-            }
-        }
-        for (rule in byHost[host] ?: emptyList()) picked[rule.index] = rule
-        return picked.values.sortedBy { it.index }
-    }
-
     private fun applies(rule: Rule, url: String, host: String, pageHost: String?, type: String): Boolean {
         if (rule.host != null && !hostIsUnder(host, rule.host)) return false
         if (rule.path != null && !url.contains(rule.path)) return false
         if (rule.contains != null && !url.contains(rule.contains)) return false
         if (rule.prefix != null && !url.startsWith(rule.prefix)) return false
-        if (rule.types.isNotEmpty() && type.lowercase(Locale.US) !in rule.types) return false
+        if (rule.types != 0) {
+            val bit = typeBit(type)
+            if (bit == 0 || (rule.types and bit) == 0) return false
+        }
         if (rule.thirdParty != null) {
             val third = pageHost != null && !hostIsUnder(host, pageHost) && !hostIsUnder(pageHost, host)
             if (third != rule.thirdParty) return false
         }
-        if (rule.domains.isNotEmpty()) {
+        val domains = rule.domains
+        if (domains != null) {
             val page = pageHost?.lowercase(Locale.US) ?: return false
-            if (rule.domains.none { hostIsUnder(page, it) }) return false
+            if (!anyHostUnder(page, domains)) return false
         }
-        if (rule.negatedDomains.isNotEmpty()) {
+        val negated = rule.negatedDomains
+        if (negated != null) {
             val page = pageHost?.lowercase(Locale.US) ?: ""
-            if (rule.negatedDomains.any { hostIsUnder(page, it) }) return false
+            if (anyHostUnder(page, negated)) return false
         }
         return true
     }
@@ -184,9 +187,9 @@ class FilterMatcher(
         val options = if (parts.size > 2) parts[2] else ""
 
         var thirdParty: Boolean? = null
-        val domains = ArrayList<String>()
-        val negated = ArrayList<String>()
-        val types = HashSet<String>()
+        val domains = ArrayList<String>(2)
+        val negated = ArrayList<String>(0)
+        var types = 0
         var important = false
         for (option in options.split(',')) {
             if (option.isEmpty()) continue
@@ -201,7 +204,7 @@ class FilterMatcher(
                         else domains.add(entry.lowercase(Locale.US))
                     }
                 }
-                option in TYPES -> types.add(option)
+                option in TYPES -> types = types or typeBit(option)
                 // A negated type ("~image") is left out of the set, so the rule then applies to
                 // every other type, which is what the list means and the safe reading of it.
             }
@@ -224,7 +227,12 @@ class FilterMatcher(
             pattern.startsWith("|") -> prefix = pattern.substring(1).substringBefore('^').ifEmpty { null }
             else -> contains = pattern.trim('*').ifEmpty { null }
         }
-        return Rule(index, block, host, path, contains, prefix, thirdParty, domains, negated, types, important)
+        return Rule(
+            index, block, host, path, contains, prefix, thirdParty,
+            domains.takeIf { it.isNotEmpty() }?.joinToString("|"),
+            negated.takeIf { it.isNotEmpty() }?.joinToString("|"),
+            types, important,
+        )
     }
 
     companion object {
@@ -250,6 +258,35 @@ class FilterMatcher(
                 best = current.toString()
             }
             return best
+        }
+
+        /** One bit per request type, so a rule carries an int instead of a set of strings. */
+        private fun typeBit(type: String): Int = when (type.lowercase(Locale.US)) {
+            "script" -> 1
+            "image" -> 2
+            "stylesheet" -> 4
+            "xmlhttprequest" -> 8
+            "subdocument" -> 16
+            "document" -> 32
+            "popup" -> 64
+            "object" -> 128
+            "media" -> 256
+            "font" -> 512
+            "other" -> 1024
+            else -> 0
+        }
+
+        /** Whether any of the '|'-joined domains covers the page host. */
+        private fun anyHostUnder(page: String, joined: String): Boolean {
+            var start = 0
+            while (start <= joined.length) {
+                val bar = joined.indexOf('|', start)
+                val end = if (bar < 0) joined.length else bar
+                if (end > start && hostIsUnder(page, joined.substring(start, end))) return true
+                if (bar < 0) break
+                start = end + 1
+            }
+            return false
         }
 
         private val TYPES = setOf(
