@@ -102,6 +102,22 @@ jobs:
           "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" > /dev/null
           echo "aapt2 read the manifest without complaint"
 
+      - id: policyzip
+        name: Package the policy tables for the Shield app
+        # The tables, the manifest and the plain-text rows that are shipped beside them, in one
+        # versioned archive with its own sha256, so a consumer pins a digest instead of copying
+        # files by hand and drifting. This is an input to other apps, not part of the APK.
+        if: success()
+        run: |
+          set -e
+          cd app/src/main/assets/policy
+          ZIP="policy-tables-${{ github.run_number }}.zip"
+          zip -q -9 "$ZIP" *.bin MANIFEST.txt *.txt *.csv *.json 2>/dev/null || zip -q -9 "$ZIP" *.bin MANIFEST.txt *.txt *.json
+          sha256sum "$ZIP" | awk '{print $1}' > "$ZIP.sha256"
+          echo "policy archive: $ZIP"
+          cat "$ZIP.sha256"
+          mv "$ZIP" "$ZIP.sha256" "$GITHUB_WORKSPACE"/
+
       - id: artifact
         name: Upload APKs
         if: success()
@@ -125,6 +141,7 @@ jobs:
           # secondary rate limit. Retry before calling the build a failure.
           for attempt in 1 2 3 4; do
             if gh release create "build-${{ github.run_number }}" \
+              $(ls "$GITHUB_WORKSPACE"/policy-tables-*.zip "$GITHUB_WORKSPACE"/policy-tables-*.zip.sha256 2>/dev/null) \
               $(ls app/build/outputs/apk/beta/debug/*.apk) \
               $(ls app/build/outputs/apk/beta/release/*.apk 2>/dev/null) \
               $(ls app/build/outputs/apk/scMain/debug/*.apk) \
