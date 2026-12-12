@@ -68,6 +68,18 @@ class LockState private constructor(private val context: Context) {
         val waits: MutableMap<String, Long> = mutableMapOf(),
         /** When each of those waits started, so the bar can show elapsed over the window. */
         val waitStarts: MutableMap<String, Long> = mutableMapOf(),
+        /**
+         * The salt the device label is hashed with. It lives here, inside the signed file, so
+         * it survives a data clear with everything else.
+         */
+        var deviceSalt: String = "",
+        /** The hashed device label of the phone this state was last written on. */
+        var device: String = "",
+        /**
+         * What changed, newest last: time, a short device label and what happened. Bounded, so
+         * it can tell him what happened while a copy was out of reach without growing forever.
+         */
+        val log: MutableList<String> = mutableListOf(),
     )
 
     private val lock = Any()
@@ -157,6 +169,7 @@ class LockState private constructor(private val context: Context) {
         snapshot.waits[key] = deadline
         snapshot.waitStarts[key] = now
         snapshot.lastSeen = now
+        note("wait started $key")
         persist()
         deadline - now
     }
@@ -191,6 +204,7 @@ class LockState private constructor(private val context: Context) {
         }
         snapshot.shortenedWaits.add(key)
         snapshot.lastSeen = now
+        note("wait shortened $key")
         persist()
     }
 
@@ -235,6 +249,7 @@ class LockState private constructor(private val context: Context) {
         snapshot.waits.remove(key)
         snapshot.waitStarts.remove(key)
         snapshot.lastSeen = System.currentTimeMillis()
+        note("wait cancelled $key")
         persist()
     }
 
@@ -273,6 +288,7 @@ class LockState private constructor(private val context: Context) {
         snapshot.passes.remove(key)
         snapshot.waits.remove(key)
         snapshot.waitStarts.remove(key)
+        note("blocked for good $key")
         persist()
     }
 
@@ -374,6 +390,7 @@ class LockState private constructor(private val context: Context) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         snapshot.salt = Base64.encodeToString(salt, Base64.NO_WRAP)
         snapshot.hash = Base64.encodeToString(pbkdf2(password, salt), Base64.NO_WRAP)
+        note("password set")
         persist()
     }
 
@@ -392,6 +409,7 @@ class LockState private constructor(private val context: Context) {
             val key = host.lowercase().trimEnd('.')
             if (key.isEmpty() || key in snapshot.blocked) return
             snapshot.allowed.add(key)
+            note("allow $key")
             persist()
         }
     }
@@ -420,6 +438,7 @@ class LockState private constructor(private val context: Context) {
             if (key.isEmpty() || key in snapshot.blocked) return
             snapshot.allowed.add(key)
             snapshot.reviewOpened.add(key)
+            note("review opened $key")
             persist()
         }
     }
@@ -430,7 +449,10 @@ class LockState private constructor(private val context: Context) {
             val key = host.lowercase().trimEnd('.')
             val gone = snapshot.allowed.remove(key)
             snapshot.reviewOpened.remove(key)
-            if (gone) persist()
+            if (gone) {
+                note("allow removed $key")
+                persist()
+            }
         }
     }
 
@@ -453,7 +475,7 @@ class LockState private constructor(private val context: Context) {
         merged.unlistedWaitMinutes = 0
         merged.passMinutes = 0
         var any = false
-        for (file in stateFiles()) {
+        for (file in stateFiles() + legacyFiles()) {
             val parsed = readFile(file) ?: continue
             any = true
             for ((k, v) in parsed.waits) {
@@ -560,6 +582,9 @@ class LockState private constructor(private val context: Context) {
             put("allowed", org.json.JSONArray(snapshot.allowed.toList()))
             put("reviewOpened", org.json.JSONArray(snapshot.reviewOpened.toList()))
             put("shortenedWaits", org.json.JSONArray(snapshot.shortenedWaits.toList()))
+            put("deviceSalt", snapshot.deviceSalt)
+            put("device", snapshot.device)
+            put("log", org.json.JSONArray(snapshot.log.toList()))
             put("salt", snapshot.salt)
             put("hash", snapshot.hash)
             put("passMinutes", snapshot.passMinutes)
@@ -609,6 +634,13 @@ class LockState private constructor(private val context: Context) {
             json.optJSONObject("passes")?.let { obj ->
                 for (key in obj.keys()) snap.passes[key.lowercase()] = obj.optLong(key)
             }
+            json.optJSONArray("log")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val value = arr.optString(i, "")
+                    if (value.isNotEmpty()) snap.log.add(value)
+                }
+                while (snap.log.size > MAX_LOG_ENTRIES) snap.log.removeAt(0)
+            }
             json.optJSONArray("shortenedWaits")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val value = arr.optString(i, "").lowercase().trimEnd('.')
@@ -634,6 +666,8 @@ class LockState private constructor(private val context: Context) {
                 }
             }
             snap.salt = json.optString("salt", "")
+            snap.deviceSalt = json.optString("deviceSalt", "")
+            snap.device = json.optString("device", "")
             snap.hash = json.optString("hash", "")
             snap.passMinutes = json.optInt("passMinutes", DEFAULT_PASS_MINUTES)
             snap.failures = json.optInt("failures", 0)
@@ -655,9 +689,57 @@ class LockState private constructor(private val context: Context) {
         return files
     }
 
+    /** The files earlier builds wrote, read so an update keeps what is already there. */
+    private fun legacyFiles(): List<File> {
+        val files = mutableListOf(File(context.filesDir, LEGACY_FILE_NAME))
+        context.getExternalMediaDirs()?.forEach { dir ->
+            if (dir != null) files.add(File(dir, LEGACY_FILE_NAME))
+        }
+        return files
+    }
+
+    /**
+     * The label for this phone, hashed with the salt in the state. Recorded, never trusted:
+     * the signature on the file is what makes a restore real.
+     */
+    private fun deviceLabel(): String? {
+        val salt = try {
+            Base64.decode(snapshot.deviceSalt, Base64.NO_WRAP)
+        } catch (e: Exception) {
+            ByteArray(0)
+        }
+        if (salt.isEmpty()) return null
+        return DeviceIdentity.fingerprint(context, salt)?.take(16)
+    }
+
+    /** Append to the change log without writing, for the mutations that write anyway. */
+    private fun note(event: String) {
+        if (snapshot.deviceSalt.isEmpty()) {
+            val bytes = ByteArray(16)
+            SecureRandom().nextBytes(bytes)
+            snapshot.deviceSalt = Base64.encodeToString(bytes, Base64.NO_WRAP)
+        }
+        val label = deviceLabel() ?: "unknown"
+        snapshot.device = label
+        snapshot.log.add(System.currentTimeMillis().toString() + "|" + label + "|" + event)
+        while (snapshot.log.size > MAX_LOG_ENTRIES) snapshot.log.removeAt(0)
+    }
+
+    /** Record something that happened, on its own. */
+    fun log(event: String) = synchronized(lock) {
+        ensureLoaded()
+        note(event)
+        persist()
+    }
+
+    /** The change log, newest last, for a screen that wants to show it. */
+    fun changeLog(): List<String> = synchronized(lock) { ensureLoaded(); snapshot.log.toList() }
+
     companion object {
         private const val TAG = "LockState"
-        private const val FILE_NAME = "safeweb-lock.json"
+        private const val FILE_NAME = "sw-c8a41e.dat"
+        /** The name earlier builds wrote. Read once, then replaced by the current one. */
+        private const val LEGACY_FILE_NAME = "safeweb-lock.json"
         private const val HMAC_KEY = "safeweb-lock-state-v1-9f2c6a1d4b7e"
         private const val ITERATIONS = 60_000
         const val TRIES_PER_LOCK = 5
@@ -671,6 +753,8 @@ class LockState private constructor(private val context: Context) {
         const val MAX_PASS_MINUTES = 120
         /** What the review button can shorten a wait to, once. */
         const val SHORT_WAIT_MINUTES = 60
+        /** How much of the change log is kept. */
+        const val MAX_LOG_ENTRIES = 200
         const val MAX_UNLISTED_WAIT_MINUTES = 7 * 24 * 60
         /** The one-list pass: one visit's worth, fixed, and it dies with the process. */
         const val SUSPECT_PASS_MINUTES = 15
