@@ -95,6 +95,8 @@ object PageInspector {
         val meta: String = "",
         /** What the browser says it rendered: text/html for a page, anything else for a file. */
         val contentType: String = "",
+        /** A proxy library's own global, when the page defined one. Survives renames. */
+        val proxyGlobal: String = "",
     ) {
         val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() && frameHosts.isEmpty()
 
@@ -159,6 +161,18 @@ object PageInspector {
     try { window.RTCPeerConnection = undefined; window.webkitRTCPeerConnection = undefined; } catch (e) {}
     try { delete window.RTCDataChannel; } catch (e) {}
     var contentType = d.contentType || '';
+    // The rule that survives a rename: the front end can call its files anything it likes,
+    // but the library it loads still publishes these globals on window.
+    var proxyGlobal = '';
+    try {
+      if (window.__uv${'$'}config) { proxyGlobal = '__uv${'$'}config'; }
+      else if (window.__scramjet_controller) { proxyGlobal = '__scramjet_controller'; }
+      else if (window.__scramjet_controller_channel) { proxyGlobal = '__scramjet_controller_channel'; }
+      else if (window.__get${'$'}) { proxyGlobal = '__get${'$'}'; }
+      else if (window.__set${'$'}) { proxyGlobal = '__set${'$'}'; }
+      else if (window.__proc${'$'}Script) { proxyGlobal = '__proc${'$'}Script'; }
+      else if (window.__bareMux) { proxyGlobal = '__bareMux'; }
+    } catch (e) {}
     var title = d.title || '';
     var meta = '';
     var ms = d.querySelectorAll('meta[name=description],meta[name=keywords],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:description"]');
@@ -168,6 +182,7 @@ object PageInspector {
       t: text.length,
       tx: text.length > 40000 ? text.substring(0, 40000) : text,
       ct: contentType,
+      px: proxyGlobal,
       ti: title.substring(0, 500),
       me: meta.substring(0, 2000),
       s: hostsOf('script[src]'),
@@ -202,6 +217,7 @@ object PageInspector {
                 title = json.optString("ti", ""),
                 meta = json.optString("me", ""),
                 contentType = json.optString("ct", ""),
+                proxyGlobal = json.optString("px", ""),
             )
         } catch (e: Exception) {
             emptyVerdict(url)

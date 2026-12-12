@@ -29,22 +29,37 @@ Asked in this order. The first line that answers decides the page.
    made deliberately. The allowlist, the essentials and the vetted namespaces are asked first,
    so classroom.google.com, help.github.com, learn.microsoft.com and education.gov.eg are
    never touched.
-9. **The object-storage class** (`ObjectStorageRule`). Decided after load, on the response
+9. **The proxy signature shapes** (`ProxySignatureRule`). A scheme inside a path segment, a
+   stock asset path (`/uv/uv.config.js`, `/scramjet/scramjet.js`, `/~/sj/`), a control or
+   transport endpoint at the root (`/newsession`, `/bare/v3/`, `/wisp/`), and a named
+   parameter or bare query holding an absolute URL. The five shapes the research flagged as
+   dangerous are shipped only in their gated form: `?q=` and `?url=` need a value that
+   decodes to an absolute http(s) URL, `/main/` and `/gateway` are matched only through the
+   scheme-in-path rule, and a bare `/session` is not matched at all. Nothing marked as recall
+   in the research is shipped.
+   The transport endpoints are the rule expected to live longest, and that is the reason it
+   sits this high: a proxy that writes its own transport leaves the TompHTTP and Wisp
+   ecosystem entirely, and then no off-the-shelf front end works with its backend, so when
+   something gets through this is the rule to defend first.
+10. **The object-storage class** (`ObjectStorageRule`). Decided after load, on the response
    content type: a bucket that serves a web page is closed for good, an object download or an
    asset on the same bucket is not touched. Main frame only.
-10. **Shared hosting** (`shared-hosting-h64.bin`). A host where anyone can publish, so the
+11. **Shared hosting** (`shared-hosting-h64.bin`). A host where anyone can publish, so the
    address alone proves nothing.
-11. **The allowlist** (`safe-domains-h64.bin`) and **the essentials** (`essentials-h64.bin`):
+12. **The allowlist** (`safe-domains-h64.bin`) and **the essentials** (`essentials-h64.bin`):
    open. The essentials also carry the government and university namespaces in
    `vetted-namespaces.txt`.
-12. **The known-sites table** (`known-h64.bin`, built by `tools/build-known.py`): open. This is
+13. **The known-sites table** (`known-h64.bin`, built by `tools/build-known.py`): open. This is
     the popularity layer and it decides only the default. It sits below every class above and
     can never reopen one.
-13. **Everything else**: blocked at the password page. Opening it with the password writes it
+14. **Everything else**: blocked at the password page. Opening it with the password writes it
     to the allowlist, so it stays open.
 
 ## Rules that cross the chain
 
+- **The proxy globals.** The inspector reads the library globals after load and closes the
+  page when one is defined, because a front end can rename its files but not the library's
+  own globals. A page the tables allow is never closed by this.
 - **The shape rule yields.** The empty-page shell rule (`PageInspector`) is the only rule that
   yields to the allowlist and the essentials, because a bank or a government site can
   legitimately render empty. It does not yield to anything else and no other class yields.

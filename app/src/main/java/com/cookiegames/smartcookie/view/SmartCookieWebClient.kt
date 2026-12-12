@@ -1558,6 +1558,13 @@ class SmartCookieWebClient(
                     showPolicyPage(view, url, NavBlockReason.OBJECT_STORAGE)
                     return@evaluateJavascript
                 }
+                // The rule that survives a rename: the page defined a proxy library's own
+                // global, whatever its files are called. A page the tables allow is never
+                // closed here, so a real site that ships one of these names is safe.
+                if (!pageAllowed && verdict.proxyGlobal.isNotEmpty()) {
+                    showPolicyPage(view, url, NavBlockReason.PROXY)
+                    return@evaluateJavascript
+                }
             }
             // The words. Four layers: the title, the address' own words, the metadata and
             // the body, with the accessibility tree's text added to the body because that is

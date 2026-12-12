@@ -1,0 +1,121 @@
+package com.safeweb.browser.policy
+
+import java.net.URLDecoder
+
+/**
+ * The shape of a proxy in the address itself.
+ *
+ * Built from the signature research, in the order that matters: the rules with the highest
+ * coverage and the lowest false-positive cost first. Only shapes the research verified are
+ * here. Rows it marked as recall are not shipped as signatures.
+ *
+ * What is deliberately not here, because each one costs real sites:
+ *  - a bare `/session`, `/main/` or `/gateway` in a path. All three are ordinary on real
+ *    sites. `/gateway` and `/main/` are only matched when they carry an absolute URL, which
+ *    is rule 1, and `/session` is not matched at all.
+ *  - `?q=` on its own. It is the most common search parameter on the web, so it counts only
+ *    when its value decodes to an absolute http(s) URL.
+ *  - history.replaceState on load, data: or blob: iframes on their own, document.domain, and a
+ *    service worker at root on its own. Ordinary web plumbing, all four.
+ *
+ * The transport endpoints (`/bare/v1|v2|v3/`, `/wisp/`) are here because the research expects
+ * them to live longest: a proxy that writes its own transport leaves the TompHTTP and Wisp
+ * ecosystem entirely, and then no off-the-shelf front end works with its backend. When
+ * something gets through, defend this rule first.
+ */
+object ProxySignatureRule {
+
+    /** The stock asset paths. A prefix alone is never enough: `/uv/` needs its file name. */
+    private val ASSETS = listOf(
+        "/uv/uv.bundle.js",
+        "/uv/uv.config.js",
+        "/uv/uv.sw.js",
+        "/uv/uv.handler.js",
+        "/uv/uv.client.js",
+        "/uv/sw.js",
+        "/uv/service/",
+        "/scramjet/scramjet.js",
+        "/scramjet/scramjet.wasm",
+        "/controller/controller.inject.js",
+        "/controller/controller.api.js",
+        "/~/sj/",
+        "/rammerhead.js",
+    )
+
+    /** Control endpoints, matched at the origin root only. */
+    private val CONTROL = listOf(
+        "/newsession",
+        "/needpassword",
+        "/sessionexists",
+        "/editsession",
+        "/deletesession",
+        "/mainport",
+        "/garbagecollect",
+        "/bare/v1/",
+        "/bare/v2/",
+        "/bare/v3/",
+        "/wisp/",
+    )
+
+    /** Named parameters that carry a proxied target. Each still has to hold an absolute URL. */
+    private val URL_PARAMS = setOf("u", "url", "_proxurl", "quest")
+
+    private val SCHEMES = listOf("http://", "https://", "ws://", "wss://")
+
+    /** Which rule named this address, or null. */
+    fun hit(rawUrl: String): String? {
+        val uri = runCatching { java.net.URI(rawUrl) }.getOrNull() ?: return null
+        val rawPath = uri.rawPath ?: ""
+        val path = decode(rawPath).lowercase()
+
+        // 1. A scheme inside a path segment: /https://example.com, /main/https://..., and the
+        //    encoded forms of the same thing once they are decoded.
+        for (segment in path.split('/')) {
+            val trimmed = segment.trim()
+            if (SCHEMES.any { trimmed.startsWith(it) }) return "scheme-in-path"
+        }
+
+        // 4. The stock asset paths. These survive a rename of the front end only sometimes,
+        //    which is why the global check below exists as well.
+        val lowerPath = rawPath.lowercase()
+        for (asset in ASSETS) {
+            if (lowerPath.contains(asset) || path.contains(asset)) return "stock-asset:$asset"
+        }
+
+        // 5 and 6. Control and transport endpoints, at the root.
+        for (endpoint in CONTROL) {
+            if (path == endpoint || path == endpoint.trimEnd('/') || path.startsWith(endpoint)) {
+                return "control-endpoint:$endpoint"
+            }
+        }
+
+        // 2. A named parameter, or a bare query, holding an absolute URL.
+        val rawQuery = uri.rawQuery ?: return null
+        if (rawQuery.isEmpty()) return null
+        for (pair in rawQuery.split('&')) {
+            val name = decode(pair.substringBefore('=')).trim().lowercase()
+            val value = decode(pair.substringAfter('=', "")).trim()
+            if (!absolute(value)) continue
+            if (name.isEmpty()) return "bare-query-url"
+            if (name in URL_PARAMS) return "url-param:$name"
+            // The search parameter, gated on the value really being an address.
+            if (name == "q") return "url-param:q"
+        }
+        return null
+    }
+
+    private fun absolute(value: String): Boolean {
+        val v = value.lowercase()
+        return v.startsWith("http://") || v.startsWith("https://")
+    }
+
+    /** Decode once, and once more when the value was double-encoded. */
+    private fun decode(value: String): String {
+        var out = value
+        repeat(2) {
+            if (!out.contains('%')) return out
+            out = runCatching { URLDecoder.decode(out, "UTF-8") }.getOrDefault(out)
+        }
+        return out
+    }
+}

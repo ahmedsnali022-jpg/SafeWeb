@@ -245,6 +245,10 @@ class PolicyGate(context: Context) {
         if (userBlocks.blocks(host)) return NavBlockReason.HARD_BLOCKED
         if (policy.hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
         if (lock.isPermanentlyBlocked(host)) return NavBlockReason.HARD_BLOCKED
+        // The proxy signature shapes: a scheme in a path, a stock asset path, a control or
+        // transport endpoint, or a named parameter holding an absolute URL. Asked before any
+        // allowance, because a proxied page is not the site it claims to be.
+        if (ProxySignatureRule.hit(url) != null) return NavBlockReason.PROXY
         val userAllowed = lock.isAllowed(host)
         if (lock.hasPass(host)) return null
         if (userAllowed && !policy.isSuspect(host) && !policy.nameMatched(host)) return null
