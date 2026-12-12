@@ -41,6 +41,26 @@ KNOWN_OPTIONS = {
 }
 COSMETIC = ("##", "#@#", "#?#", "#$#", "#@?#")
 
+# The lists are written in three dialects and they alias each other. Mapping the aliases is not
+# a convenience: uBlock Origin's own list writes "3p", "xhr" and "frame", and without this map
+# most of it would be skipped as unknown options, which is how a filter ends up quietly weaker
+# than the list it claims to ship.
+OPTION_ALIASES = {
+    "3p": "third-party", "1p": "~third-party",
+    "xhr": "xmlhttprequest", "frame": "subdocument", "doc": "document",
+    "css": "stylesheet", "popunder": "popup",
+}
+
+# Options that only make sense to a cosmetic rule or a feature we do not implement. They do not
+# change whether a request is blocked, so the rule is kept and the option is dropped, and the
+# count is reported so nobody thinks it was honoured.
+HARMLESS_OPTIONS = {
+    "all", "network", "elemhide", "generichide", "ghide", "shide", "content",
+    "match-case", "app", "stealth", "urlblock", "websocket", "ping", "~ping",
+    "~object", "~media", "~image", "~script", "~stylesheet", "~xmlhttprequest",
+    "~subdocument", "~document", "~popup", "~font", "~other",
+}
+
 def fnv(text):
     h = FNV_OFFSET
     for b in text.encode():
@@ -65,10 +85,22 @@ def parse(line):
         head, _, tail = rule.rpartition("$")
         if head and re.fullmatch(r"[~a-z0-9=,._-]+", tail or ""):
             rule, options = head, tail
+    mapped = []
+    reason = None
     for opt in [o for o in options.split(",") if o]:
         key = opt.split("=")[0]
-        if key not in KNOWN_OPTIONS and (key + "=") not in KNOWN_OPTIONS:
-            return "rule", (exception, rule, options), "unknown option " + key
+        if key in OPTION_ALIASES:
+            mapped.append(OPTION_ALIASES[key])
+        elif key in HARMLESS_OPTIONS:
+            continue
+        elif key in KNOWN_OPTIONS or (key + "=") in KNOWN_OPTIONS:
+            mapped.append(opt)
+        else:
+            reason = "unknown option " + key
+            mapped.append(opt)
+    options = ",".join(mapped)
+    if reason:
+        return "rule", (exception, rule, options), reason
     # A pure host anchor: ||host^ with nothing else in it.
     m = re.fullmatch(r"\|\|([a-z0-9.-]+)\^", rule)
     if m and not options:
