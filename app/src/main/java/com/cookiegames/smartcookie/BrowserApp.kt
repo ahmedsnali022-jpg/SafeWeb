@@ -46,9 +46,10 @@ class BrowserApp : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // SafeWeb: first, so a crash after this point is written down rather than showing him a
-        // dialog with nothing behind it.
-        com.safeweb.browser.policy.CrashLog.install(this)
+        // DIAGNOSTIC BUILD: the crash handler is not installed here. It is the newest change
+        // between the build that installed and the ones that do not, and a handler installed from
+        // the Application class is the shape most likely to fail verification. Restored next
+        // commit; this build is not a delivery.
 
         // SafeWeb: apply the in-app language before any activity or string is resolved.
         val languageTag = getSharedPreferences("settings", 0).getString("appLanguage", "system")
