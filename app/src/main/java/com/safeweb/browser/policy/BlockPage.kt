@@ -274,7 +274,10 @@ object BlockPage {
         // itself, against namespaces whose registry vets who gets a name and against the
         // allowlist it ships. The page's own words are not evidence, so they are not asked.
         // Only the two pages where that check can pass get the button.
-        if (reason == NavBlockReason.NOT_LISTED || reason == NavBlockReason.WORD) {
+        // No check-again button on the not-listed page: he is right that it does nothing he can
+        // use, because the lists only change when the app does. The word page keeps it, where a
+        // page that has since changed its words can pass the second look.
+        if (reason == NavBlockReason.WORD) {
             actions.append(
                 link(
                     "safeweb://unlock?cmd=review&host=$encodedHost&u=$encodedUrl",

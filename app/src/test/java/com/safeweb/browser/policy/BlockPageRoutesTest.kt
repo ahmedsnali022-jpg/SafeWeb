@@ -80,7 +80,7 @@ class BlockPageRoutesTest {
         val html = page(NavBlockReason.NOT_LISTED, waitDays = 30, hasPassword = false)
         assertTrue("no wait route", html.contains("unlock?cmd=wait"))
         assertTrue("no permanent block", html.contains("unlock?cmd=block"))
-        assertTrue("no check again", html.contains("unlock?cmd=review"))
+        assertFalse("offered check-again, which does nothing he can use", html.contains("unlock?cmd=review"))
         assertTrue("no way back", html.contains("safeweb://back"))
         assertFalse("offered a password route with no password set", html.contains("unlock?cmd=password"))
         assertFalse("offered allow-for-ever", html.contains("unlock?cmd=allow"))
@@ -94,7 +94,7 @@ class BlockPageRoutesTest {
         assertTrue("no password route", html.contains("unlock?cmd=password"))
         assertTrue("no wait route", html.contains("unlock?cmd=wait"))
         assertTrue("no permanent block", html.contains("unlock?cmd=block"))
-        assertTrue("no check again", html.contains("unlock?cmd=review"))
+        assertFalse("offered check-again, which does nothing he can use", html.contains("unlock?cmd=review"))
         assertTrue("no way back", html.contains("safeweb://back"))
         assertFalse("offered allow-for-ever", html.contains("unlock?cmd=allow"))
     }
@@ -105,7 +105,7 @@ class BlockPageRoutesTest {
         assertFalse("offered a password route", html.contains("unlock?cmd=password"))
         assertFalse("offered a wait route", html.contains("unlock?cmd=wait"))
         assertTrue("no permanent block", html.contains("unlock?cmd=block"))
-        assertTrue("no check again", html.contains("unlock?cmd=review"))
+        assertFalse("offered check-again, which does nothing he can use", html.contains("unlock?cmd=review"))
         assertTrue("no way back", html.contains("safeweb://back"))
         assertTrue("does not say where to set one", html.contains("Parental controls"))
     }
