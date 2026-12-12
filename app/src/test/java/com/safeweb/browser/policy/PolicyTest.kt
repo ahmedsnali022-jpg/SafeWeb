@@ -160,15 +160,6 @@ class PolicyTest {
         assertNull(kind("https://www.bing.com/ck/a?u=https://xvideos.com"))
         assertNull(kind("https://www.youtube.com/redirect?q=https://xvideos.com"))
     }
-}
-
-/** Pulls "964,303" style counts out of the shipped MANIFEST. */
-private fun countIn(manifest: String, fileName: String): Int {
-    val line = manifest.lineSequence().firstOrNull { it.contains(fileName) } ?: return -1
-    val number = Regex("([0-9][0-9,]*)").find(line.substringAfter(fileName))?.groupValues?.get(1)
-        ?: Regex("([0-9][0-9,]*)").find(line)?.groupValues?.get(1)
-        ?: return -1
-    return number.replace(",", "").toInt()
 
     /**
      * The hole he described before he had seen the translate row: an allowed host is not an
@@ -214,4 +205,14 @@ private fun countIn(manifest: String, fileName: String): Int {
         val proof = LockState.PasswordProof(GateRule.Action.OPEN_WITH_PASSWORD, ByteArray(32))
         assertEquals(GateRule.Action.OPEN_WITH_PASSWORD, proof.action)
     }
+}
+
+/** Pulls "964,303" style counts out of the shipped MANIFEST. */
+private fun countIn(manifest: String, fileName: String): Int {
+    val line = manifest.lineSequence().firstOrNull { it.contains(fileName) } ?: return -1
+    val number = Regex("([0-9][0-9,]*)").find(line.substringAfter(fileName))?.groupValues?.get(1)
+        ?: Regex("([0-9][0-9,]*)").find(line)?.groupValues?.get(1)
+        ?: return -1
+    return number.replace(",", "").toInt()
+
 }
