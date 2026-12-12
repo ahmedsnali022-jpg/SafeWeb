@@ -655,10 +655,18 @@ class SmartCookieWebClient(
         com.safeweb.browser.policy.EngineStats.reset()
         // Decided once per page, off the accessibility thread: a host the tables settle is not
         // walked at all.
-        com.safeweb.browser.policy.Inspectable.wanted = runCatching {
-            val h = runCatching { Uri.parse(url).host?.lowercase()?.trimEnd('.') }.getOrNull()
-            h != null && !com.safeweb.browser.policy.LockState.isAllowed(h)
-        }.getOrDefault(false)
+        // Off the UI thread: the answer is a list lookup, but a page load must not wait for it,
+        // and until it arrives nothing is walked.
+        com.safeweb.browser.policy.Inspectable.wanted = false
+        val loadHost = runCatching { Uri.parse(url).host?.lowercase()?.trimEnd('.') }.getOrNull()
+        if (loadHost != null) {
+            Thread({
+                val settled = runCatching {
+                    com.safeweb.browser.policy.LockState.get(activity).isAllowed(loadHost)
+                }.getOrDefault(true)
+                com.safeweb.browser.policy.Inspectable.wanted = !settled
+            }, "inspectable").apply { isDaemon = true }.start()
+        }
         injectCosmetic(view)
         errored = true
         if(isPackageInstalled(activity.resources.getString(R.string.ytdl_package_name), activity.packageManager) && stringContainsItemFromList(url, knownUndetectedVideoUrls)){
