@@ -61,6 +61,9 @@ class LocalSocks5(
         }
     }
 
+    /** The port actually bound, which matters when the caller asked for an ephemeral one. */
+    val boundPort: Int get() = server?.localPort ?: -1
+
     fun stop() {
         running = false
         try { server?.close() } catch (e: Exception) { }

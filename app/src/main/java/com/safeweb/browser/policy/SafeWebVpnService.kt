@@ -226,19 +226,25 @@ class SafeWebVpnService : VpnService() {
                 } catch (e: Throwable) {
                     false
                 }
-                if (alive) continue
-                Log.w(TAG, "the tunnel stopped answering")
-                closeTunnel()
-                if (restarts >= 1) {
-                    recordState(this, STATE_FAILED)
-                    socks?.stop()
-                    stopSelf()
-                    break
+                when (VpnWatchdog.next(alive, restarts)) {
+                    VpnWatchdog.Action.CONTINUE -> continue
+                    VpnWatchdog.Action.RESTART -> {
+                        Log.w(TAG, "the tunnel stopped answering; restarting once")
+                        closeTunnel()
+                        restarts++
+                        stopping = false
+                        if (tun == null) establish()
+                        if (tun == null) break
+                    }
+                    VpnWatchdog.Action.GIVE_UP -> {
+                        Log.w(TAG, "the tunnel stopped answering twice; giving up")
+                        closeTunnel()
+                        recordState(this, STATE_FAILED)
+                        socks?.stop()
+                        stopSelf()
+                        break
+                    }
                 }
-                restarts++
-                stopping = false
-                if (tun == null) establish()
-                if (tun == null) break
             }
         }, "safeweb-vpn-watchdog")
         thread.isDaemon = true
