@@ -1,0 +1,59 @@
+# The Egypt seed for the known-sites table.
+#
+# Source: Similarweb's country ranking for Egypt, fetched 2026-12-12 from
+# https://www.similarweb.com/top-websites/egypt/ (top 50, by visits).
+#
+# Why it exists: the global ranking puts local Egyptian news, shops and services well below
+# the cut, so a normal day of his browsing would stop him on sites that are obviously ordinary
+# in Egypt. This list closes that gap. It is a seed, not a permanent truth: refresh it from the
+# same URL when the table is rebuilt, and keep the date in this header.
+#
+# Entries in a hard class stay blocked no matter that they appear here. That is the policy
+# order, not a property of this file: pornhub.com and the other adult entries below are listed
+# because Similarweb lists them, and the adult class closes them anyway.
+
+google.com
+youtube.com
+facebook.com
+melbetegypt.com
+chatgpt.com
+instagram.com
+x.com
+whatsapp.com
+amazon.eg
+pornhub.com
+luckypick.top
+tiktok.com
+gemini.google.com
+koselarab.com
+xhamster.com
+filgoal.com
+mrenglishawy.com
+yallakora.com
+zebawy.com
+xnxx.com
+youm7.com
+claude.ai
+eporner.com
+xhopen.com
+noon.com
+linkedin.com
+vodafone.com.eg
+bassthalk.com
+araplhn.org
+masrawy.com
+wikipedia.org
+mycima.cc
+islamweb.net
+instinct.com
+stripchat.com
+cimalight.co
+albumaty.com
+ixxx.com
+xvideos.com
+arbada.com
+asiafilm.org
+ahwaktv.net
+sexnyk.com
+abdelmaaboud.com
+elbalad.news

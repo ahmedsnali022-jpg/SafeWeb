@@ -89,12 +89,16 @@ sha256:
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
   e2cb4147953f314a94aade0a58a51526ce64a5116582484692dbdd899c4df092    15017576  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
+4784a872687241e583b9857155f76840e006f1524b4cd36294e773bf3f7bb182    402744  tables/known-h64.bin
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  8842d2ba163aa8aea326520c40a4f789d0f77b43a5d63279acbde4dba3eeee0c     7675616  tables/safe-domains-h64.bin
+67834f8bead0bd9f01fe446335bbd3abd492a3033e18057b5e677f13e60268ef   7675608  tables/safe-domains-h64.bin
   2a6b809380b3ece13f891fc6c0c0918eb88e05986caa37a228e513083e645300      850497  tables/safe-domains-removed.txt
   c20bea7d806c03c6c2b896df0e9fc00660c0374b6cb4428b577d1b5b0fcb2357        8426  tables/safe-domains-stats.json
   811d7b389abba989c6bd0373641fa84e87cee8c2bf74f9c7ef9dbbaeb72a8d81       37888  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
+
+known-h64.bin is built by tools/build-known.py from Tranco list 5635N (2026-12-11),
+its .eg entries, and the Egypt seed in tools/known-egypt-seed.txt.

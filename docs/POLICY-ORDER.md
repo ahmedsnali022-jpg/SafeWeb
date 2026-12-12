@@ -1,0 +1,64 @@
+# The policy order, in one place
+
+This is the decision chain as it runs, in the order it runs, written down so the next change
+does not have to be reconstructed from the code. `SafeDomainTable.navigationDecision` is the
+function that implements it; `PolicyGate.navigationVerdict` is what calls it for a top-level
+navigation.
+
+## Top-level navigation
+
+Asked in this order. The first line that answers decides the page.
+
+1. **The user's own block list** (`UserBlockList`). His word outranks everything below.
+2. **The hard-block table** (`hard-block-h64.bin`). Adult, gambling, scam and known-bad hosts.
+   No password, no wait, no exception, and no popularity entry can reopen one.
+3. **Adult suspect** (`adult-suspect-h64.bin`). Flagged by exactly one adult source.
+4. **The adult name rule** (`adult-name-terms.txt`). The host name itself says what it is.
+5. **The random-subdomain rule** (`RandomSubdomainRule`). A generated leftmost label on a
+   domain no other table carries: the shape of a rotating proxy front. Permanent.
+6. **The proxy class** (`ProxyClass`). Known proxy hosts and the paths every proxy library
+   asks for (`/uv/uv.config.js`, `/bare/v3/`, and the rest), on the page and on its files.
+   Permanent.
+7. **Blocked words** (`KeywordFilter`). The page text contained a blocked word.
+8. **Shared hosting** (`shared-hosting-h64.bin`). A host where anyone can publish, so the
+   address alone proves nothing.
+9. **The allowlist** (`safe-domains-h64.bin`) and **the essentials** (`essentials-h64.bin`):
+   open. The essentials also carry the government and university namespaces in
+   `vetted-namespaces.txt`.
+10. **The known-sites table** (`known-h64.bin`, built by `tools/build-known.py`): open. This is
+    the popularity layer and it decides only the default. It sits below every class above and
+    can never reopen one.
+11. **Everything else**: blocked at the password page. Opening it with the password writes it
+    to the allowlist, so it stays open.
+
+## Rules that cross the chain
+
+- **The shape rule yields.** The empty-page shell rule (`PageInspector`) is the only rule that
+  yields to the allowlist and the essentials, because a bank or a government site can
+  legitimately render empty. It does not yield to anything else and no other class yields.
+- **Subresources pass.** A picture, script, font or video is allowed unless the host is in a
+  hard class. A page on a known site is never broken because its assets come from somewhere
+  else, and the object-storage class applies to the main frame only.
+- **Suffix walk.** Every table is matched by walking the host's parent suffixes, so `www.`,
+  `m.` and country subdomains of a known registrable domain open with it.
+- **Two guards on the walk.** A public suffix is never in a table, so nothing opens on the
+  strength of `com` or `com.eg`. And a hit that lands on a shared-hosting host does not open
+  the space under it: `blogspot.com`, `wordpress.com`, `github.io`, `netlify.app`,
+  `vercel.app`, `pages.dev`, `wixsite.com`, `myshopify.com`, `duckdns.org` and the rest stay
+  shut even if a popularity list carries them, because otherwise anyone's free subdomain
+  would be a whitelisted site.
+- **The allowlist sits below shared hosting.** A host on a shared-hosting platform does not
+  open even when he has opened it with the password. That is deliberate.
+
+## State that survives a Clear storage
+
+`LockState` writes its signed state to app-private files, mirrored into `RestoreVault`, an
+encrypted file outside app data whose name is derived from the device identifiers. After a
+Clear storage the app finds it, checks the tag and restores before the first screen. Any
+failure comes up locked rather than open.
+
+## Waiting is being removed
+
+The unlisted wait and the shorten-the-wait lever are going, because with default deny a wait
+is a door that opens itself after a chosen number of hours without a password. The password
+route and the check button are what remain.
