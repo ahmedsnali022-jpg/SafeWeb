@@ -102,3 +102,16 @@
 -dontwarn androidx.window.sidecar.SidecarProvider
 -dontwarn androidx.window.sidecar.SidecarWindowLayoutInfo
 -dontwarn org.slf4j.impl.StaticLoggerBinder
+
+# SafeWeb: everything of ours, kept by name. The policy engine, the filter and the downloader are
+# reached from places R8 cannot see: the WebView's JavaScript bridge, the accessibility service,
+# reflection over androidx.webkit, and the block page's own links. A release build that renamed
+# any of them would fail at the moment a page needed it, which is worse than a bigger APK.
+-keep class com.safeweb.** { *; }
+-keep class com.cookiegames.smartcookie.view.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface
+-keepattributes *Annotation*
+-keepattributes Signature

@@ -79,7 +79,9 @@ jobs:
 
       - id: build
         name: Build debug APKs
-        run: set -o pipefail; ./gradlew :app:assembleBetaDebug :app:assembleScMainDebug --no-daemon --stacktrace -PsafewebBuildNumber=${{ github.run_number }} -PsafewebSha=${GITHUB_SHA:0:7} 2>&1 | tee -a build.log
+        # The release variant is the one worth keeping on a phone: signed with the same pinned
+        # key as the debug builds, so it installs over them and keeps their data, and minified.
+        run: set -o pipefail; ./gradlew :app:assembleBetaDebug :app:assembleBetaRelease :app:assembleScMainDebug --no-daemon --stacktrace -PsafewebBuildNumber=${{ github.run_number }} -PsafewebSha=${GITHUB_SHA:0:7} 2>&1 | tee -a build.log
 
       - id: tests
         name: Unit tests
@@ -92,6 +94,8 @@ jobs:
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
           echo "aapt2: $AAPT2"
           APK=$(ls app/build/outputs/apk/beta/debug/*.apk | head -1)
+          REL=$(ls app/build/outputs/apk/beta/release/*.apk 2>/dev/null | head -1)
+          if [ -n "$REL" ]; then echo "release apk: $REL"; "$AAPT2" dump badging "$REL" > /dev/null; fi
           echo "apk: $APK"
           "$AAPT2" dump badging "$APK" > /tmp/badging.txt
           head -5 /tmp/badging.txt
@@ -122,6 +126,7 @@ jobs:
           for attempt in 1 2 3 4; do
             if gh release create "build-${{ github.run_number }}" \
               $(ls app/build/outputs/apk/beta/debug/*.apk) \
+              $(ls app/build/outputs/apk/beta/release/*.apk 2>/dev/null) \
               $(ls app/build/outputs/apk/scMain/debug/*.apk) \
               --repo "${{ github.repository }}" \
               --title "SafeWeb build ${{ github.run_number }}" \
