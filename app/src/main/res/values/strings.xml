@@ -842,4 +842,6 @@
     <string name="start_menu_waiting">Waiting to open</string>
     <string name="block_ads_cosmetic">Hide in-page ads</string>
     <string name="block_ads_cosmetic_summary">Hides ad containers served from the site itself. Turn it off on a site that breaks.</string>
+    <string name="prot_timing_title">Page timing</string>
+    <string name="prot_timing_empty">No page measured yet. Open a page, then come back here.</string>
 </resources>

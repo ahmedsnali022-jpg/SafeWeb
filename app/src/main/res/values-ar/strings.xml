@@ -730,4 +730,6 @@
     <string name="start_menu_waiting">مستني تفتح</string>
     <string name="block_ads_cosmetic">إخفاء إعلانات الصفحة</string>
     <string name="block_ads_cosmetic_summary">بيخفي مساحات الإعلانات اللي بتيجي من نفس الموقع. اقفله لو موقع اتلخبط.</string>
+    <string name="prot_timing_title">وقت تحميل الصفحة</string>
+    <string name="prot_timing_empty">مفيش صفحة اتقاست لسه. افتح صفحة وارجع هنا.</string>
 </resources>

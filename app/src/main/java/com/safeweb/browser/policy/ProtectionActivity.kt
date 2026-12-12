@@ -117,12 +117,22 @@ class ProtectionActivity : AppCompatActivity() {
             }
             adsRow.addView(number(policy.adsCount, getString(R.string.prot_ads)))
             card.addView(adsRow)
-            card.addView(
-                label(
-                    getString(R.string.prot_footer, BuildConfig.BUILD_LABEL, now()),
-                    12, false, Gravity.END
-                )
+            val footer = label(
+                getString(R.string.prot_footer, BuildConfig.BUILD_LABEL, now()),
+                12, false, Gravity.END
             )
+            // Hidden readout: a long press on the version line shows the last page's own
+            // timings and whether the ad filter was on for that load.
+            footer.setOnLongClickListener {
+                val reading = PageTiming.last(this)
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.prot_timing_title)
+                    .setMessage(reading ?: getString(R.string.prot_timing_empty))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                true
+            }
+            card.addView(footer)
             // The measured cost of inspecting a page: 8 ms reads as good, 60 ms as a problem.
             val cost = InspectionCost.label()
             if (cost.isNotEmpty()) {

@@ -371,6 +371,7 @@ class SmartCookieWebClient(
         // Again once the page settles: a page that builds itself in pieces has no head to
         // append to at the first call, and the script refuses to add a second copy.
         injectCosmetic(view)
+        recordTiming(view, url)
         // SafeWeb: the word filter. The visible text is read once the page has loaded, matched
         // against the bundled list and the user's own words, and a hit closes the page with the
         // final block page. The site itself is not blacklisted.
@@ -1230,6 +1231,20 @@ class SmartCookieWebClient(
      * the shipped selector list and handed to the page as one string; the matching is the CSS
      * engine's work, not ours.
      */
+    /**
+     * Asks the page what its own Performance API says and keeps the last reading, so the hidden
+     * readout in Protection can show it. Nothing here is timed by us.
+     */
+    private fun recordTiming(view: WebView, url: String) {
+        val host = runCatching { Uri.parse(url).host }.getOrNull()?.lowercase() ?: return
+        val filterOn = userPreferences.cosmeticFilterEnabled
+        runCatching {
+            view.evaluateJavascript(com.safeweb.browser.policy.PageTiming.script()) { reading ->
+                com.safeweb.browser.policy.PageTiming.record(activity, host, reading, filterOn)
+            }
+        }
+    }
+
     private fun injectCosmetic(view: WebView) {
         if (!userPreferences.cosmeticFilterEnabled) return
         val script = com.safeweb.browser.policy.CosmeticFilter.styleScript()
