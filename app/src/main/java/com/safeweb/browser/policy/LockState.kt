@@ -47,6 +47,8 @@ class LockState private constructor(private val context: Context) {
          * can say which is which and he can take one back the same way.
          */
         val reviewOpened: MutableSet<String> = mutableSetOf(),
+        /** Hosts whose wait the review button already shortened once. One per host, for good. */
+        val shortenedWaits: MutableSet<String> = mutableSetOf(),
         val passes: MutableMap<String, Long> = mutableMapOf(),
         var salt: String = "",
         var hash: String = "",
@@ -157,6 +159,39 @@ class LockState private constructor(private val context: Context) {
         snapshot.lastSeen = now
         persist()
         deadline - now
+    }
+
+    /**
+     * Whether the review button can still shorten this site's wait. It cannot when the wait is
+     * already an hour or less, and it cannot twice: the record of a shortening is permanent, so
+     * the button cannot be pressed over and over to walk the wait down to nothing.
+     */
+    fun waitCanBeShortened(host: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        val key = host.lowercase().trimEnd('.')
+        if (key in snapshot.shortenedWaits) return@synchronized false
+        unlistedWaitRemaining(host) > SHORT_WAIT_MINUTES * 60_000L
+    }
+
+    /**
+     * The one shortening the review button offers: a wait longer than an hour becomes an hour,
+     * once per host. It never removes the wait and it cannot be repeated.
+     */
+    fun shortenWait(host: String) = synchronized(lock) {
+        ensureLoaded()
+        val key = host.lowercase().trimEnd('.')
+        if (key in snapshot.shortenedWaits) return@synchronized
+        val now = System.currentTimeMillis()
+        val deadline = snapshot.waits[key] ?: return@synchronized
+        if (deadline <= now) return@synchronized
+        val target = now + SHORT_WAIT_MINUTES * 60_000L
+        if (deadline > target) {
+            snapshot.waits[key] = target
+            snapshot.waitStarts[key] = now
+        }
+        snapshot.shortenedWaits.add(key)
+        snapshot.lastSeen = now
+        persist()
     }
 
     /** Milliseconds left on this site's wait, 0 when it is not waiting. */
@@ -454,6 +489,7 @@ class LockState private constructor(private val context: Context) {
             merged.unlistedWaitMinutes = maxOf(merged.unlistedWaitMinutes, parsed.unlistedWaitMinutes)
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
             merged.reviewOpened.addAll(parsed.reviewOpened)
+            merged.shortenedWaits.addAll(parsed.shortenedWaits)
         }
         merged.allowed.removeAll(merged.blocked)
         merged.reviewOpened.retainAll(merged.allowed)
@@ -523,6 +559,7 @@ class LockState private constructor(private val context: Context) {
             put("blocked", org.json.JSONArray(snapshot.blocked.toList()))
             put("allowed", org.json.JSONArray(snapshot.allowed.toList()))
             put("reviewOpened", org.json.JSONArray(snapshot.reviewOpened.toList()))
+            put("shortenedWaits", org.json.JSONArray(snapshot.shortenedWaits.toList()))
             put("salt", snapshot.salt)
             put("hash", snapshot.hash)
             put("passMinutes", snapshot.passMinutes)
@@ -571,6 +608,12 @@ class LockState private constructor(private val context: Context) {
             }
             json.optJSONObject("passes")?.let { obj ->
                 for (key in obj.keys()) snap.passes[key.lowercase()] = obj.optLong(key)
+            }
+            json.optJSONArray("shortenedWaits")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val value = arr.optString(i, "").lowercase().trimEnd('.')
+                    if (value.isNotEmpty()) snap.shortenedWaits.add(value)
+                }
             }
             json.optJSONArray("reviewOpened")?.let { arr ->
                 for (i in 0 until arr.length()) {
@@ -626,6 +669,8 @@ class LockState private constructor(private val context: Context) {
         /** The pass a wait grants when the password is used from the Waiting screen. */
         const val DEFAULT_PASS_MINUTES = 10
         const val MAX_PASS_MINUTES = 120
+        /** What the review button can shorten a wait to, once. */
+        const val SHORT_WAIT_MINUTES = 60
         const val MAX_UNLISTED_WAIT_MINUTES = 7 * 24 * 60
         /** The one-list pass: one visit's worth, fixed, and it dies with the process. */
         const val SUSPECT_PASS_MINUTES = 15

@@ -1166,12 +1166,33 @@ class SmartCookieWebClient(
                 gate.lock().openByReview(host)
                 smartCookieView.reload()
             }
-            is ReviewVetting.Verdict.Fail -> MaterialAlertDialogBuilder(activity)
-                .setTitle(activity.getString(R.string.safeweb_review_title))
-                .setMessage(activity.getString(verdict.message))
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            is ReviewVetting.Verdict.Fail -> showReviewFail(host, verdict.message)
         }
+    }
+
+    /**
+     * The address check said no, so the site stays closed and the line says which test it did
+     * not meet. The one thing on offer is shortening the wait to an hour, once per host and
+     * behind the password: without that it would be a way to skip the wait he chose by tapping
+     * twice, and pressing it again does nothing.
+     */
+    private fun showReviewFail(host: String, message: Int) {
+        val lockState = gate.lock()
+        val builder = MaterialAlertDialogBuilder(activity)
+            .setTitle(activity.getString(R.string.safeweb_review_title))
+            .setMessage(activity.getString(message))
+        if (lockState.hasPassword() && lockState.waitCanBeShortened(host)) {
+            builder.setPositiveButton(activity.getString(R.string.safeweb_review_shorten)) { _, _ ->
+                askPassword(activity.getString(R.string.safeweb_review_shorten_note)) { state ->
+                    state.shortenWait(host)
+                    smartCookieView.reload()
+                }
+            }
+            builder.setNegativeButton(android.R.string.cancel, null)
+        } else {
+            builder.setPositiveButton(android.R.string.ok, null)
+        }
+        builder.show()
     }
 
     private fun promptForPassword(host: String) = askPassword(null) { lockState ->
