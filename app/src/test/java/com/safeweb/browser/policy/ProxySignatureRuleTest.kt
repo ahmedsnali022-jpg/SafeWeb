@@ -52,7 +52,10 @@ class ProxySignatureRuleTest {
 
     @Test
     fun theSignatureShapesAreNamed() {
-        for (url in proxies) assertNotNull(url, ProxySignatureRule.hit(url))
+        // Every unnamed shape in one message: a per-URL assertion only ever names the first one,
+        // and the build log is where this gets read.
+        val unnamed = proxies.filter { ProxySignatureRule.hit(it) == null }
+        assertTrue("shapes not named: $unnamed", unnamed.isEmpty())
     }
 
     @Test
