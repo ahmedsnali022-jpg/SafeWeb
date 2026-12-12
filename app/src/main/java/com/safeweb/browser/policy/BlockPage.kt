@@ -170,6 +170,7 @@ object BlockPage {
             reason == NavBlockReason.SHELL ||
             reason == NavBlockReason.OBJECT_STORAGE ||
             reason == NavBlockReason.BAIT_WORD ||
+            reason == NavBlockReason.SCHEME ||
             reason == NavBlockReason.SHARED_HOSTING
 
         val actions = StringBuilder()

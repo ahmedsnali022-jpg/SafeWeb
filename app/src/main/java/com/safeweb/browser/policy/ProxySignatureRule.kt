@@ -80,10 +80,9 @@ object ProxySignatureRule {
 
         // 1. A scheme inside a path segment: /https://example.com, /main/https://..., and the
         //    encoded forms of the same thing once they are decoded.
-        for (segment in path.split('/')) {
-            val trimmed = segment.trim()
-            if (SCHEMES.any { trimmed.startsWith(it) }) return "scheme-in-path"
-        }
+        // Searched in the path as a whole: splitting on '/' cuts "https://" into "https:" and an
+        // empty segment, so the split form never saw the shape it was looking for.
+        if (SCHEMES.any { path.contains(it) }) return "scheme-in-path"
 
         // 4. The stock asset paths. These survive a rename of the front end only sometimes,
         //    which is why the global check below exists as well.
