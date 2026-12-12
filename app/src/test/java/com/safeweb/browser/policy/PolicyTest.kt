@@ -133,7 +133,7 @@ class PolicyTest {
 
     private val allowed = setOf("wikipedia.org", "google.com", "bbc.co.uk")
     private fun isAllowed(host: String) = host in allowed || allowed.any { host.endsWith(".$it") }
-    private fun kind(url: String) = ProxyClass.classify(url, false, ::isAllowed)?.kind
+    private fun kind(url: String) = ProxyClass.classify(url, ::isAllowed)?.kind
 
     @Test
     fun translatorAndCacheAndIpfsAreCaught() {

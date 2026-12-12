@@ -201,7 +201,7 @@ class PolicyGate(context: Context) {
                     return null
                 }
 
-                val proxy = ProxyClass.classify(uri.toString(), userAllowed) { target ->
+                val proxy = ProxyClass.classify(uri.toString()) { target ->
                     policy.navigationDecision(target) == NavBlockReason.NONE
                 }
                 if (proxy != null) {
@@ -281,7 +281,9 @@ class PolicyGate(context: Context) {
         if (ProxySignatureRule.hit(url) != null) return NavBlockReason.PROXY
         val userAllowed = lock.isAllowed(host)
         if (lock.hasPass(host)) return null
-        val proxy = ProxyClass.classify(url, userAllowed) { target ->
+        // The carrier's own allowance is deliberately not passed in: a trusted host does not
+        // make a trusted URL.
+        val proxy = ProxyClass.classify(url) { target ->
             policy.navigationDecision(target) == NavBlockReason.NONE
         }
         if (proxy != null) return NavBlockReason.PROXY

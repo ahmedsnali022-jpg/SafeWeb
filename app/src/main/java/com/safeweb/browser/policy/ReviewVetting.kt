@@ -83,7 +83,8 @@ object ReviewVetting {
             NavBlockReason.SHARED_HOSTING -> return Verdict.Fail(R.string.safeweb_review_fail_blocked)
             else -> Unit
         }
-        val proxy = ProxyClass.classify(url, userAllowed) { target ->
+        // A trusted carrier is not a trusted URL, so its allowance is not passed in.
+        val proxy = ProxyClass.classify(url) { target ->
             policy.navigationDecision(target) == NavBlockReason.NONE
         }
         if (proxy != null) return Verdict.Fail(R.string.safeweb_review_fail_blocked)

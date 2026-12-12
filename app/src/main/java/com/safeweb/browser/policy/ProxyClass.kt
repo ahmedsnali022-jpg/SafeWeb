@@ -108,7 +108,7 @@ object ProxyClass {
         return null
     }
 
-    fun classify(url: String, carrierAllowed: Boolean, isAllowed: (String) -> Boolean): Hit? {
+    fun classify(url: String, isAllowed: (String) -> Boolean): Hit? {
         val uri = parse(url) ?: return null
         val host = uri.host
         val path = uri.path
@@ -153,11 +153,15 @@ object ProxyClass {
         // returns to, and the destination is checked when it is navigated to, so closing
         // the carrier would close Google's own links and every sign-in that names a
         // return address.
-        if (!carrierAllowed) {
-            val target = embeddedTarget(uri, host)
-            if (target != null && !isAllowed(target)) {
-                return Hit(Kind.URL_BOX, "a link that asks a server to fetch $target")
-            }
+        // This used to be skipped when the carrier host was allowed, on the reasoning that an
+        // allowlisted host carrying an address is a search engine or a sign-in return URL. That
+        // was wrong in the one way that matters: a trusted host is not a trusted URL, and an
+        // allowed domain hosting a proxy could carry any address past the gate. The cases that
+        // reasoning protected are handled inside embeddedTarget, which does not read a search
+        // host's query or a known redirector as a URL box.
+        val target = embeddedTarget(uri, host)
+        if (target != null && !isAllowed(target)) {
+            return Hit(Kind.URL_BOX, "a link that asks a server to fetch $target")
         }
         return null
     }
