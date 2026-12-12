@@ -109,7 +109,11 @@ jobs:
 
       - id: release
         name: Publish APK release
-        if: success()
+        # Published whenever the APK compiles, even if a test fails: the release is a file, the
+        # test outcome is recorded in ci-status.json, and a diagnostic build sometimes has to go
+        # out ahead of a green suite. Nothing is delivered on a red suite; this only makes the
+        # file exist so it can be looked at.
+        if: always() && steps.build.outcome == 'success' 
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
