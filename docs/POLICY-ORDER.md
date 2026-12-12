@@ -133,3 +133,5 @@ door that opens itself after a chosen number of hours without a password. `Polic
 longer starts a wait and no longer honours a stored one, the block page no longer promises
 one, and the picker is out of Protection. What remains is the password route, which is
 remembered, and the check button, which only appears where it can pass.
+
+<!-- ci probe 2026-12-12T09:08:33Z -->
