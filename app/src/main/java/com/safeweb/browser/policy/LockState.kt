@@ -779,7 +779,7 @@ class LockState private constructor(private val context: Context) {
         /** The wait on a site on no list: an hour at the shortest, a week at the longest. */
         /** One week. Below this the countdown is a door that opens itself too easily. */
         const val MIN_UNLISTED_WAIT_MINUTES = 7 * 24 * 60
-        const val DEFAULT_UNLISTED_WAIT_MINUTES = 14 * 24 * 60
+        const val DEFAULT_UNLISTED_WAIT_MINUTES = 30 * 24 * 60
         /** One month. Above this he is not choosing a wait, he is forgetting the site. */
         const val MAX_UNLISTED_WAIT_MINUTES = 30 * 24 * 60
         /** The pass a wait grants when the password is used from the Waiting screen. */
@@ -789,7 +789,6 @@ class LockState private constructor(private val context: Context) {
         const val SHORT_WAIT_MINUTES = 60
         /** How much of the change log is kept. */
         const val MAX_LOG_ENTRIES = 200
-        const val MAX_UNLISTED_WAIT_MINUTES = 7 * 24 * 60
         /** The one-list pass: one visit's worth, fixed, and it dies with the process. */
         const val SUSPECT_PASS_MINUTES = 15
 
