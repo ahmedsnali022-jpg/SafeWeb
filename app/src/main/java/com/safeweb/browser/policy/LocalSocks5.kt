@@ -126,7 +126,12 @@ class LocalSocks5(
             if (portHigh < 0 || portLow < 0) return
             val targetPort = (portHigh shl 8) or portLow
 
-            // UDP is not carried in this build, and saying so is immediate for the app.
+            // UDP is carried for DNS only. Everything else on UDP gets "command not
+            // supported", which is immediate for the app and makes QUIC fall back to TCP.
+            if (command == 0x03) {
+                udpAssociate(client, output)
+                return
+            }
             if (command != 0x01) {
                 reply(output, 0x07)
                 return
@@ -158,6 +163,127 @@ class LocalSocks5(
             try { client.close() } catch (e: Exception) { }
             workers.remove(Thread.currentThread())
         }
+    }
+
+    /**
+     * UDP for DNS, and nothing else. hev sends a SOCKS5 UDP datagram per packet; we answer the
+     * ones addressed to port 53 from the shipped tables and drop the rest, so a QUIC attempt
+     * fails immediately and the app falls back to TCP.
+     */
+    private fun udpAssociate(client: Socket, output: OutputStream) {
+        val relay = java.net.DatagramSocket(0, InetAddress.getByName("127.0.0.1"))
+        val replyPort = relay.localPort
+        // Success, with the relay's own address so hev knows where to send datagrams.
+        output.write(
+            byteArrayOf(
+                0x05, 0x00, 0x00, 0x01, 127, 0, 0, 1,
+                ((replyPort shr 8) and 0xFF).toByte(), (replyPort and 0xFF).toByte(),
+            ),
+        )
+        output.flush()
+        val upstream = java.net.DatagramSocket().also { protect(it) }
+        val buffer = ByteArray(4096)
+        relay.soTimeout = 60_000
+        try {
+            while (running && !client.isClosed) {
+                val packet = java.net.DatagramPacket(buffer, buffer.size)
+                try {
+                    relay.receive(packet)
+                } catch (e: Exception) {
+                    continue
+                }
+                val data = packet.data.copyOf(packet.length)
+                val parsed = parseUdpRequest(data) ?: continue
+                if (parsed.port != 53) continue                // UDP is DNS only
+                val payload = parsed.payload
+                val name = DnsPacket.questionName(payload, payload.size) ?: continue
+                val answer = try {
+                    if (blocked(name)) {
+                        DnsPacket.nxdomain(payload, payload.size)
+                    } else {
+                        forwardDns(upstream, payload)
+                    }
+                } catch (e: Exception) {
+                    null
+                } ?: continue
+                val wrapped = wrapUdpRequest(data, parsed.headerLength, answer)
+                relay.send(
+                    java.net.DatagramPacket(wrapped, wrapped.size, packet.address, packet.port),
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "udp associate ended: ${e.javaClass.simpleName}")
+        } finally {
+            try { relay.close() } catch (e: Exception) { }
+            try { upstream.close() } catch (e: Exception) { }
+        }
+    }
+
+    /** host, port, payload, header length, from a SOCKS5 UDP request datagram. */
+    private fun parseUdpRequest(data: ByteArray): UdpRequest? {
+        if (data.size < 10) return null
+        if (data[2].toInt() != 0) return null                  // fragments are not supported
+        val type = data[3].toInt() and 0xFF
+        var offset = 4
+        val host = when (type) {
+            0x01 -> {
+                if (data.size < offset + 4 + 2) return null
+                val h = InetAddress.getByAddress(data.copyOfRange(offset, offset + 4)).hostAddress
+                offset += 4
+                h
+            }
+            0x03 -> {
+                val length = data[offset].toInt() and 0xFF
+                if (data.size < offset + 1 + length + 2) return null
+                val h = String(data, offset + 1, length, Charsets.UTF_8)
+                offset += 1 + length
+                h
+            }
+            0x04 -> {
+                if (data.size < offset + 16 + 2) return null
+                val h = InetAddress.getByAddress(data.copyOfRange(offset, offset + 16)).hostAddress
+                offset += 16
+                h
+            }
+            else -> return null
+        } ?: return null
+        val port = ((data[offset].toInt() and 0xFF) shl 8) or (data[offset + 1].toInt() and 0xFF)
+        offset += 2
+        if (offset > data.size) return null
+        return UdpRequest(host.lowercase().trimEnd('.'), port, data.copyOfRange(offset, data.size), offset)
+    }
+
+    private class UdpRequest(
+        val host: String,
+        val port: Int,
+        val payload: ByteArray,
+        val headerLength: Int,
+    )
+
+    /** The same request header, with our answer in place of the query. */
+    private fun wrapUdpRequest(data: ByteArray, headerLength: Int, answer: ByteArray): ByteArray {
+        val out = ByteArray(headerLength + answer.size)
+        System.arraycopy(data, 0, out, 0, headerLength)
+        System.arraycopy(answer, 0, out, headerLength, answer.size)
+        return out
+    }
+
+    /** Ask the upstream resolver through the protected socket, with a hard bound. */
+    private fun forwardDns(socket: java.net.DatagramSocket, query: ByteArray): ByteArray? {
+        for (server in listOf("1.1.1.1", "8.8.8.8")) {
+            try {
+                val target = InetSocketAddress(InetAddress.getByName(server), 53)
+                socket.send(java.net.DatagramPacket(query, query.size, target))
+                socket.soTimeout = 2500
+                val response = ByteArray(4096)
+                val packet = java.net.DatagramPacket(response, response.size)
+                socket.receive(packet)
+                if (packet.length > 0) return response.copyOf(packet.length)
+            } catch (e: Exception) {
+                Log.w(TAG, "dns upstream $server: ${e.javaClass.simpleName}")
+            }
+        }
+        return null
     }
 
     /** Copies both ways until either end closes. */
