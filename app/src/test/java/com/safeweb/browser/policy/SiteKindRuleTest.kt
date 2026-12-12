@@ -35,6 +35,9 @@ class SiteKindRuleTest {
             SiteKindRule.publicService(
                 verdict(listOf("https://schema.org/Hospital"), listOf("www.mohp.gov.eg")),
                 "magdi-hospital.org",
+                // Stated here rather than loaded: a unit test has no asset table, and the point
+                // of this case is the link route, not where the namespaces come from.
+                namespaces = setOf("gov.eg", "gov", "edu.eg"),
             ),
         )
     }

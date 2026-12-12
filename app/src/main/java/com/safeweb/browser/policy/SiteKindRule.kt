@@ -22,6 +22,12 @@ import java.util.Locale
 object SiteKindRule {
 
     /** The types a public-service page declares about itself. */
+    /** Labels that say nothing about who the site is. */
+    private val GENERIC_LABELS = setOf(
+        "www", "www2", "web", "site", "portal", "home", "index", "login",
+        "gov", "edu", "com", "net", "org", "info",
+    )
+
     private val TYPES = setOf(
         "hospital",
         "medicalorganization",
@@ -123,23 +129,30 @@ object SiteKindRule {
     }
 
     /** True only when two independent signals agree. */
-    fun publicService(verdict: PageInspector.Verdict, host: String): Boolean {
+    fun publicService(
+        verdict: PageInspector.Verdict,
+        host: String,
+        namespaces: Set<String> = vettedNamespaces(),
+    ): Boolean {
         if (verdict.schemaTypes.isEmpty()) return false
         val type = verdict.schemaTypes
             .map { it.substringAfterLast('/').substringAfterLast('#').lowercase(Locale.US).trim() }
             .firstOrNull { it in TYPES }
             ?: return false
         if (type.isEmpty()) return false
-        if (verdict.vettedLinks.any { linkIsVetted(it) }) return true
+        if (verdict.vettedLinks.any { linkIsVetted(it, namespaces) }) return true
         // The second route: the page names itself after its own domain, which a throwaway
         // proxy front has no reason to do.
-        val label = host.lowercase(Locale.US).trimEnd('.').split('.').firstOrNull()
-            ?.replace("-", "")?.replace("_", "") ?: return false
-        if (label.length < 4) return false
+        // Every label, not just the leftmost: a real site is usually www.<name>.<tld>, and
+        // taking the leftmost label meant the naming route never fired for a www host.
+        val labels = host.lowercase(Locale.US).trimEnd('.').split('.')
+            .map { it.replace("-", "").replace("_", "") }
+            .filter { it.length >= 4 && it !in GENERIC_LABELS }
+        if (labels.isEmpty()) return false
         val named = (verdict.siteName + " " + verdict.title)
             .lowercase(Locale.US)
             .replace(" ", "")
             .replace("-", "")
-        return named.contains(label)
+        return labels.any { named.contains(it) }
     }
 }
