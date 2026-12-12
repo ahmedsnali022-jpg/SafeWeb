@@ -42,6 +42,11 @@ class LocalSocks5(
 
     @Volatile
     private var running = false
+
+    /** Why the last start failed, in words, so the tunnel's own failure line can say it. */
+    @Volatile
+    var lastError: String? = null
+        private set
     private var server: ServerSocket? = null
     private val workers = java.util.Collections.synchronizedSet(HashSet<Thread>())
 
@@ -56,7 +61,8 @@ class LocalSocks5(
             thread.start()
             true
         } catch (e: Exception) {
-            Log.w(TAG, "cannot listen: ${e.javaClass.simpleName}")
+            Log.w(TAG, "cannot listen on 127.0.0.1:$port: ${e.javaClass.simpleName}: ${e.message}")
+            lastError = "cannot listen on 127.0.0.1:$port: ${e.javaClass.simpleName}: ${e.message}"
             false
         }
     }

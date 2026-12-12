@@ -180,7 +180,7 @@ class SafeWebVpnService : VpnService() {
             },
         )
         if (!endpoint.start()) {
-            recordFailure(this, "the local DNS endpoint did not start")
+            recordFailure(this, endpoint.lastError ?: "the local DNS endpoint did not start")
             stopSelf()
             return
         }
