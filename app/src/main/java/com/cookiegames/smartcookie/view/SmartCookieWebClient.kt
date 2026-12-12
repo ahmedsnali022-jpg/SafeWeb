@@ -1068,7 +1068,9 @@ class SmartCookieWebClient(
 
     /** Says why a link that is not a web page was refused, on the one surface that says it. */
     private fun refuseScheme(view: WebView, url: String) {
-        showPolicyPage(view, url, NavBlockReason.SCHEME, baseUrl = view.url ?: "about:blank")
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+            ?: url.substringBefore(':').lowercase()
+        showRefusal(view, host, url, NavBlockReason.SCHEME)
     }
 
     private fun continueLoadingUrl(webView: WebView, url: String, headers: Map<String, String>): Boolean {
@@ -1536,15 +1538,11 @@ class SmartCookieWebClient(
      * navigate, the reason is on screen.
      */
     fun refuseNavigation(view: WebView, url: String, onProceed: () -> Unit): Boolean {
-        if (!view.settings.javaScriptEnabled) return false
         if (!url.startsWith("http://") && !url.startsWith("https://")) return false
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
         val reason = gate.navigationVerdict(url)
         if (reason != null) {
-            // One refusal, one surface. A card drawn over the page could not stop the load it
-            // was reporting on; the block page is a navigation of its own, so it cannot be
-            // outrun by one.
-            showPolicyPage(view, url, reason)
+            showRefusal(view, host, url, reason)
             return true
         }
         // A shortener hides where it goes, and letting it redirect would replace the page
@@ -1556,6 +1554,35 @@ class SmartCookieWebClient(
             return true
         }
         return false
+    }
+
+    /**
+     * One refusal, one surface, drawn where it belongs.
+     *
+     * A link tapped inside a page is refused in place: the overlay goes over the page he is
+     * reading and the tab, the history and the page stay as they were. A refusal with no page
+     * to draw over, or a page whose JavaScript is off so nothing can be injected into it, gets
+     * the block page in the same tab. Nothing here creates a tab and nothing here navigates on
+     * his behalf.
+     */
+    private fun showRefusal(view: WebView, host: String, url: String, reason: NavBlockReason) {
+        val current = view.url
+        val overPage = view.settings.javaScriptEnabled && current != null &&
+                (current.startsWith("http://") || current.startsWith("https://"))
+        if (overPage) {
+            view.evaluateJavascript(
+                BlockPage.overlayJs(
+                    host = host,
+                    url = url,
+                    reason = reason,
+                    hasPassword = gate.lock().hasPassword(),
+                    tampered = gate.lock().tampered(),
+                ),
+                null,
+            )
+        } else {
+            showPolicyPage(view, url, reason)
+        }
     }
 
     /**
@@ -1574,7 +1601,8 @@ class SmartCookieWebClient(
                 if (reason == null) {
                     onProceed()
                 } else {
-                    showPolicyPage(view, target, reason)
+                    val targetHost = runCatching { Uri.parse(target).host?.lowercase() }.getOrNull() ?: target
+                    showRefusal(view, targetHost, target, reason)
                 }
             }
         }

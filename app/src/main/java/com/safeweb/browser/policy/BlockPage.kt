@@ -368,6 +368,49 @@ $timer
      * that reload is the request that opens the site once the wait has run out.
      */
     /**
+     * The same page, drawn over the page he is reading instead of replacing it.
+     *
+     * A link he tapped inside a page is refused where he is: his tab, his history and the page
+     * he was reading stay exactly as they were, and the overlay offers the same routes the
+     * block page offers. It carries no route that loads anything, and the navigation it is
+     * reporting on was already stopped by the callback that asked for it, so the overlay can
+     * never sit over a page that actually opened.
+     *
+     * It is built from the block page itself rather than written twice, so the two surfaces
+     * cannot drift apart. Inside a shadow root the page's own CSS cannot restyle or hide it.
+     */
+    fun overlayJs(
+        host: String,
+        url: String,
+        reason: NavBlockReason,
+        hasPassword: Boolean,
+        tampered: Boolean,
+        waitDays: Int = 0,
+    ): String {
+        val doc = html(host, url, reason, 0L, hasPassword, tampered, null, null, waitDays)
+        val style = doc.substringAfter("<style>", "").substringBefore("</style>")
+        val main = doc.substringAfter("<main>", "").substringBefore("</main>")
+        // A shadow root has no document root, so the page's :root variables move to the host,
+        // and the host takes the background the body would have had.
+        val shadowStyle = style.replace(":root {", ":host {") +
+                "\n:host{display:block;min-height:100%;background:var(--surface);" +
+                "color:var(--on-surface);}\nmain{margin:0 auto;}"
+        val markup = "<style>" + shadowStyle + "</style><main>" + main + "</main>"
+        val quoted = jsString(markup)
+        return "(function(){try{" +
+                "var old=document.getElementById('safeweb-block');" +
+                "if(old&&old.remove){old.remove();}" +
+                "var w=document.createElement('div');w.id='safeweb-block';" +
+                "w.style.cssText='all:initial;position:fixed;left:0;top:0;right:0;bottom:0;" +
+                "z-index:2147483647;overflow:auto;-webkit-overflow-scrolling:touch;';" +
+                "var root=w;try{if(w.attachShadow){root=w.attachShadow({mode:'open'});}}" +
+                "catch(e){}" +
+                "root.innerHTML=$quoted;" +
+                "(document.documentElement||document.body).appendChild(w);" +
+                "}catch(e){}})()"
+    }
+
+    /**
      * A JavaScript string literal. Written here rather than taken from org.json: that class is a
      * stub in local unit tests, so using it made every block-page test throw before it could
      * assert anything.

@@ -123,4 +123,34 @@ class BlockPageRoutesTest {
             assertFalse("$reason still offers a dismiss route", html.contains("safeweb://dismiss"))
         }
     }
+
+    /**
+     * The overlay is the same page drawn over the page he is reading, so it must carry the same
+     * routes and the same refusal: no route that loads a URL, and the password route only when
+     * there is a password to ask for.
+     */
+    @Test
+    fun theOverlayCarriesTheSameRoutesAndNothingThatLoads() {
+        val withPassword = BlockPage.overlayJs(
+            host = "example.test",
+            url = "https://example.test/page",
+            reason = NavBlockReason.NOT_LISTED,
+            hasPassword = true,
+            tampered = false,
+            waitDays = 7,
+        )
+        assertTrue(withPassword.contains("safeweb://unlock?cmd=password"))
+        assertTrue(withPassword.contains("safeweb://back"))
+        assertFalse(withPassword.contains("safeweb://details"))
+
+        val withoutPassword = BlockPage.overlayJs(
+            host = "example.test",
+            url = "https://example.test/page",
+            reason = NavBlockReason.NOT_LISTED,
+            hasPassword = false,
+            tampered = false,
+            waitDays = 7,
+        )
+        assertFalse(withoutPassword.contains("cmd=password"))
+    }
 }
