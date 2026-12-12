@@ -222,6 +222,27 @@ class PolicyTest {
         )
     }
 
+    /**
+     * The small domains the school-proxy sweep found serving a front end are out of the table.
+     * They were on it because the allowlist came from a popularity list, and a popularity
+     * entry is not a vetted site.
+     */
+    @Test
+    fun theProxyFrontsTheSweepFoundAreOffTheAllowlist() {
+        val p = policy()
+        for (host in listOf(
+            "duck.classroomcommunity.com", "duckmathgames.com", "edu.rawr.africa.com",
+            "english.pii.at", "eatingood.airlinemeals.net", "offensive-asian.mysaol.com",
+            "notdominospizzeria.fluxus.org", "let-us-have-our-phones-out-of-class.nichesite.org",
+            "strawberry.autos", "win11.blueedge.me", "study.englishbridalcouture.com",
+        )) {
+            assertFalse(
+                "$host is still open as an ordinary site",
+                p.navigationDecision(host) == NavBlockReason.NONE,
+            )
+        }
+    }
+
 }
 
 /** Pulls "964,303" style counts out of the shipped MANIFEST. */

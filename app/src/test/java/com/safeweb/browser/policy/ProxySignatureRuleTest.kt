@@ -90,10 +90,21 @@ class ProxyGlobalRuleTest {
         proxyGlobal = global,
     )
 
+    /**
+     * The yield to the allowlist is gone, and this test is the reason it is safe to remove:
+     * an allowlisted host serving a single-file proxy defines one of these names, and nothing
+     * an ordinary allowlisted page defines looks like them.
+     */
     @Test
-    fun anAllowedPageIsNeverClosedForDefiningAGlobal() {
-        assertNull(PageInspector.proxyGlobalReason(verdict("__uv\$config"), pageAllowed = true))
-        assertNull(PageInspector.proxyGlobalReason(verdict("__bareMux"), pageAllowed = true))
+    fun anAllowedPageIsClosedForDefiningAGlobal() {
+        assertEquals(
+            NavBlockReason.PROXY,
+            PageInspector.proxyGlobalReason(verdict("__uv\$config"), pageAllowed = true),
+        )
+        assertEquals(
+            NavBlockReason.PROXY,
+            PageInspector.proxyGlobalReason(verdict("__bareMux"), pageAllowed = true),
+        )
     }
 
     @Test

@@ -1704,9 +1704,12 @@ class SmartCookieWebClient(
                     return@evaluateJavascript
                 }
                 // The rule that survives a rename: the page defined a proxy library's own
-                // global, whatever its files are called. A page the tables allow is never
-                // closed here, so a real site that ships one of these names is safe.
-                if (!tablesAllow && verdict.proxyGlobal.isNotEmpty()) {
+                // global, whatever its files are called. It does not yield to the tables any
+                // more: a single-file proxy served from an allowlisted CDN needs no stock path
+                // for a URL rule to see, and the globals are the only thing left that names it.
+                // The cost is close to zero because no ordinary page defines any of these
+                // names, which is why this one rule is allowed to outrank an allowance.
+                if (verdict.proxyGlobal.isNotEmpty()) {
                     showPolicyPage(view, url, NavBlockReason.PROXY)
                     return@evaluateJavascript
                 }

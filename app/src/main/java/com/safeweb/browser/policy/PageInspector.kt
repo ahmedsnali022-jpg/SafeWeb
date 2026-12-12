@@ -79,8 +79,14 @@ object PageInspector {
      * would take a site he uses with no password route back. The allowlist and the essentials
      * are the decision; this rule only reads pages that got in another way.
      */
+    /**
+     * The globals are decisive on their own, including on a page the tables allow. A
+     * single-file proxy served from an allowlisted CDN is exactly that case, and no ordinary
+     * page defines `__uv$config`, `__scramjet_controller`, `__get$` or `__bareMux`, so the
+     * yield that used to sit here bought nothing and left the whole static-host family open.
+     * The parameter is kept so callers do not have to change.
+     */
     fun proxyGlobalReason(verdict: Verdict, pageAllowed: Boolean): NavBlockReason? {
-        if (pageAllowed) return null
         if (verdict.proxyGlobal.isEmpty()) return null
         return NavBlockReason.PROXY
     }
