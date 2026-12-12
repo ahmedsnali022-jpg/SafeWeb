@@ -666,7 +666,7 @@
     <string name="safeweb_popups_always_blocked">Pop-ups are always blocked. A link you tap that asks for a new window opens in this tab.</string>
     <!-- finish pages -->
     <string name="safeweb_block_permanent_title">Block this site permanently?</string>
-    <string name="safeweb_block_permanent_message">%1$s will never open in SafeWeb again. This cannot be undone with the password or by waiting. Clearing the app's data resets everything, including this block; only the device owner setup on the phone closes that.</string>
+    <string name="safeweb_block_permanent_message">%1$s will never open in SafeWeb again. This cannot be undone with the password or by waiting. Clearing the app\'s data resets everything, including this block; only the device owner setup on the phone closes that.</string>
     <string name="safeweb_block_permanent_confirm">Block it permanently</string>
     <string name="safeweb_pending_title">Sites waiting out a countdown</string>
     <string name="safeweb_pending_none">No site is waiting out a countdown.</string>
