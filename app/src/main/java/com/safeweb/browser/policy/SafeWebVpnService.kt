@@ -124,7 +124,17 @@ class SafeWebVpnService : VpnService() {
         // The endpoint the tunnel forwards to has to be listening before the tunnel starts.
         val endpoint = LocalSocks5(
             blocked = { host -> isBlocked(host) },
-            protect = { socket -> try { protect(socket) } catch (e: Exception) { false } },
+            protect = { socket ->
+                try {
+                    when (socket) {
+                        is java.net.Socket -> protect(socket)
+                        is java.net.DatagramSocket -> protect(socket)
+                        else -> false
+                    }
+                } catch (e: Exception) {
+                    false
+                }
+            },
         )
         if (!endpoint.start()) {
             recordState(this, STATE_FAILED)

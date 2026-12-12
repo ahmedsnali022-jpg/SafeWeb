@@ -30,7 +30,7 @@ import java.net.Socket
  */
 class LocalSocks5(
     private val blocked: (String) -> Boolean,
-    private val protect: (Socket) -> Boolean,
+    private val protect: (Any) -> Boolean,
     private val port: Int = 1080,
 ) {
 
