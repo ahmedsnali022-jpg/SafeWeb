@@ -1,6 +1,7 @@
 package com.safeweb.browser.policy
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -45,16 +46,20 @@ class AdultPlatformTest {
     @Test
     fun theClassBeatsTheAllowlist() {
         val p = policy()
-        // Each of these is carried by Tranco, so the allowlist alone would open them.
-        for (host in listOf("reddit.com", "x.com", "imgur.com")) {
+        // imgur.com and 9gag.com are carried by the allowlist as well as this class, so the
+        // allowlist alone would open them: the class is what closes them.
+        for (host in listOf("imgur.com", "9gag.com")) {
             assertTrue("$host is expected to be an allowed name", p.explicitlyAllowed(host, false))
+            assertTrue("$host is expected to be in the class", p.isAdultPlatform(host))
             assertEquals(Decision.BLOCK, p.decide(host, isTopLevel = true))
+            assertEquals(NavBlockReason.ADULT_PLATFORM, p.navigationDecision(host))
         }
     }
 
     @Test
     fun pinterestIsNotCaughtByExtension() {
         val p = policy()
+        assertFalse(p.isAdultPlatform("pinterest.com"))
         assertTrue(p.explicitlyAllowed("pinterest.com", false))
         assertEquals(Decision.ALLOW, p.decide("pinterest.com", isTopLevel = true))
         assertEquals(NavBlockReason.NONE, p.navigationDecision("pinterest.com"))

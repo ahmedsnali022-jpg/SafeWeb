@@ -27,11 +27,11 @@ Shipped binaries (entries = bytes / 8):
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
-  hard-block-h64.bin         1,877,197 entries      15,017,576 B
+  hard-block-h64.bin         1,877,195 entries      15,017,560 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin        102,008 entries       816,064 B
+  safe-domains-h64.bin        102,010 entries       816,080 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   18,314,720 B
+  total                                   18,314,728 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -227,6 +227,11 @@ Named additions, admitted by name rather than by category:
   rotate domains, the search results are aggregator pages rather than the sites,
   and guessing a domain would be padding. They need the exact address he types.
 
+pinterest.com and messenger.com were in the hard block, which has no override, so both were
+closed outright - the opposite of what he asked for on Pinterest and on messengers. They are
+out of that table as of 2026-12-12; Pinterest, messenger.com and whatsapp.com are on the allowlist, so Messenger and
+WhatsApp Web open as ordinary navigations.
+
 The dating class (dating-h64.bin, 28 entries). Dating and hookup services are a block
 category in the original brief for this browser and were never built until now. It is its own
 class, not part of the adult tables and not part of the unmoderated-platform class, and it
@@ -287,14 +292,14 @@ sha256:
 95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e      145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  e2cb4147953f314a94aade0a58a51526ce64a5116582484692dbdd899c4df092   15017576  tables/hard-block-h64.bin
+  32c7867f082cfd7895d91be1a174cee8db46bfea91521b48a14eec77d645faff   15017560  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
   d5eb32ea375699eee9ca852e6e677201d9cfa0e968908d1e2068f9d2552657ca   383816  tables/known-h64.bin
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  70c88dbb5ee54c8a62d8f8b341c239dff6aecf21bd9aee2005db3776fd1b7b52    816064  tables/safe-domains-h64.bin
-  2ca321c727a3690cc60915b23d60d9f7c2bc03ae880b8ab65d127b35f7b3b880      7925  tables/safe-domains-stats.json
+  ef9ce823630fd44c7f81af21b938ed7e401badf7cacc438b6b1ee9353d27878c    816080  tables/safe-domains-h64.bin
+  7925939514fd34e459698fe0e5e0d5c2bc1c48d4a4609769a84f3eeb5b0e4705      7925  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt

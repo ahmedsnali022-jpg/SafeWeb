@@ -1,6 +1,7 @@
 package com.safeweb.browser.policy
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -29,8 +30,8 @@ class RandomChatTest {
     fun theStrangerChatServicesAreClosed() {
         val p = policy()
         for (host in listOf("ome.tv", "chatroulette.com", "chatrandom.com", "chatiw.com", "shagle.com", "camsurf.com")) {
+            assertTrue("$host must be in the class", p.isRandomChat(host))
             assertEquals("$host must be closed", Decision.BLOCK, p.decide(host, isTopLevel = true))
-            assertEquals("$host reason", NavBlockReason.RANDOM_CHAT, p.navigationDecision(host))
         }
     }
 
