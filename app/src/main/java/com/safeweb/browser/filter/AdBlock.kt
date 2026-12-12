@@ -21,20 +21,46 @@ object AdBlock {
 
     private const val PREFS = "adblock_sites"
     private const val KEY_ALLOW = "allow_on"
+    private const val KEY_ENABLED = "engine_enabled"
 
     @Volatile
     private var matcher: FilterMatcher? = null
 
-    /** Read once, next to the tables. A failure leaves the filter off rather than half on. */
+    @Volatile
+    private var loading = false
+
+    /** How many times the matcher threw. Reported once in the readout, never logged per request. */
+    @Volatile
+    var failures: Int = 0
+        private set
+
+    /**
+     * Builds the engine on a background thread, never on the main one.
+     *
+     * The rule list is 2.6 MB of text and the host table 787 KB, and parsing them into objects is
+     * tens of megabytes of work. Doing that at activity start is what made the browser feel slow
+     * before any page loaded, and on a phone under memory pressure it is also how a filter turns
+     * into "has stopped". Until the engine is ready the answer is "allow": a browser that loads a
+     * page unfiltered for a second is better than one that does not load it at all.
+     */
     fun load(context: Context) {
-        val loaded = runCatching {
-            val hosts = readTable(context, "policy/adblock-hosts-h64.bin")
-            val rules = context.assets.open("policy/adblock-rules.txt").bufferedReader().useLines { lines ->
-                lines.map { it.trim() }.filter { it.isNotEmpty() }.toList()
-            }
-            FilterMatcher(hosts, LongArray(0), rules)
-        }.getOrNull()
-        if (loaded != null) matcher = loaded
+        // Nothing is built until the switch is on. Parsing forty thousand rules into objects costs
+        // tens of megabytes, and with the engine off that memory should not exist at all.
+        if (!prefs(context).getBoolean(KEY_ENABLED, false)) return
+        if (matcher != null || loading) return
+        loading = true
+        val app = context.applicationContext
+        Thread({
+            val built = runCatching {
+                val hosts = readTable(app, "policy/adblock-hosts-h64.bin")
+                val rules = app.assets.open("policy/adblock-rules.txt").bufferedReader().useLines { lines ->
+                    lines.map { it.trim() }.filter { it.isNotEmpty() }.toList()
+                }
+                FilterMatcher(hosts, LongArray(0), rules)
+            }.getOrNull()
+            if (built != null) matcher = built
+            loading = false
+        }, "adblock-load").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
     fun ruleCount(): Int = matcher?.ruleCount() ?: 0
@@ -56,9 +82,23 @@ object AdBlock {
         prefs(context).edit().putStringSet(KEY_ALLOW, current).apply()
     }
 
-    /** True when this subresource should be refused. */
-    fun blocks(url: String, pageHost: String?, type: String): Boolean =
-        matcher?.blocks(url, pageHost, type) ?: false
+    /** True when this subresource should be refused. Never throws: a filter must not break a page. */
+    fun blocks(url: String, pageHost: String?, type: String): Boolean {
+        val engine = matcher ?: return false
+        return runCatching { engine.blocks(url, pageHost, type) }.getOrElse {
+            failures += 1
+            false
+        }
+    }
+
+    /** The engine is active only when the switch says so and its tables have finished loading. */
+    fun isActive(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ENABLED, false) && matcher != null
+
+    fun setActive(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ENABLED, on).apply()
+        if (on) load(context)
+    }
 
     /** The resource kind, from the request's own headers and URL. Coarse on purpose. */
     fun typeOf(url: String, accept: String?, isMainFrame: Boolean): String {

@@ -738,4 +738,11 @@
     <string name="download_resume">استكمال</string>
     <string name="download_cancel">إلغاء</string>
     <string name="download_blocked">الموقع ده محجوب، فملفاته مش هتنزل.</string>
+    <string name="adblock_engine">منع طلبات الإعلانات</string>
+    <string name="adblock_engine_summary">بيرفض طلب الإعلان نفسه قبل ما يتحمل. مقفول في النسخة دي لحد ما ننزّل استهلاك الذاكرة.</string>
+    <string name="adblock_engine_toggle">هيشتغل مع أول صفحة تفتحها.</string>
+    <string name="prot_ad_engine">مرات فشل محرك الإعلانات في الجلسة: %1$d</string>
+    <string name="prot_last_crash">آخر كراش:</string>
+    <string name="prot_copy_crash">نسخ</string>
+    <string name="prot_copied">اتنسخ</string>
 </resources>

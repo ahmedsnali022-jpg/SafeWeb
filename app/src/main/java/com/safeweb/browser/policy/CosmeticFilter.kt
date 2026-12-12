@@ -48,6 +48,24 @@ object CosmeticFilter {
         // Two assets: the list we keep by hand and the one compiled from the filter lists at
         // build time. Both use the same two forms, so the filter does not care which a rule came
         // from.
+        // On a background thread: the compiled list is half a megabyte of text and parsing it at
+        // activity start is time he spends looking at a blank screen.
+        if (loading || selectors != null || scoped != null) return
+        loading = true
+        val app = context.applicationContext
+        Thread({
+            try {
+                parse(app)
+            } finally {
+                loading = false
+            }
+        }, "cosmetic-load").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
+    @Volatile
+    private var loading = false
+
+    private fun parse(context: Context) {
         val lines = runCatching {
             val all = ArrayList<String>()
             for (asset in listOf("policy/cosmetic-hide.txt", "policy/adblock-cosmetic.txt")) {

@@ -21,6 +21,12 @@
             android:singleLineTitle="false"
             android:title="@string/block_ads"/>
         <SwitchPreference
+            android:defaultValue="false"
+            android:key="adblock_engine"
+            android:singleLineTitle="false"
+            android:summary="@string/adblock_engine_summary"
+            android:title="@string/adblock_engine"/>
+        <SwitchPreference
             android:defaultValue="true"
             android:key="cosmetic_filter"
             android:singleLineTitle="false"

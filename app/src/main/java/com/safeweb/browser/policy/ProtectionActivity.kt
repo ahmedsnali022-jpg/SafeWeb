@@ -125,10 +125,27 @@ class ProtectionActivity : AppCompatActivity() {
             // timings and whether the ad filter was on for that load.
             footer.setOnLongClickListener {
                 val reading = PageTiming.last(this)
+                val crash = CrashLog.read(this)
+                val message = buildString {
+                    append(reading ?: getString(R.string.prot_timing_empty))
+                    append("\n\n")
+                    append(getString(R.string.prot_ad_engine, AdBlock.failures))
+                    if (crash != null) {
+                        append("\n\n")
+                        append(getString(R.string.prot_last_crash))
+                        append('\n')
+                        append(crash.takeLast(3000))
+                    }
+                }
                 AlertDialog.Builder(this)
                     .setTitle(R.string.prot_timing_title)
-                    .setMessage(reading ?: getString(R.string.prot_timing_empty))
+                    .setMessage(message)
                     .setPositiveButton(android.R.string.ok, null)
+                    .setNeutralButton(R.string.prot_copy_crash) { _, _ ->
+                        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("SafeWeb", message))
+                        toast(getString(R.string.prot_copied))
+                    }
                     .show()
                 true
             }

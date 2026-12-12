@@ -68,6 +68,18 @@ class AdBlockSettingsFragment : AbstractSettingsFragment() {
             onCheckChange = { userPreferences.adBlockEnabled = it }
         )
 
+        // The network engine: refuses the ad request itself, before a byte of it is fetched. Off
+        // by default in this build while its memory cost is brought down; the switch is here so it
+        // can be turned on and judged without waiting for a new APK.
+        switchPreference(
+            preference = "adblock_engine",
+            isChecked = com.safeweb.browser.filter.AdBlock.isActive(activity),
+            onCheckChange = {
+                com.safeweb.browser.filter.AdBlock.setActive(activity, it)
+                Toast.makeText(activity, R.string.adblock_engine_toggle, Toast.LENGTH_SHORT).show()
+            }
+        )
+
         // The other half of ad blocking: the ads served from the page's own domain, which the
         // host table cannot see. Hides the container, so the page keeps its layout.
         switchPreference(

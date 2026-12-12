@@ -850,4 +850,11 @@
     <string name="download_resume">Resume</string>
     <string name="download_cancel">Cancel</string>
     <string name="download_blocked">This site is blocked, so its files cannot be downloaded.</string>
+    <string name="adblock_engine">Block ad requests</string>
+    <string name="adblock_engine_summary">Refuses the ad request itself, before it loads. Off in this build while its memory use is brought down.</string>
+    <string name="adblock_engine_toggle">Takes effect on the next page you load.</string>
+    <string name="prot_ad_engine">Ad engine failures this session: %1$d</string>
+    <string name="prot_last_crash">Last crash:</string>
+    <string name="prot_copy_crash">Copy</string>
+    <string name="prot_copied">Copied</string>
 </resources>

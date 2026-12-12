@@ -27,6 +27,14 @@ import kotlin.system.exitProcess
 
 class BrowserApp : Application() {
 
+    override fun onCreate() {
+        super.onCreate()
+        // Installed first, so a crash after this point is written down rather than showing him a
+        // dialog with nothing behind it.
+        com.safeweb.browser.policy.CrashLog.install(this)
+    }
+
+
     @Inject internal lateinit var developerPreferences: DeveloperPreferences
     @Inject internal lateinit var bookmarkModel: BookmarkRepository
     @Inject @field:DatabaseScheduler internal lateinit var databaseScheduler: Scheduler

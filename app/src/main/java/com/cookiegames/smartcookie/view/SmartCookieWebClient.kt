@@ -211,19 +211,29 @@ class SmartCookieWebClient(
         // The ad filter runs after the policy and only on subresources. It can make a page
         // stricter, never looser, and it never answers a main-frame navigation, because the
         // block page is the gate's answer and an empty response here would hide it.
+        // The ad filter runs after the policy and only on subresources, and it is wrapped so that
+        // nothing it does can take the page down: a filter that throws must let the request
+        // through, not fail the load. It stays out of the way until its tables are ready.
         if (!request.isForMainFrame && userPreferences.adBlockEnabled &&
-            !com.safeweb.browser.filter.AdBlock.allowedOn(activity, pageHost()) &&
-            com.safeweb.browser.filter.AdBlock.blocks(
-                request.url.toString(),
-                pageHost(),
-                com.safeweb.browser.filter.AdBlock.typeOf(
-                    request.url.toString(),
-                    request.requestHeaders?.get("Accept"),
-                    request.isForMainFrame,
-                ),
-            )
+            com.safeweb.browser.filter.AdBlock.isActive(activity)
         ) {
-            return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(emptyResponseByteArray))
+            val blocked = try {
+                !com.safeweb.browser.filter.AdBlock.allowedOn(activity, pageHost()) &&
+                    com.safeweb.browser.filter.AdBlock.blocks(
+                        request.url.toString(),
+                        pageHost(),
+                        com.safeweb.browser.filter.AdBlock.typeOf(
+                            request.url.toString(),
+                            request.requestHeaders?.get("Accept"),
+                            request.isForMainFrame,
+                        ),
+                    )
+            } catch (t: Throwable) {
+                false
+            }
+            if (blocked) {
+                return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(emptyResponseByteArray))
+            }
         }
 
         if (shouldRequestBeBlocked(currentUrl, request.url.toString())) {
@@ -634,6 +644,7 @@ class SmartCookieWebClient(
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+        com.safeweb.browser.policy.CrashLog.note("browser", url)
         injectCosmetic(view)
         errored = true
         if(isPackageInstalled(activity.resources.getString(R.string.ytdl_package_name), activity.packageManager) && stringContainsItemFromList(url, knownUndetectedVideoUrls)){
