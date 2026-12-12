@@ -110,6 +110,9 @@ object ProxySignatureRule {
             val value = decode(pair.substringAfter('=', "")).trim()
             if (!absolute(value)) continue
             if (name.isEmpty()) return "bare-query-url"
+            // The named shape. URL_PARAMS was declared and then never consulted, so the whole
+            // ?u= / ?url= / ?_proxurl= / ?quest= class was dead and those proxies went unnamed.
+            if (name in URL_PARAMS && absolute(value)) return "url-param:$name"
             // `q` is deliberately absent. It is the most common search parameter on the web,
             // and the only row the research carries for it is recall, not verification: a
             // search for a URL would look identical to a legacy PHProxy hit. Searching for an
