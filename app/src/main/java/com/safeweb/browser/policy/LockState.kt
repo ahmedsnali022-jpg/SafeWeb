@@ -131,6 +131,8 @@ class LockState private constructor(private val context: Context) {
     fun grantPass(host: String, proof: PasswordProof, minutes: Int = -1) = synchronized(lock) {
         require(proof.action == GateRule.Action.OPEN_WITH_PASSWORD || proof.action == GateRule.Action.REMOVE_OWN_BLOCK)
         ensureLoaded()
+        proofHolds(proof)
+        ensureLoaded()
         val now = System.currentTimeMillis()
         val length = if (minutes > 0) minutes else snapshot.passMinutes
         val expiry = now + length * 60_000L
@@ -151,6 +153,7 @@ class LockState private constructor(private val context: Context) {
     fun grantSessionPass(host: String, proof: PasswordProof) = synchronized(lock) {
         require(proof.action == GateRule.Action.OPEN_WITH_PASSWORD || proof.action == GateRule.Action.REMOVE_OWN_BLOCK)
         ensureLoaded()
+        proofHolds(proof)
         val expiry = System.currentTimeMillis() + SUSPECT_PASS_MINUTES * 60_000L
         for (suffix in suffixes(host)) sessionPasses[suffix] = expiry
     }
@@ -346,11 +349,31 @@ class LockState private constructor(private val context: Context) {
      * a free action cannot be built at all, because the check below refuses it, which is what
      * stops a later row from putting the password back on blocking.
      */
-    class PasswordProof internal constructor(val action: GateRule.Action) {
+    class PasswordProof internal constructor(
+        val action: GateRule.Action,
+        internal val digest: ByteArray,
+    ) {
         init {
             require(GateRule.requiresPassword(action)) {
                 "a free action opens nothing and needs no proof: $action"
             }
+        }
+    }
+
+    /**
+     * The proof has to match the password stored right now.
+     *
+     * The constructor is internal, so a file in this module can name the type; what it cannot do
+     * is fill it. The only value that satisfies this check is the stored PBKDF2 hash, which
+     * [attemptPassword] reads after a correct password and nothing else hands out. A screen that
+     * wants to open a site without a password therefore has to read the app's private state file
+     * itself, which is a different act from forgetting to ask, and it is the limit of what one
+     * process can enforce. Called with the lock held.
+     */
+    private fun proofHolds(proof: PasswordProof) {
+        val stored = Base64.decode(snapshot.hash, Base64.NO_WRAP)
+        require(stored.isNotEmpty() && MessageDigest.isEqual(stored, proof.digest)) {
+            "opening a site needs a proof from a correct password"
         }
     }
 
@@ -388,7 +411,9 @@ class LockState private constructor(private val context: Context) {
             snapshot.failures = 0
             snapshot.lockedUntil = 0L
             persist()
-            return@synchronized Attempt.Ok(PasswordProof(action))
+            return@synchronized Attempt.Ok(
+                PasswordProof(action, Base64.decode(snapshot.hash, Base64.NO_WRAP))
+            )
         }
         snapshot.failures += 1
         if (snapshot.failures % TRIES_PER_LOCK == 0) {
@@ -440,7 +465,11 @@ class LockState private constructor(private val context: Context) {
     /** Remember "open this site" from the decision list, for good. */
     fun allowHost(host: String, proof: PasswordProof) {
         require(proof.action == GateRule.Action.OPEN_WITH_PASSWORD || proof.action == GateRule.Action.REMOVE_OWN_BLOCK)
-        allowHostNow(host)
+        synchronized(lock) {
+            ensureLoaded()
+            proofHolds(proof)
+            allowHostInside(host)
+        }
     }
 
     /**
@@ -460,12 +489,16 @@ class LockState private constructor(private val context: Context) {
     private fun allowHostNow(host: String) {
         synchronized(lock) {
             ensureLoaded()
-            val key = host.lowercase().trimEnd('.')
-            if (key.isEmpty() || key in snapshot.blocked) return
-            snapshot.allowed.add(key)
-            note("allow $key")
-            persist()
+            allowHostInside(host)
         }
+    }
+
+    private fun allowHostInside(host: String) {
+        val key = host.lowercase().trimEnd('.')
+        if (key.isEmpty() || key in snapshot.blocked) return
+        snapshot.allowed.add(key)
+        note("allow $key")
+        persist()
     }
 
     /** The hosts the address check opened, for the line under them in Protection. */
