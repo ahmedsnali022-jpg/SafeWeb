@@ -44,6 +44,17 @@ object SiteKindRule {
         "library",
         "researchorganization",
         "emergencyorganization",
+        // Religious sites. schema.org has no single clean type for a place of worship, so the
+        // set carries PlaceOfWorship and its concrete subtypes plus the organisation type.
+        "placeofworship",
+        "church",
+        "cathedral",
+        "mosque",
+        "synagogue",
+        "buddhisttemple",
+        "hindutemple",
+        "religiousorganization",
+        "religiousplace",
     )
 
     private val VETTED_SUFFIXES = listOf(".gov", ".edu", ".gov.eg", ".edu.eg", ".ac.eg", ".sci.eg", ".mil.eg")

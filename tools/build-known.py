@@ -100,7 +100,7 @@ def main():
     # The seed is "<category> <domain>" and nothing else. An entry with no category is
     # refused: the seed is the one place a hole could hide in our own data, so every line has
     # to name the reason it was added.
-    CATEGORIES = {"government", "education", "medical", "services", "commerce"}
+    CATEGORIES = {"government", "education", "medical", "services", "commerce", "religious"}
     seeded = []
     refused = []
     if os.path.exists(SEED):

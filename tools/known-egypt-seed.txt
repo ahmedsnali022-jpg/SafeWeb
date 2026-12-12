@@ -5,7 +5,7 @@
 #
 # The rule for an entry: it is here only if the global top 50,000 does not already carry it,
 # and only for a category he named as allowed. Government, education, medical and services
-# (banks, telecoms, electricity, water, payments, delivery, transport). Known safe commerce
+# (banks, telecoms, electricity, water, payments, delivery, transport), and religious. Known safe commerce
 # opens through the popularity list, not through here.
 #
 # Every line is "<category> <domain>". A line without a category is a mistake and the builder
