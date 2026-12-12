@@ -208,6 +208,24 @@ class SmartCookieWebClient(
         assetLoader.shouldInterceptRequest(request.url)?.let { return it }
         gate.intercept(request, pageHost())?.let { return it }
 
+        // The ad filter runs after the policy and only on subresources. It can make a page
+        // stricter, never looser, and it never answers a main-frame navigation, because the
+        // block page is the gate's answer and an empty response here would hide it.
+        if (!request.isForMainFrame && userPreferences.adBlockEnabled &&
+            !com.safeweb.browser.filter.AdBlock.allowedOn(activity, pageHost()) &&
+            com.safeweb.browser.filter.AdBlock.blocks(
+                request.url.toString(),
+                pageHost(),
+                com.safeweb.browser.filter.AdBlock.typeOf(
+                    request.url.toString(),
+                    request.requestHeaders?.get("Accept"),
+                    request.isForMainFrame,
+                ),
+            )
+        ) {
+            return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(emptyResponseByteArray))
+        }
+
         if (shouldRequestBeBlocked(currentUrl, request.url.toString())) {
             val empty = ByteArrayInputStream(emptyResponseByteArray)
             if (request.isForMainFrame) {

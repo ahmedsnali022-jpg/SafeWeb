@@ -77,6 +77,7 @@ object DomainPolicy {
         // The vetted-namespace list is read here so the kind rule has it before the first page.
         SiteKindRule.load(context)
         CosmeticFilter.load(context)
+        com.safeweb.browser.filter.AdBlock.load(context)
         val existing = current
         if (existing is PolicyState.Ready) return existing
         if (existing is PolicyState.Failed) return existing
