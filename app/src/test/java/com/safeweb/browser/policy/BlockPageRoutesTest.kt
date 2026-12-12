@@ -94,4 +94,19 @@ class BlockPageRoutesTest {
         assertFalse("offered a wait route", html.contains("unlock?cmd=wait"))
         assertTrue("does not say where to set one", html.contains("Parental controls"))
     }
+
+    /** One route that opens it, the wait, block, check again, back. Nothing that duplicates. */
+    @Test
+    fun theNotListedPageOffersOneWayInAndNothingThatRepeatsIt() {
+        val html = page(NavBlockReason.NOT_LISTED, waitDays = 30, hasPassword = true)
+        assertTrue("no password route", html.contains("unlock?cmd=password"))
+        assertFalse(
+            "offers allow-for-ever as well, which the password route already does",
+            html.contains("unlock?cmd=allow"),
+        )
+        assertTrue("no wait route", html.contains("unlock?cmd=wait"))
+        assertTrue("no permanent block", html.contains("unlock?cmd=block"))
+        assertTrue("no check again", html.contains("unlock?cmd=review"))
+        assertTrue("no way back", html.contains("safeweb://back"))
+    }
 }

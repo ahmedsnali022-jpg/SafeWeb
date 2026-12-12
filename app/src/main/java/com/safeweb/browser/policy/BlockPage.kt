@@ -228,20 +228,6 @@ object BlockPage {
                     )
                 )
             }
-            if (!hasPassword) {
-                // Two of the buttons below need a password, so with none set they lead to the
-                // same place: the settings screen where one is created. Saying so beats letting
-                // him find out by tapping both.
-                actions.append(
-                    "<div class=\"note\">" + t(
-                        "Allowing this site for good also needs a password, so with none set both " +
-                                "of those buttons take you to the same place: Settings, Parental " +
-                                "controls, where you create one.",
-                        "السماح للموقع نهائي محتاج كلمة سر كمان، فمفيش كلمة سر مسجلة الاتنين " +
-                                "بيوصلوا لنفس المكان: الإعدادات، الرقابة الأبوية، وهناك تعمل واحدة."
-                    ) + "</div>"
-                )
-            }
             if (hasPassword) {
                 actions.append(
                     link(
@@ -271,19 +257,9 @@ object BlockPage {
                     )
                 )
             }
-            // The wait is one way in. This is the other, and it is permanent: he decides
-            // once per host, and Protection keeps the list so he can take it back.
-            if (reason == NavBlockReason.NOT_LISTED) {
-                actions.append(
-                    link(
-                        "safeweb://unlock?cmd=allow&host=$encodedHost&u=$encodedUrl",
-                        t(
-                            "Allow this site for good, so it never asks again",
-                            "اسمح بالموقع ده نهائي، ومش هيسأل تاني"
-                        )
-                    )
-                )
-            }
+            // No allow-for-ever button on this page. He pointed out that with a password the
+            // password route already opens the site and keeps it open, so the two buttons did
+            // the same thing. One route that opens it is enough, and it is the one that asks.
             actions.append(
                 link(
                     "safeweb://unlock?cmd=block&host=$encodedHost&u=$encodedUrl",
