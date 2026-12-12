@@ -653,6 +653,12 @@ class SmartCookieWebClient(
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
         com.safeweb.browser.policy.CrashLog.note("browser", url)
         com.safeweb.browser.policy.EngineStats.reset()
+        // Decided once per page, off the accessibility thread: a host the tables settle is not
+        // walked at all.
+        com.safeweb.browser.policy.Inspectable.wanted = runCatching {
+            val h = runCatching { Uri.parse(url).host?.lowercase()?.trimEnd('.') }.getOrNull()
+            h != null && !com.safeweb.browser.policy.LockState.isAllowed(h)
+        }.getOrDefault(false)
         injectCosmetic(view)
         errored = true
         if(isPackageInstalled(activity.resources.getString(R.string.ytdl_package_name), activity.packageManager) && stringContainsItemFromList(url, knownUndetectedVideoUrls)){

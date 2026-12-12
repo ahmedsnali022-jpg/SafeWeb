@@ -128,6 +128,21 @@ object CosmeticFilter {
      * head to append to at the first call.
      */
     fun styleScript(host: String? = null): String {
+        val key = host ?: ""
+        cachedHost?.let { if (it == key) return cachedScript ?: "" }
+        val built = buildScript(host)
+        cachedHost = key
+        cachedScript = built
+        return built
+    }
+
+    @Volatile
+    private var cachedHost: String? = null
+
+    @Volatile
+    private var cachedScript: String? = null
+
+    private fun buildScript(host: String?): String {
         val sheet = css(host)
         if (sheet.isEmpty()) return ""
         val escaped = sheet

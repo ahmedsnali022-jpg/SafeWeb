@@ -28,6 +28,11 @@ class SafeWebAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        // The tree walk is the most expensive thing this app does on the main thread, and this
+        // callback runs on it. A page the tables already settle does not need inspecting, so on
+        // those pages the walk does not happen at all. A search results page, whose DOM changes
+        // constantly, was the case that froze the browser.
+        if (!Inspectable.wanted) return
         val root = rootInActiveWindow ?: return
         val now = SystemClock.elapsedRealtime()
         if (now - lastWalk < DEBOUNCE_MS) return
@@ -137,4 +142,17 @@ object AccessibilityText {
         if (System.currentTimeMillis() - stamp > maxAgeMs) return null
         return value
     }
+}
+
+/**
+ * Whether the page on screen is one the inspector has any business reading.
+ *
+ * Set once per page, at the start of the load, from the tables: a host the allowlist already
+ * settles is not inspected, which keeps the accessibility tree walk off the main thread on the
+ * pages he visits most. Absent an answer, nothing is walked.
+ */
+object Inspectable {
+
+    @Volatile
+    var wanted: Boolean = false
 }
