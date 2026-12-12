@@ -727,4 +727,5 @@
     <string name="prot_countdown">مدة الانتظار لموقع مش في القايمة</string>
     <string name="prot_countdown_value">%1$d يوم</string>
     <string name="prot_countdown_detail">الموقع اللي مش في أي قايمة ينفع يفتح دلوقتي بكلمة السر، أو لوحده بعد العدد ده من الأيام. من أسبوع لشهر.</string>
+    <string name="start_menu_waiting">مستني تفتح</string>
 </resources>

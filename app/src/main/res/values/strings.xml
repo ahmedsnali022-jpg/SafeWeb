@@ -839,4 +839,5 @@
     <string name="prot_countdown">Countdown for an unlisted site</string>
     <string name="prot_countdown_value">%1$d days</string>
     <string name="prot_countdown_detail">A site on no list can be opened now with the password, or by itself after this many days. One week to one month.</string>
+    <string name="start_menu_waiting">Waiting to open</string>
 </resources>

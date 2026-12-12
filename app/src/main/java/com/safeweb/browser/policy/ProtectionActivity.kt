@@ -311,8 +311,12 @@ class ProtectionActivity : AppCompatActivity() {
         root.addView(card)
     }
 
+    /**
+     * No password: adding a word only ever closes more, and he put the rule plainly. A password
+     * belongs on the actions that open something, not on the ones that close it.
+     */
     private fun addWord(terms: UserTermList) {
-        askPassword { addWordNow(terms) }
+        addWordNow(terms)
     }
 
     private fun addWordNow(terms: UserTermList) {

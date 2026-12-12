@@ -235,11 +235,21 @@ class StartPageActivity : AppCompatActivity() {
      * rebuilt; this keeps the screen reachable until then.
      */
     private fun openMenu() {
-        val items = arrayOf(getString(R.string.prot_title), getString(R.string.start_menu_settings))
+        // The waiting list is first because it is the one screen he reaches for when a site
+        // is sitting behind the countdown, and it must not depend on the chip being visible:
+        // the chip hides when nothing is waiting, and this menu item does not.
+        val items = arrayOf(
+            getString(R.string.start_menu_waiting),
+            getString(R.string.prot_title),
+            getString(R.string.start_menu_settings),
+        )
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setItems(items) { _, which ->
-                val target = if (which == 0) ProtectionActivity::class.java
-                else com.cookiegames.smartcookie.settings.activity.SettingsActivity::class.java
+                val target = when (which) {
+                    0 -> WaitingActivity::class.java
+                    1 -> ProtectionActivity::class.java
+                    else -> com.cookiegames.smartcookie.settings.activity.SettingsActivity::class.java
+                }
                 startActivity(Intent(this, target))
             }
             .show()
