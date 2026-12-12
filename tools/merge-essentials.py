@@ -31,7 +31,7 @@ def main(path):
     before = len(values)
     domains = []
     for row in csv.DictReader(open(path, encoding="utf-8")):
-        domain = (row.get("registrable_domain") or "").strip().lower().rstrip(".")
+        domain = (row.get("registrable_domain") or row.get("domain") or "").strip().lower().rstrip(".")
         if domain and domain not in domains:
             domains.append(domain)
     added = [d for d in domains if fnv(d) not in values]

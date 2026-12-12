@@ -1,0 +1,7 @@
+country,role,domain,status,note
+Germany,national ID / civil registry,personalausweisportal.de,blocked,"Returns HTTP 400 to this network and to the platform fetcher. Germany has no national civil-registry domain; registration is municipal (Einwohnermeldeamt). Needs a manual check before it ships."
+Germany,education,hochschulkompass.de,blocked,"German Rectors' Conference study-programme portal; site was in maintenance at check time. Not confirmed live."
+Finland,education ministry,okm.fi,blocked,"Ministry of Education and Culture; Cloudflare challenge, not readable from either fetcher."
+Liechtenstein,tax authority,stv.li,blocked,"Steuerverwaltung; TLS handshake fails from this network and the platform fetcher. Needs a manual check."
+San Marino,tax authority,-,not found,"No San Marino tax domain resolved from here (tributi.sm, finanze.sm do not resolve). Needs a manual check."
+San Marino,civil registry,-,not found,"No civil-registry domain found (anagrafe.sm not tested successfully; esteri.sm, interni.sm do not resolve)."
