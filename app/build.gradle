@@ -102,7 +102,10 @@ android {
             dimension 'capabilities'
             applicationId 'com.safeweb.browser.beta'
             resValue "string", "app_name", "SafeWeb beta"
-            versionCode 16
+            // Every build must carry a versionCode higher than the last, or the installer has
+            // no reason to treat it as an update and some OEM installers refuse it outright with
+            // a generic parse error. The CI run number is monotonic, so it is the version code.
+            versionCode (project.findProperty("safewebBuildNumber")?.toString()?.toInteger() ?: 16)
             versionName "17.0-beta4"
         }
     }

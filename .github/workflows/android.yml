@@ -83,7 +83,7 @@ jobs:
 
       - id: tests
         name: Unit tests
-        run: set -o pipefail; ./gradlew :app:testBetaDebugUnitTest --no-daemon 2>&1 | tee -a build.log || true
+        run: set -o pipefail; ./gradlew :app:testBetaDebugUnitTest --no-daemon 2>&1 | tee -a build.log
 
       - id: artifact
         name: Upload APKs
