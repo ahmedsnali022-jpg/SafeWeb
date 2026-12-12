@@ -62,9 +62,19 @@ object ProxySignatureRule {
 
     private val SCHEMES = listOf("http://", "https://", "ws://", "wss://")
 
+    /**
+     * A Google Translate host that renders a whole site. The text tool on
+     * translate.google.com stays: it translates words he types, and it cannot fetch a page.
+     * This shape is the form that fetches, one dotted hostname away from any blocked site.
+     */
+    private fun translateGoog(host: String): Boolean =
+        host == "translate.goog" || host.endsWith(".translate.goog")
+
     /** Which rule named this address, or null. */
     fun hit(rawUrl: String): String? {
         val uri = runCatching { java.net.URI(rawUrl) }.getOrNull() ?: return null
+        val host = (uri.host ?: "").lowercase().trimEnd('.')
+        if (translateGoog(host)) return "translate-goog"
         val rawPath = uri.rawPath ?: ""
         val path = decode(rawPath).lowercase()
 

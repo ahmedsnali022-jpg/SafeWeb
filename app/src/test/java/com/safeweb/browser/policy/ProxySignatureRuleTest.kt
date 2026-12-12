@@ -1,5 +1,6 @@
 package com.safeweb.browser.policy
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,6 +28,8 @@ class ProxySignatureRuleTest {
         "https://thin.example/?https://example.com",
         "https://thin.example/?quest=https%3A%2F%2Fexample.com",
         "https://thin.example/main/https://example.com",
+        "https://example-com.translate.goog/page?_x_tr_sl=auto",
+        "https://translate.goog/https://example.com",
     )
 
     private val ordinary = listOf(
@@ -55,5 +58,43 @@ class ProxySignatureRuleTest {
     @Test
     fun ordinaryAddressesAreNotNamed() {
         for (url in ordinary) assertNull(url, ProxySignatureRule.hit(url))
+    }
+}
+
+/** The globals rule, and the one case that must never close: a page the tables allow. */
+class ProxyGlobalRuleTest {
+
+    private fun verdict(global: String) = PageInspector.Verdict(
+        url = "https://example.com/",
+        textLength = 500,
+        scriptHosts = emptyList(),
+        frameHosts = emptyList(),
+        canvasCount = 0,
+        paintedRatio = 0.0,
+        formCount = 0,
+        proxyGlobal = global,
+    )
+
+    @Test
+    fun anAllowedPageIsNeverClosedForDefiningAGlobal() {
+        assertNull(PageInspector.proxyGlobalReason(verdict("__uv\$config"), pageAllowed = true))
+        assertNull(PageInspector.proxyGlobalReason(verdict("__bareMux"), pageAllowed = true))
+    }
+
+    @Test
+    fun aPageNobodyVettedIsClosedWhenItDefinesOne() {
+        assertEquals(
+            NavBlockReason.PROXY,
+            PageInspector.proxyGlobalReason(verdict("__uv\$config"), pageAllowed = false),
+        )
+        assertEquals(
+            NavBlockReason.PROXY,
+            PageInspector.proxyGlobalReason(verdict("__scramjet_controller"), pageAllowed = false),
+        )
+    }
+
+    @Test
+    fun aPageWithNoGlobalIsNotClosed() {
+        assertNull(PageInspector.proxyGlobalReason(verdict(""), pageAllowed = false))
     }
 }
