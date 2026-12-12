@@ -97,9 +97,10 @@ object ProxySignatureRule {
             val value = decode(pair.substringAfter('=', "")).trim()
             if (!absolute(value)) continue
             if (name.isEmpty()) return "bare-query-url"
-            if (name in URL_PARAMS) return "url-param:$name"
-            // The search parameter, gated on the value really being an address.
-            if (name == "q") return "url-param:q"
+            // `q` is deliberately absent. It is the most common search parameter on the web,
+            // and the only row the research carries for it is recall, not verification: a
+            // search for a URL would look identical to a legacy PHProxy hit. Searching for an
+            // address is ordinary, so this rule does not read that shape at all.
         }
         return null
     }

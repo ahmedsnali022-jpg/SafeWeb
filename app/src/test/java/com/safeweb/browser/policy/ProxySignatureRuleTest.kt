@@ -26,13 +26,13 @@ class ProxySignatureRuleTest {
         "https://thin.example/browse.php?u=https%3A%2F%2Fexample.com%2F&b=0",
         "https://thin.example/?https://example.com",
         "https://thin.example/?quest=https%3A%2F%2Fexample.com",
-        "https://thin.example/?q=https%3A%2F%2Fexample.com",
         "https://thin.example/main/https://example.com",
     )
 
     private val ordinary = listOf(
         "https://www.google.com/search?q=weather+cairo",
         "https://www.google.com/search?q=https%3A%2F%2Fexample.com",
+        "https://duckduckgo.com/?q=https%3A%2F%2Fexample.com",
         "https://example.com/session/42",
         "https://example.com/main/",
         "https://example.com/gateway/health",
