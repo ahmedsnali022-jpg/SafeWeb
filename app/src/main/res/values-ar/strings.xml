@@ -554,7 +554,7 @@
     <string name="safeweb_download_blocked">الملف ده في قائمة الحجب الصارم</string>
     <string name="safeweb_popups_always_blocked">النوافذ المنبثقة محجوبة دايمًا. أي رابط تدوس عليه ويطلب نافذة جديدة بيفتح في نفس التاب.</string>
     <string name="safeweb_block_permanent_title">تحجب الموقع ده نهائي؟</string>
-    <string name="safeweb_block_permanent_message">%1$s مش هيفتح في SafeWeb تاني أبدًا. مفيش تراجع عن ده، لا بكلمة السر، ولا بالانتظار، ولا بمسح بيانات التطبيق.</string>
+    <string name="safeweb_block_permanent_message">%1$s مش هيفتح في SafeWeb تاني أبدًا. مفيش تراجع عن ده بكلمة السر ولا بالانتظار. مسح بيانات التطبيق بيرجّع كل حاجة، والحجب ده معاها، واللي بيسد الباب ده هو إعداد مالك الجهاز على الموبايل.</string>
     <string name="safeweb_block_permanent_confirm">احجبه نهائي</string>
     <string name="safeweb_pending_title">مواقع مستنية انتهاء العد</string>
     <string name="safeweb_pending_none">مفيش مواقع مستنية انتهاء العد.</string>
