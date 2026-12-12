@@ -49,6 +49,7 @@ import com.cookiegames.smartcookie.utils.ProxyUtils
 import com.cookiegames.smartcookie.utils.Utils
 import com.cookiegames.smartcookie.utils.Utils.buildErrorPage
 import com.safeweb.browser.policy.PolicyGate
+import com.safeweb.browser.policy.ReviewVetting
 import com.safeweb.browser.policy.SafeSearch
 import com.safeweb.browser.policy.DomainPolicy
 import com.safeweb.browser.policy.LockState
