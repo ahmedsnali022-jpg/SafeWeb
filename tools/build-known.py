@@ -97,13 +97,44 @@ def main():
 
     known = {d for d, r in ranked.items() if r <= args.top} | eg
 
+    # The seed is "<category> <domain>" and nothing else. An entry with no category is
+    # refused: the seed is the one place a hole could hide in our own data, so every line has
+    # to name the reason it was added.
+    CATEGORIES = {"government", "education", "medical", "services", "commerce"}
     seeded = []
+    refused = []
     if os.path.exists(SEED):
-        for line in open(SEED, encoding="utf-8"):
-            line = line.split("#", 1)[0].strip().lower()
-            if line and not registrable_noise(line):
-                seeded.append(line)
+        for number, line in enumerate(open(SEED, encoding="utf-8"), 1):
+            line = line.split("#", 1)[0].strip()
+            if not line:
+                continue
+            parts = line.split()
+            if len(parts) != 2 or parts[0].lower() not in CATEGORIES:
+                refused.append("line %d: %s" % (number, line))
+                continue
+            domain = parts[1].lower().rstrip(".")
+            if registrable_noise(domain):
+                refused.append("line %d: %s" % (number, line))
+                continue
+            seeded.append(domain)
+    if refused:
+        print("refusing the seed:", file=sys.stderr)
+        for item in refused:
+            print("  " + item, file=sys.stderr)
+        return 1
     known |= set(seeded)
+
+    # Our own list must not carry an address a hard class closes. The class chain closes it
+    # anyway, at lookup, but the list is auditable and this is the audit.
+    hard_path = os.path.join(ROOT, "app", "src", "main", "assets", "policy", "hard-block-h64.bin")
+    if os.path.exists(hard_path):
+        raw_hard = open(hard_path, "rb").read()
+        hard = set(struct.unpack("<%dQ" % (len(raw_hard) // 8), raw_hard))
+        blocked = sorted(d for d in known if fnv1a64(d) in hard)
+        if blocked:
+            print("in a hard class, kept out of the known list (%d): %s"
+                  % (len(blocked), ", ".join(blocked[:20])), file=sys.stderr)
+            known -= set(blocked)
 
     hashes = sorted(fnv1a64(d) for d in known)
     if len(hashes) != len(set(hashes)):

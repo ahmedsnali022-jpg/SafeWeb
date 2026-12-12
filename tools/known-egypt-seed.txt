@@ -3,57 +3,25 @@
 # Source: Similarweb's country ranking for Egypt, fetched 2026-12-12 from
 # https://www.similarweb.com/top-websites/egypt/ (top 50, by visits).
 #
-# Why it exists: the global ranking puts local Egyptian news, shops and services well below
-# the cut, so a normal day of his browsing would stop him on sites that are obviously ordinary
-# in Egypt. This list closes that gap. It is a seed, not a permanent truth: refresh it from the
-# same URL when the table is rebuilt, and keep the date in this header.
+# The rule for an entry: it is here only if the global top 50,000 does not already carry it,
+# and only for a category he named as allowed. Government, education, medical and services
+# (banks, telecoms, electricity, water, payments, delivery, transport). Known safe commerce
+# opens through the popularity list, not through here.
 #
-# Entries in a hard class stay blocked no matter that they appear here. That is the policy
-# order, not a property of this file: pornhub.com and the other adult entries below are listed
-# because Similarweb lists them, and the adult class closes them anyway.
+# Every line is "<category> <domain>". A line without a category is a mistake and the builder
+# refuses it, because an entry nobody can name a reason for is the one place a hole could hide
+# in our own data.
+#
+# Measured 2026-12-12: of the fifty sites Similarweb lists for Egypt, forty-five are already
+# inside the global top 50,000, and gemini.google.com is covered by its parent google.com. The
+# seed therefore does very little work, and the honest statement is that Egyptian coverage
+# comes from the global list plus every .eg entry in the Tranco million, not from this file.
+# A site that should have opened and did not belongs here, with its category, in the next
+# rebuild.
+#
+# Deliberately absent: the adult and gambling entries Similarweb lists (pornhub.com,
+# xhamster.com, xnxx.com, xvideos.com, luckypick.top and the rest). The class chain closes
+# them anyway, but our own list should not be carrying addresses we would block.
 
-google.com
-youtube.com
-facebook.com
-melbetegypt.com
-chatgpt.com
-instagram.com
-x.com
-whatsapp.com
-amazon.eg
-pornhub.com
-luckypick.top
-tiktok.com
-gemini.google.com
-koselarab.com
-xhamster.com
-filgoal.com
-mrenglishawy.com
-yallakora.com
-zebawy.com
-xnxx.com
-youm7.com
-claude.ai
-eporner.com
-xhopen.com
-noon.com
-linkedin.com
-vodafone.com.eg
-bassthalk.com
-araplhn.org
-masrawy.com
-wikipedia.org
-mycima.cc
-islamweb.net
-instinct.com
-stripchat.com
-cimalight.co
-albumaty.com
-ixxx.com
-xvideos.com
-arbada.com
-asiafilm.org
-ahwaktv.net
-sexnyk.com
-abdelmaaboud.com
-elbalad.news
+education mrenglishawy.com
+services instinct.com

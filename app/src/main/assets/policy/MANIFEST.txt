@@ -89,7 +89,7 @@ sha256:
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
   e2cb4147953f314a94aade0a58a51526ce64a5116582484692dbdd899c4df092    15017576  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
-4784a872687241e583b9857155f76840e006f1524b4cd36294e773bf3f7bb182    402744  tables/known-h64.bin
+3bc0633763b60507e8e5d0bf8c9a8dd95b2afab8a0c5708532f4b5a5fcc18ae9    383824  tables/known-h64.bin
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
