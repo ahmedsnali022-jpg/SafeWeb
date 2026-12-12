@@ -74,8 +74,8 @@ class PopUpClass {
 
     /**
      * "Block this site": the exact host he is looking at goes on his own block list, the one
-     * Protection shows with a remove row. Behind the password, because it is a change to the
-     * protection, and the confirmation says what it will do before it does it.
+     * Protection shows with a remove row. Not behind the password: it closes a site rather than
+     * opening one. The confirmation says what it will do before it does it.
      */
     private fun blockCurrentSite(activity: BrowserActivity, url: String?, done: () -> Unit) {
         if (url.isNullOrBlank() || url.isSpecialUrl()) return
@@ -85,36 +85,18 @@ class PopUpClass {
             null
         }
         if (host.isNullOrEmpty()) return
-        val lock = LockState.get(activity)
         MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.getString(R.string.safeweb_menu_block_site))
                 .setMessage(activity.getString(R.string.safeweb_menu_block_message, host))
                 .setPositiveButton(activity.getString(R.string.safeweb_menu_block_confirm)) { _, _ ->
-                    if (!lock.hasPassword()) {
-                        activity.snackbar(R.string.safeweb_no_password_set)
-                        return@setPositiveButton
-                    }
-                    val field = EditText(activity).apply {
-                        inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                    }
-                    MaterialAlertDialogBuilder(activity)
-                            .setTitle(R.string.safeweb_enter_password)
-                            .setView(field)
-                            .setPositiveButton(android.R.string.ok) { _, _ ->
-                                when (lock.attemptPassword(field.text.toString())) {
-                                    is LockState.Attempt.Ok -> {
-                                        UserBlockList.get(activity).add(url)
-                                        activity.snackbar(
-                                            activity.getString(R.string.safeweb_menu_block_done, host)
-                                        )
-                                        done()
-                                    }
-                                    else -> activity.snackbar(R.string.safeweb_wrong_password)
-                                }
-                            }
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show()
+                    // No password. Blocking a page he is looking at only ever closes it, and a
+                    // password belongs on the actions that open something, not on the ones that
+                    // close it. The confirmation above is the only step, and it names the host.
+                    UserBlockList.get(activity).add(url)
+                    activity.snackbar(
+                        activity.getString(R.string.safeweb_menu_block_done, host)
+                    )
+                    done()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
