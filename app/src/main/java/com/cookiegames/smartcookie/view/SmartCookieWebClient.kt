@@ -1123,8 +1123,7 @@ class SmartCookieWebClient(
             is PolicyGate.Command.Unlock -> when (command.kind) {
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
                 PolicyGate.Command.Unlock.Kind.PASS -> promptForSuspectPass(command.host)
-                PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
-                PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
+                PolicyGate.Command.Unlock.Kind.CANCEL -> cancelWaitEntry(command.host)
                 PolicyGate.Command.Unlock.Kind.ALLOW -> confirmAllowForGood(command.host)
                 PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
             }
@@ -1229,15 +1228,6 @@ class SmartCookieWebClient(
         timer.start()
     }
 
-    /** A wait length in the unit a person would say it in. */
-    private fun humanWait(minutes: Int): String = when {
-        minutes == 1440 -> activity.getString(R.string.prot_day_one)
-        minutes >= 1440 -> activity.getString(R.string.prot_days, minutes / 1440)
-        minutes == 60 -> activity.getString(R.string.prot_hour_one)
-        minutes >= 60 -> activity.getString(R.string.prot_hours, minutes / 60)
-        else -> activity.getString(R.string.prot_minutes, minutes)
-    }
-
     private fun clock(ms: Long): String {
         val total = (ms + 999L) / 1000L
         val minutes = total / 60L
@@ -1246,20 +1236,10 @@ class SmartCookieWebClient(
         else String.format(java.util.Locale.US, "%d", seconds)
     }
 
-    private fun confirmCountdown(host: String) {
-        val waitMinutes = gate.lock().countdownMinutes()
-        MaterialAlertDialogBuilder(activity)
-                .setTitle(activity.getString(R.string.safeweb_wait_block_title))
-                .setMessage(activity.getString(R.string.safeweb_wait_message, humanWait(waitMinutes)))
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    gate.lock().startCountdown(host)
-                    smartCookieView.reload()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-    }
-
-    private fun restartCountdown(host: String) {
+    private fun cancelWaitEntry(host: String) {
+        // A long wait started by an older build is cancelled the same way: it goes, the site
+        // stays blocked, and nothing opens.
+        gate.lock().clearCountdown(host)
         // Cancelling an entry keeps the site blocked: it does not open it and it does not
         // start the wait again, it just takes the site off the waiting list.
         gate.lock().cancelEntry(host)
@@ -1334,7 +1314,6 @@ class SmartCookieWebClient(
                     reason = NavBlockReason.WORD,
                     countdownMs = 0L,
                     hasPassword = false,
-                    countdownMinutes = 0,
                     tampered = false,
                 )
                 view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
@@ -1554,7 +1533,6 @@ class SmartCookieWebClient(
             reason = NavBlockReason.WORD,
             countdownMs = 0L,
             hasPassword = true,
-            countdownMinutes = 0,
             tampered = gate.lock().tampered(),
             detail = detail,
         )
@@ -1569,7 +1547,6 @@ class SmartCookieWebClient(
             reason = reason,
             countdownMs = 0L,
             hasPassword = false,
-            countdownMinutes = 0,
             tampered = gate.lock().tampered(),
         )
         view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)

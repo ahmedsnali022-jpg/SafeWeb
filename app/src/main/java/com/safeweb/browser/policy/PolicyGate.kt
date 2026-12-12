@@ -45,7 +45,7 @@ class PolicyGate(context: Context) {
         /** Show the full block page for a URL a notice was about. */
         class Details(val url: String) : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
-            enum class Kind { PASSWORD, PASS, COUNTDOWN, CANCEL, ALLOW, BLOCK }
+            enum class Kind { PASSWORD, PASS, CANCEL, ALLOW, BLOCK }
         }
     }
 
@@ -96,7 +96,6 @@ class PolicyGate(context: Context) {
                     reason = NavBlockReason.NOT_LISTED,
                     countdownMs = 0,
                     hasPassword = false,
-                    countdownMinutes = 0,
                     tampered = lock.tampered(),
                     policyError = state.reason,
                 )
@@ -213,7 +212,6 @@ class PolicyGate(context: Context) {
                     reason = NavBlockReason.NOT_LISTED,
                     countdownMs = 0,
                     hasPassword = false,
-                    countdownMinutes = 0,
                     tampered = lock.tampered(),
                     policyError = "block list still loading",
                 )
@@ -260,7 +258,6 @@ class PolicyGate(context: Context) {
         reason = reason,
         countdownMs = maxOf(lock.countdownRemaining(host), lock.unlistedWaitRemaining(host)),
         hasPassword = lock.hasPassword(),
-        countdownMinutes = lock.countdownMinutes(),
         tampered = lock.tampered(),
         detail = detail,
     )
@@ -299,7 +296,6 @@ class PolicyGate(context: Context) {
         val kind = when (uri.getQueryParameter("cmd")?.lowercase()) {
             "password" -> Command.Unlock.Kind.PASSWORD
             "pass" -> Command.Unlock.Kind.PASS
-            "countdown" -> Command.Unlock.Kind.COUNTDOWN
             "cancel" -> Command.Unlock.Kind.CANCEL
             "allow" -> Command.Unlock.Kind.ALLOW
             "block" -> Command.Unlock.Kind.BLOCK

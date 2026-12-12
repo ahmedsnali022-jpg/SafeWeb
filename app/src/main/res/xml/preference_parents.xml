@@ -27,14 +27,6 @@
         <Preference
             android:key="safeweb_pending"
             android:title="@string/safeweb_pending_setting" />
-        <Preference
-            android:key="safeweb_countdown"
-            android:singleLineTitle="false"
-            android:title="@string/safeweb_countdown_length" />
-        <Preference
-            android:key="safeweb_pass"
-            android:singleLineTitle="false"
-            android:title="@string/safeweb_pass_length" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/safeweb_words_category">
         <SwitchPreference

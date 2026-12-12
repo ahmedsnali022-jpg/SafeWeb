@@ -32,6 +32,11 @@ import javax.crypto.spec.SecretKeySpec
 class LockState private constructor(private val context: Context) {
 
     data class Snapshot(
+        /**
+         * Long waits started by older builds, kept only so they still run out and open their
+         * site. Nothing can start one any more: every page that offered it now has no way
+         * past at all, so the setting that sized it was removed with it.
+         */
         val countdowns: MutableMap<String, Long> = mutableMapOf(),
         /** Hosts the user blocked for good from the block page. Final: nothing removes them. */
         val blocked: MutableSet<String> = mutableSetOf(),
@@ -40,7 +45,6 @@ class LockState private constructor(private val context: Context) {
         val passes: MutableMap<String, Long> = mutableMapOf(),
         var salt: String = "",
         var hash: String = "",
-        var countdownMinutes: Int = DEFAULT_COUNTDOWN_MINUTES,
         var passMinutes: Int = DEFAULT_PASS_MINUTES,
         var lastSeen: Long = 0L,
         /** Wrong passwords since the last good one. Five of them cost a wait. */
@@ -105,20 +109,6 @@ class LockState private constructor(private val context: Context) {
 
     fun hasPass(host: String): Boolean = passRemaining(host) > 0
 
-    fun startCountdown(host: String) = synchronized(lock) {
-        ensureLoaded()
-        val now = System.currentTimeMillis()
-        // Fixed at a month. The undo of a block is not something that should be shortenable
-        // in a weak moment, so it is a constant rather than a setting.
-        val deadline = now + BLOCKED_SITE_WAIT_MINUTES * 60_000L
-        for (suffix in suffixes(host)) {
-            val existing = snapshot.countdowns[suffix] ?: 0L
-            if (deadline > existing) snapshot.countdowns[suffix] = deadline
-        }
-        snapshot.lastSeen = now
-        persist()
-    }
-
     fun grantPass(host: String, minutes: Int = -1) = synchronized(lock) {
         ensureLoaded()
         val now = System.currentTimeMillis()
@@ -146,31 +136,6 @@ class LockState private constructor(private val context: Context) {
 
     // ---- settings --------------------------------------------------------------------
 
-    fun countdownMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.countdownMinutes }
-
-    /** The wait is a week to a month. Anything shorter is not a wait, it is a tap. */
-    fun setCountdownMinutes(minutes: Int) = synchronized(lock) {
-        ensureLoaded()
-        snapshot.countdownMinutes = minutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
-        persist()
-    }
-
-    /**
-     * Cancelling a wait restarts it from the beginning, it does not shorten it. Returns
-     * the full length now running.
-     */
-    fun cancelCountdown(host: String): Long = synchronized(lock) {
-        ensureLoaded()
-        val now = System.currentTimeMillis()
-        val deadline = now + BLOCKED_SITE_WAIT_MINUTES * 60_000L
-        for (suffix in suffixes(host)) {
-            snapshot.countdowns[suffix] = deadline
-        }
-        snapshot.lastSeen = now
-        persist()
-        deadline - now
-    }
-
     /**
      * A site on no list does not open on the first ask. It enters a short wait first, so
      * that a link somebody sent cannot open a page he never chose to open.
@@ -195,6 +160,19 @@ class LockState private constructor(private val context: Context) {
         val deadline = snapshot.waits[host.lowercase().trimEnd('.')] ?: 0L
         val now = System.currentTimeMillis()
         if (deadline > now) deadline - now else 0L
+    }
+
+    /**
+     * Drop a long wait that an older build started. It exists so the cancel row on the block
+     * page works on one of those too, rather than sitting there doing nothing.
+     */
+    fun clearCountdown(host: String) = synchronized(lock) {
+        ensureLoaded()
+        var changed = false
+        for (suffix in suffixes(host)) {
+            if (snapshot.countdowns.remove(suffix) != null) changed = true
+        }
+        if (changed) persist()
     }
 
     /** The sites waiting to open, nearest first, as host, start and deadline. */
@@ -408,7 +386,6 @@ class LockState private constructor(private val context: Context) {
         val merged = Snapshot()
         // The two wait lengths are read from the files, not from the defaults: a default that
         // starts at the longest value would silently undo every shorter choice he makes.
-        merged.countdownMinutes = 0
         merged.unlistedWaitMinutes = 0
         merged.passMinutes = 0
         var any = false
@@ -438,7 +415,6 @@ class LockState private constructor(private val context: Context) {
                 merged.salt = parsed.salt
                 merged.hash = parsed.hash
             }
-            merged.countdownMinutes = maxOf(merged.countdownMinutes, parsed.countdownMinutes)
             // A shorter pass is the stricter value, but an unset one is not a value: 0 means
             // nothing has been read yet, so the first file decides rather than the default.
             merged.passMinutes = if (merged.passMinutes <= 0) parsed.passMinutes
@@ -450,8 +426,6 @@ class LockState private constructor(private val context: Context) {
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
         }
         merged.allowed.removeAll(merged.blocked)
-        merged.countdownMinutes = if (merged.countdownMinutes <= 0) DEFAULT_COUNTDOWN_MINUTES
-        else merged.countdownMinutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
         // Ten minutes was the old default and is no longer one of the choices: anything shorter
         // than the shortest choice is raised to the default when the state loads.
         merged.unlistedWaitMinutes = if (merged.unlistedWaitMinutes < MIN_UNLISTED_WAIT_MINUTES)
@@ -519,7 +493,6 @@ class LockState private constructor(private val context: Context) {
             put("allowed", org.json.JSONArray(snapshot.allowed.toList()))
             put("salt", snapshot.salt)
             put("hash", snapshot.hash)
-            put("countdownMinutes", snapshot.countdownMinutes)
             put("passMinutes", snapshot.passMinutes)
             put("failures", snapshot.failures)
             put("lockedUntil", snapshot.lockedUntil)
@@ -581,7 +554,6 @@ class LockState private constructor(private val context: Context) {
             }
             snap.salt = json.optString("salt", "")
             snap.hash = json.optString("hash", "")
-            snap.countdownMinutes = json.optInt("countdownMinutes", DEFAULT_COUNTDOWN_MINUTES)
             snap.passMinutes = json.optInt("passMinutes", DEFAULT_PASS_MINUTES)
             snap.failures = json.optInt("failures", 0)
             snap.lockedUntil = json.optLong("lockedUntil", 0L)
@@ -607,12 +579,6 @@ class LockState private constructor(private val context: Context) {
         private const val FILE_NAME = "safeweb-lock.json"
         private const val HMAC_KEY = "safeweb-lock-state-v1-9f2c6a1d4b7e"
         private const val ITERATIONS = 60_000
-        const val MIN_COUNTDOWN_MINUTES = 7 * 24 * 60
-        const val MAX_COUNTDOWN_MINUTES = 30 * 24 * 60
-        /** The undo of a block: a month, fixed, with no row to shorten it. */
-        const val BLOCKED_SITE_WAIT_MINUTES = 30 * 24 * 60
-
-        const val DEFAULT_COUNTDOWN_MINUTES = BLOCKED_SITE_WAIT_MINUTES
         const val TRIES_PER_LOCK = 5
         const val BASE_LOCK_MINUTES = 5L
         const val MAX_LOCK_MINUTES = 24L * 60L

@@ -82,11 +82,6 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 summary = pendingSummary(lock),
                 onClick = { showPendingSites(lock) }
         )
-        clickableDynamicPreference(
-                preference = SETTINGS_LOCKGRAM_COUNTDOWN,
-                summary = waitSummary(lock),
-                onClick = { updater -> showWaitPicker(lock, updater) }
-        )
         switchPreference(
                 preference = SETTINGS_WORDS_ENABLED,
                 isChecked = userPreferences.wordFilterEnabled,
@@ -554,65 +549,6 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
                 .show()
     }
 
-    private fun waitSummary(lock: LockState): String {
-        val weeks = lock.countdownMinutes() / (7 * 24 * 60)
-        return when (weeks) {
-            1 -> getString(R.string.safeweb_wait_one_week)
-            2 -> getString(R.string.safeweb_wait_two_weeks)
-            3 -> getString(R.string.safeweb_wait_three_weeks)
-            else -> getString(R.string.safeweb_wait_one_month)
-        }
-    }
-
-    private fun showWaitPicker(lock: LockState, updater: SummaryUpdater) {
-        val labels = arrayOf(
-                getString(R.string.safeweb_wait_one_week),
-                getString(R.string.safeweb_wait_two_weeks),
-                getString(R.string.safeweb_wait_three_weeks),
-                getString(R.string.safeweb_wait_one_month))
-        val weeks = intArrayOf(1, 2, 3, 4)
-        val current = weeks.indexOfFirst { it == lock.countdownMinutes() / (7 * 24 * 60) }
-        BrowserDialog.showCustomDialog(activity) {
-            setTitle(R.string.safeweb_wait_title)
-            setSingleChoiceItems(labels, if (current < 0) 3 else current) { dialog, which ->
-                dialog.dismiss()
-                val wanted = weeks[which] * 7 * 24 * 60
-                // A shorter wait is an easier wait, so it needs the password. A longer one
-                // does not: making it stricter never needs permission.
-                if (wanted < lock.countdownMinutes()) {
-                    requirePassword(lock) {
-                        lock.setCountdownMinutes(wanted)
-                        updater.updateSummary(waitSummary(lock))
-                    }
-                } else {
-                    lock.setCountdownMinutes(wanted)
-                    updater.updateSummary(waitSummary(lock))
-                }
-            }
-            setNegativeButton(R.string.action_cancel, null)
-        }
-    }
-
-    private fun showSafewebMinutes(lock: LockState, updater: SummaryUpdater, countdown: Boolean) {
-        val options = if (countdown) intArrayOf(7, 14, 21, 30).map { it * 24 * 60 }.toIntArray()
-                      else intArrayOf(5, 10, 15, 30)
-        val labels = options.map {
-            if (countdown) getString(R.string.safeweb_days, it / (24 * 60))
-            else getString(R.string.safeweb_minutes, it)
-        }.toTypedArray()
-        val current = if (countdown) lock.countdownMinutes() else lock.passMinutes()
-        val checked = options.indexOf(current).let { if (it < 0) 0 else it }
-        MaterialAlertDialogBuilder(requireContext())
-                .setTitle(if (countdown) R.string.safeweb_countdown_length else R.string.safeweb_pass_length)
-                .setSingleChoiceItems(labels, checked) { dialog, which ->
-                    if (countdown) lock.setCountdownMinutes(options[which]) else lock.setPassMinutes(options[which])
-                    updater.updateSummary(labels[which])
-                    dialog.dismiss()
-                }
-                .setNegativeButton(R.string.action_back, null)
-                .show()
-    }
-
     companion object {
         private const val SETTINGS_SITE_BLOCK = "siteblock"
         private const val SETTINGS_PASSWORD = "password"
@@ -622,7 +558,5 @@ class ParentalControlSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_WORDS_MEDIUM = "safeweb_words_medium"
         private const val SETTINGS_WORDS_CUSTOM = "safeweb_words_custom"
         private const val SETTINGS_LOCKGRAM_PENDING = "safeweb_pending"
-        private const val SETTINGS_LOCKGRAM_COUNTDOWN = "safeweb_countdown"
-        private const val SETTINGS_LOCKGRAM_PASS = "safeweb_pass"
     }
 }

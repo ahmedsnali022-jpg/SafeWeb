@@ -655,18 +655,13 @@
     <string name="safeweb_lockout_title">Too many tries</string>
     <string name="safeweb_lockout_message">The password is locked for %1$s. The wait doubles each time.</string>
     <string name="safeweb_wrong_password">Wrong password</string>
-    <string name="safeweb_wait_block_title">Wait before opening?</string>
-    <string name="safeweb_wait_message">The wait is %1$s. When it ends the site opens for good. The wait keeps running if the app is closed, and clearing the app data does not reset it.</string>
     <string name="safeweb_set_password">Set the unlock password</string>
     <string name="safeweb_change_password">Change the unlock password</string>
     <string name="safeweb_password_set">Password set</string>
-    <string name="safeweb_countdown_length">Wait length</string>
-    <string name="safeweb_pass_length">Time open after a wait or password</string>
     <string name="safeweb_policy">Block list</string>
     <string name="safeweb_policy_ready">%1$d allowed, %2$d hard-blocked, %3$d essentials, %4$d shared hosting. Build %5$s.</string>
     <string name="safeweb_policy_failed">Block list did not load: %1$s</string>
     <string name="safeweb_minutes">%1$d minutes</string>
-    <string name="safeweb_days">%1$d days</string>
     <string name="safeweb_download_blocked">That file is on the hard-block list</string>
     <string name="safeweb_popups_always_blocked">Pop-ups are always blocked. A link you tap that asks for a new window opens in this tab.</string>
     <!-- finish pages -->
@@ -699,11 +694,6 @@
     <string name="safeweb_language_english">English</string>
     <string name="safeweb_language_restart">The app restarts to apply the language.</string>
     <string name="safeweb_no_password_set">No password is set yet. Set one in Settings, Parental controls.</string>
-    <string name="safeweb_wait_title">Wait length</string>
-    <string name="safeweb_wait_one_week">One week</string>
-    <string name="safeweb_wait_two_weeks">Two weeks</string>
-    <string name="safeweb_wait_three_weeks">Three weeks</string>
-    <string name="safeweb_wait_one_month">One month</string>
     <!-- The page reader: off unless he turns it on, and it can only see SafeWeb. -->
     <string name="a11y_service_label">SafeWeb page reader</string>
     <string name="a11y_service_description">Reads the text of the page you open so pages with disallowed content can be closed. This service is bound to the SafeWeb app only and cannot see any other app on the phone.</string>
@@ -748,7 +738,6 @@
     <string name="prot_password_detail">Everything on this screen needs it</string>
     <string name="prot_password">Password</string>
     <string name="prot_password_wrong">Wrong password</string>
-    <string name="prot_wait_length">Wait before a blocked site opens</string>
     <string name="prot_unlisted_wait">Wait before a site on no list opens</string>
     <string name="prot_days">%1$d days</string>
     <string name="prot_hours">%1$d hours</string>

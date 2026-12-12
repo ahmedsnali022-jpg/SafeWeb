@@ -147,21 +147,9 @@ class ProtectionActivity : AppCompatActivity() {
         card.addView(row(getString(R.string.prot_change_password), getString(R.string.prot_password_detail)) {
             changePassword()
         })
-        card.addView(
-            row(
-                getString(R.string.prot_wait_length),
-                getString(R.string.prot_days, lock.countdownMinutes() / (24 * 60)),
-            ) {
-                // Behind the password: this row is the length of the wait, and shortening it
-                // is the whole trick the wait exists to prevent.
-                askPassword {
-                    pickMinutes(R.string.prot_wait_length, lock.countdownMinutes(), 7 * 24 * 60, 30 * 24 * 60) { minutes -> lock.setCountdownMinutes(minutes) }
-                }
-            }
-        )
         // The wait on a site that is on no list at all. A short list of choices in hours and
-        // days, never a free field: a field is a way to type one minute. Behind the password
-        // like the row above it, because shortening this wait is the same trick.
+        // days, never a free field: a field is a way to type one minute. Behind the password,
+        // because shortening this wait is the whole trick the wait exists to prevent.
         card.addView(
             row(
                 getString(R.string.prot_unlisted_wait),
@@ -381,23 +369,6 @@ class ProtectionActivity : AppCompatActivity() {
         minutes >= 1440 -> getString(R.string.prot_days, Math.ceil(minutes / 1440.0).toInt())
         minutes > 60 -> getString(R.string.prot_hours, Math.ceil(minutes / 60.0).toInt())
         else -> getString(R.string.prot_minutes, minutes)
-    }
-
-    private fun pickMinutes(titleRes: Int, current: Int, min: Int, max: Int, apply: (Int) -> Unit) {
-        val values = if (max <= 1440) {
-            listOf(1, 5, 10, 15, 30, 60, 120, 240, 720, 1440)
-        } else {
-            listOf(7, 10, 14, 21, 30).map { it * 24 * 60 }
-        }.filter { it in min..max }
-        val labels = values.map { minutes ->
-            if (minutes < 60) getString(R.string.prot_minutes, minutes)
-            else getString(R.string.prot_days, minutes / (24 * 60))
-        }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(titleRes)
-            .setItems(labels) { _, which -> apply(values[which]); build() }
-            .setMessage(getString(R.string.prot_current, if (current < 60) getString(R.string.prot_minutes, current) else getString(R.string.prot_days, current / (24 * 60))))
-            .show()
     }
 
     // ---- small helpers ---------------------------------------------------------------

@@ -41,7 +41,6 @@ object BlockPage {
         reason: NavBlockReason,
         countdownMs: Long,
         hasPassword: Boolean,
-        countdownMinutes: Int,
         tampered: Boolean,
         policyError: String? = null,
         detail: String? = null,
@@ -175,8 +174,9 @@ object BlockPage {
                 )
             )
         } else if (policyError == null && !blockedHard) {
-            // SafeWeb: two ways out, the password and the wait he picked. When the wait ends
-            // the site opens for good.
+            // SafeWeb: two ways out, the password and the wait this page started. When the
+            // wait ends the site opens for good. Nothing on any page offers a long wait any
+            // more: the pages that used to are the pages that now have no way past at all.
             if (countdownMs > 0) {
                 actions.append(
                     "<div class=\"wait\" id=\"sw-wait\" data-ms=\"$countdownMs\">" +
@@ -189,16 +189,6 @@ object BlockPage {
                         t(
                             "Cancel the entry (it stays blocked)",
                             "ألغي الطلب (الموقع يفضل محجوب)"
-                        )
-                    )
-                )
-            } else {
-                actions.append(
-                    link(
-                        "safeweb://unlock?cmd=countdown&host=$encodedHost&u=$encodedUrl",
-                        t(
-                            "Wait ${humanMinutes(countdownMinutes)}, then open it for good",
-                            "استنى ${humanMinutes(countdownMinutes)} وبعدين يفتح نهائي"
                         )
                     )
                 )
