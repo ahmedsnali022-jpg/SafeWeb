@@ -378,3 +378,28 @@ mil.kg	Military namespace: armed forces publish under *.mil.kg	researcher DNS sw
 mil.tm	Military namespace: armed forces publish under *.mil.tm	researcher DNS sweep 2026-12-12: zone delegated (webns2.telecom.tm., webns1.telecom.tm.); apex does not answer HTTP from our network; IANA ccTLD manager: TM Domain Registry Ltd
 mil.ml	Military namespace: armed forces publish under *.mil.ml	researcher DNS sweep 2026-12-12: zone delegated (ans0.agetic.ml., dns0.agetic.ml.) with no apex web site - namespace exists only for subdomain allocation; IANA ccTLD manager: Agence des Technologies d
 mil.cg	Military namespace: armed forces publish under *.mil.cg	researcher DNS sweep 2026-12-12: zone delegated (pch.registre.cg., arpce.registre.cg.) with no apex web site - namespace exists only for subdomain allocation; IANA ccTLD manager: Interpoint Switzerlan
+edu.na	Namibia, education: unam.edu.na serves "University of Namibia"; zone run on Namibian ISP plus registry anycast. Education space in use by the national university.	researcher per-row check 2026-12-12: National university uses it
+edu.gu	Guam, education: Nameservers phloem.uoregon.edu / green.uog.edu / gold.uog.edu - the University of Guam runs the .gu registry and holds edu.gu.	researcher per-row check 2026-12-12: Registry operator is the university
+mil.tw	Taiwan, military: TWNIC WHOIS for mil.tw returns "reserved name" - the .tw registry reserves the string, so it is not open to registration.	researcher per-row check 2026-12-12: Reserved name at the registry
+mil.me	Montenegro, military: WHOIS registrant "Ministarstvo odbrane Crne Gore" (Ministry of Defence of Montenegro).	researcher per-row check 2026-12-12: Ministry of Defence
+mil.ua	Ukraine, military: RDAP administrative and technical contact "Ministry of Defence of Ukraine".	researcher per-row check 2026-12-12: Ministry of Defence
+mil.lt	Lithuania, military: WHOIS contact organisation "Kertinis valstybes telekomunikaciju centras", the state core telecommunications centre.	researcher per-row check 2026-12-12: State telecom centre
+mil.gy	Guyana, military: RDAP registrant and admin "GUYANA DEFENCE FORCE".	researcher per-row check 2026-12-12: Guyana Defence Force
+edu.lu	Luxembourg, education: Apex is edu.lu, a URL shortener operated by RESTENA ("Login with Restena"), the Luxembourg national research and education network that also runs .lu.	researcher per-row check 2026-12-12: National research network
+edu.cz	Czech Republic, education: Apex is Edu.cz, "jednotny metodicky portal MSMT" - the Ministry of Education's methodological portal.	researcher per-row check 2026-12-12: Ministry of Education portal
+edu.ro	Romania, education: Apex serves "Ministerul Educatiei si Cercetarii" (Ministry of Education and Research).	researcher per-row check 2026-12-12: Ministry of Education
+edu.fi	Finland, education: Apex serves the Finnish National Agency for Education (Opetushallitus).	researcher per-row check 2026-12-12: National education agency
+edu.li	Liechtenstein, education: Apex is "EDU.LI - Education and Research Network Liechtenstein".	researcher per-row check 2026-12-12: National education network
+mil.be	Belgium, military: Apex serves ""Defensie"" - the Belgian Defence organisation.	researcher per-row check 2026-12-12: Armed forces
+mil.sk	Slovakia, military: Apex serves ""Ozbrojene sily Slovenskej republiky"" - the Slovak Armed Forces.	researcher per-row check 2026-12-12: Armed forces
+mil.rs	Serbia, military: Apex serves ""Vojska Srbije"" - the Serbian Armed Forces official site.	researcher per-row check 2026-12-12: Armed forces
+mil.mk	North Macedonia, military: Apex serves ""Armija na Republika Severna Makedonija"" - the Army of North Macedonia.	researcher per-row check 2026-12-12: Army
+mil.by	Belarus, military: Apex serves the Ministry of Defence of Belarus military information portal.	researcher per-row check 2026-12-12: Ministry of Defence
+mil.lv	Latvia, military: Apex serves ""Nacionalie brunotie speki"" - the Latvian National Armed Forces.	researcher per-row check 2026-12-12: Armed forces
+mil.ee	Estonia, military: Apex serves ""KaitsevagI"" - the Estonian Defence Forces.	researcher per-row check 2026-12-12: Defence forces
+mil.fi	Finland, military: Behind the Cloudflare challenge the page is ""The Finnish Defence Forces' Front Page - Puolustusvoimat""."	researcher per-row check 2026-12-12: Defence forces
+mil.se	Sweden, military: Apex serves ""Swedish Armed Forces - official site"".	researcher per-row check 2026-12-12: Armed forces
+mil.no	Norway, military: Apex serves ""Norwegian Armed Forces"".	researcher per-row check 2026-12-12: Armed forces
+mil.sv	El Salvador, military: Apex serves ""Ministerio de la Defensa Nacional""."	researcher per-row check 2026-12-12: Ministry of Defence
+mil.am	Armenia, military: Apex serves ""HH PN - Hayastani Hanrapetutyan pashtpanutyan nakhararutyun"" - the Armenian Ministry of Defence.	researcher per-row check 2026-12-12: Ministry of Defence
+mil.tg	Togo, military: Apex serves ""L'armee de terre togolaise - Ministere de la Defense et des anciens combattants""."	researcher per-row check 2026-12-12: Army / Ministry of Defence
