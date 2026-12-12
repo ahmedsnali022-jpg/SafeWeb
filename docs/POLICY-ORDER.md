@@ -47,6 +47,25 @@ playback path.
 This is why no list of redirect endpoints is shipped. Closing them would close working sites
 and buy nothing, and the class that has to be closed is already closed.
 
+### What is closed on purpose, and what is a known category
+
+**The platform a proxy is built on is closed, as a page.** `ProxyPlatformRule` refuses a
+navigation to a host that serves proxies as files, and to the free-subdomain and dynamic-DNS
+providers the lists rotate through. It is asked on the navigation only: a script, font or image
+that a real site loads from one of those hosts still loads, because an asset is not the
+platform being opened and closing it would break the page he is reading for no gain. A proxy
+served from such a host is already unreachable, because its document cannot be opened.
+
+**YouTube front ends are a known category, not a hole.** Invidious instances, yewtu.be and the
+rest fetch YouTube's own content rather than an arbitrary page, so none of the proxy shapes
+here describes them. Closing them would be a different policy with a different cost, and it is
+not this one.
+
+**Four frameworks have no shape of their own, and no rule was invented for them.** Ramjet has
+nothing verified in the research, Alloy is recall only, and Nebula and Selenite are Ultraviolet
+descendants whose own prefixes nobody verified. For those four, the platform rule and the
+globals rule are the answer, not a name.
+
 ### The acceptance test for every automatic route
 
 Before any route that opens a page without a password is added, ask whether allowing that
