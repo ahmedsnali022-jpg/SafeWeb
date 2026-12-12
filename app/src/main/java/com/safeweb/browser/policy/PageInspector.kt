@@ -68,6 +68,20 @@ object InspectionCost {
 
 object PageInspector {
 
+    /**
+     * The proxy library's own global, when the page defined one.
+     *
+     * The one narrowing that matters: a page the tables allow is never closed for defining a
+     * global, because a real site can ship a library with one of these names and closing it
+     * would take a site he uses with no password route back. The allowlist and the essentials
+     * are the decision; this rule only reads pages that got in another way.
+     */
+    fun proxyGlobalReason(verdict: Verdict, pageAllowed: Boolean): NavBlockReason? {
+        if (pageAllowed) return null
+        if (verdict.proxyGlobal.isEmpty()) return null
+        return NavBlockReason.PROXY
+    }
+
     /** A page that writes less than this is not a page, it is a frame for someone else's. */
     const val SHELL_TEXT_MAX = 200
 
