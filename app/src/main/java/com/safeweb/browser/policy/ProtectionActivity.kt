@@ -132,6 +132,9 @@ class ProtectionActivity : AppCompatActivity() {
                     append("\n\n")
                     append(EngineStats.summary())
                     append("\n\n")
+                    append("Tunnel: ").append(SafeWebVpnService.state(this))
+                    SafeWebVpnService.failureReason(this)?.let { append(" (").append(it).append(")") }
+                    append("\n\n")
                     append(getString(R.string.prot_ad_engine, AdBlock.failures))
                     append('\n')
                     append(AdBlock.heapSummary())

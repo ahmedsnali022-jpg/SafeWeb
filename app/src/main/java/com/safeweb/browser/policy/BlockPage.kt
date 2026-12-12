@@ -228,6 +228,20 @@ object BlockPage {
                     )
                 )
             }
+            if (!hasPassword) {
+                // Two of the buttons below need a password, so with none set they lead to the
+                // same place: the settings screen where one is created. Saying so beats letting
+                // him find out by tapping both.
+                actions.append(
+                    "<div class=\"note\">" + t(
+                        "Allowing this site for good also needs a password, so with none set both " +
+                                "of those buttons take you to the same place: Settings, Parental " +
+                                "controls, where you create one.",
+                        "السماح للموقع نهائي محتاج كلمة سر كمان، فمفيش كلمة سر مسجلة الاتنين " +
+                                "بيوصلوا لنفس المكان: الإعدادات، الرقابة الأبوية، وهناك تعمل واحدة."
+                    ) + "</div>"
+                )
+            }
             if (hasPassword) {
                 actions.append(
                     link(

@@ -53,6 +53,8 @@ class SafeWebVpnService : VpnService() {
         const val STATE_REPLACED = "replaced"
         const val STATE_FAILED = "failed"
 
+        private const val KEY_FAILURE = "failure"
+
         /** What the status row reads. Written by the service, never guessed. */
         fun state(context: Context): String =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -62,6 +64,22 @@ class SafeWebVpnService : VpnService() {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putString(KEY_STATE, state).apply()
         }
+
+        /**
+         * Why the tunnel refused to start, in words the readout can show.
+         *
+         * A boolean "failed" is not a diagnosis: he sees "could not start" and nobody can say
+         * which step refused. Every failure path leaves the step, and the exception's own class
+         * and message where there is one.
+         */
+        fun recordFailure(context: Context, reason: String) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY_FAILURE, reason).putString(KEY_STATE, STATE_FAILED).apply()
+        }
+
+        fun failureReason(context: Context): String? =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_FAILURE, null)
 
         /**
          * Starts the tunnel, and never throws.
@@ -83,7 +101,7 @@ class SafeWebVpnService : VpnService() {
                 true
             } catch (t: Throwable) {
                 android.util.Log.w(TAG, "tunnel start refused: ${t.javaClass.simpleName}: ${t.message}")
-                recordState(context, STATE_FAILED)
+                recordFailure(context, "start refused: ${t.javaClass.simpleName}: ${t.message}")
                 false
             }
         }
@@ -105,7 +123,7 @@ class SafeWebVpnService : VpnService() {
             START_STICKY
         } catch (t: Throwable) {
             android.util.Log.w(TAG, "tunnel did not start: ${t.javaClass.simpleName}: ${t.message}")
-            runCatching { recordState(this, STATE_FAILED) }
+            runCatching { recordFailure(this, "service start: ${t.javaClass.simpleName}: ${t.message}") }
             runCatching { stopSelf() }
             START_NOT_STICKY
         }
@@ -162,7 +180,7 @@ class SafeWebVpnService : VpnService() {
             },
         )
         if (!endpoint.start()) {
-            recordState(this, STATE_FAILED)
+            recordFailure(this, "the local DNS endpoint did not start")
             stopSelf()
             return
         }
@@ -180,11 +198,14 @@ class SafeWebVpnService : VpnService() {
         val established = try {
             builder.establish()
         } catch (e: Exception) {
-            Log.w(TAG, "cannot establish: ${e.javaClass.simpleName}")
+            Log.w(TAG, "cannot establish: ${e.javaClass.simpleName}: ${e.message}")
+            recordFailure(this, "establish threw ${e.javaClass.simpleName}: ${e.message}")
             null
         }
         if (established == null) {
-            recordState(this, STATE_FAILED)
+            if (failureReason(this) == null) {
+                recordFailure(this, "the platform refused the tunnel (establish returned null); VPN consent may be missing")
+            }
             endpoint.stop()
             stopSelf()
             return
@@ -195,11 +216,14 @@ class SafeWebVpnService : VpnService() {
         val started = try {
             TProxyService.TProxyStartService(config.absolutePath, established.fd)
         } catch (e: Throwable) {
-            Log.w(TAG, "native start failed: ${e.javaClass.simpleName}")
+            Log.w(TAG, "native start failed: ${e.javaClass.simpleName}: ${e.message}")
+            recordFailure(this, "the tunnel library threw ${e.javaClass.simpleName}: ${e.message}")
             false
         }
         if (!started) {
-            recordState(this, STATE_FAILED)
+            if (failureReason(this) == null) {
+                recordFailure(this, "the tunnel library refused to start (it returned false)")
+            }
             closeTunnel()
             endpoint.stop()
             stopSelf()
