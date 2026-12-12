@@ -23,6 +23,7 @@ class NameAdmitRuleTest {
 
     @Test
     fun anOrdinaryNameIsNotRead() {
+        // "example" contains "exam", which is exactly why "exam" is not read when it is fused.
         assertNull(NameAdmitRule.hit("example.com"))
         // A word inside a longer word is not that word, unless it is one of the long ones the
         // rule looks for deliberately.

@@ -37,10 +37,10 @@ object NameAdmitRule {
 
     /**
      * Four letters, and still unambiguous inside a longer label. `math` has to be here or
-     * mathgenius and mathsprint never match; `med` deliberately is not, because it would fuse
-     * into media, medium and medley.
+     * mathgenius never matches. `med` and `exam` deliberately are not: they fuse into media,
+     * medium, medley and, in the case that caught this in CI, example.
      */
-    private val SHORT_FUSABLE = setOf("math", "exam", "prep", "quiz", "tutor")
+    private val SHORT_FUSABLE = setOf("math", "prep", "quiz")
 
     /** The word that admitted this host, or null. */
     fun hit(host: String): String? {
