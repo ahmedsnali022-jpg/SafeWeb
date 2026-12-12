@@ -42,10 +42,10 @@ object BlockPage {
         countdownMs: Long,
         hasPassword: Boolean,
         countdownMinutes: Int,
+        passMinutes: Int = 10,
         tampered: Boolean,
         policyError: String? = null,
         detail: String? = null,
-        decision: Boolean = false,
     ): String {
         val safeHost = escape(host)
         val encodedHost = encode(host)
@@ -54,26 +54,18 @@ object BlockPage {
         val suspect = reason == NavBlockReason.ADULT_SUSPECT
         val headline = when {
             suspect -> t("Flagged by one adult list", "الموقع في قائمة واحدة للبالغين")
-            decision -> t("Not on any list", "الموقع مش في أي قائمة")
             else -> t("Blocked", "محجوب")
         }
         val text = when {
             suspect ->
                 t(
                     "One adult list flags this site, and only one, so it may be a mistake. It " +
-                            "stays blocked until you decide. Open it and it is allowed on this " +
-                            "phone for good, or block it and it never opens again.",
+                            "stays blocked. The password opens it for " +
+                            "${humanMinutes(LockState.SUSPECT_PASS_MINUTES)} and remembers nothing: " +
+                            "when the time is up, or when SafeWeb is closed, it is blocked again.",
                     "قائمة واحدة للبالغين فيها الموقع ده، وقائمة واحدة بس، فممكن يكون غلط. هيفضل " +
-                            "محجوب لحد ما تختار. افتحه وهايتسجل مسموح على الموبايل ده نهائي، أو " +
-                            "احجبه ومش هيفتح تاني أبدا."
-                )
-            decision ->
-                t(
-                    "This site is not on the block list and not on the allowlist. Nothing has " +
-                            "loaded yet. Open it and SafeWeb remembers it as allowed, or block it " +
-                            "for good. You choose once per site.",
-                    "الموقع ده مش في قائمة الحجب ومش في قائمة المسموح. لسه مفيش حاجة اتحملت. " +
-                            "افتحه وهايتسجل في المسموح، أو احجبه نهائي. بتختار مرة واحدة لكل موقع."
+                            "محجوب. كلمة السر بتفتحه ${humanMinutes(LockState.SUSPECT_PASS_MINUTES)} " +
+                            "ومفيش حاجة بتتسجل: لما الوقت يخلص، أو لما تقفل SafeWeb، يرجع محجوب تاني."
                 )
             policyError != null ->
                 t(
@@ -148,13 +140,32 @@ object BlockPage {
             reason == NavBlockReason.SHARED_HOSTING
 
         val actions = StringBuilder()
-        if (decision || suspect) {
-            actions.append(
-                link(
-                    "safeweb://unlock?cmd=allow&host=$encodedHost&u=$encodedUrl",
-                    t("Open this site, and remember it", "افتح الموقع ده، وهايتسجل في المسموح")
+        if (suspect) {
+            // One adult list can be wrong, so the password is the way past a false positive.
+            // It is the only way, it buys one short window, and it writes nothing down: no
+            // allow, no remembered exception, and the next visit asks again.
+            if (hasPassword) {
+                actions.append(
+                    link(
+                        "safeweb://unlock?cmd=pass&host=$encodedHost&u=$encodedUrl",
+                        t(
+                            "Enter the password to open it for " +
+                                    "${humanMinutes(LockState.SUSPECT_PASS_MINUTES)}",
+                            "ادخل كلمة السر عشان يفتح " +
+                                    "${humanMinutes(LockState.SUSPECT_PASS_MINUTES)}"
+                        )
+                    )
                 )
-            )
+            } else {
+                actions.append(
+                    "<div class=\"note\">" + t(
+                        "No password is set yet, so there is no way past this page. Set one in " +
+                                "Settings, Parental controls.",
+                        "مفيش كلمة سر متسجلة، فمفيش طريق يتعدى الصفحة دي. سجّلها من الإعدادات، " +
+                                "الرقابة الأبوية."
+                    ) + "</div>"
+                )
+            }
             actions.append(
                 link(
                     "safeweb://unlock?cmd=block&host=$encodedHost&u=$encodedUrl",
@@ -166,10 +177,10 @@ object BlockPage {
             )
         } else if (policyError == null && !blockedHard) {
             // SafeWeb: two ways out, the password and the wait he picked. When the wait ends
-            // the site opens for good.
+            // the site opens for the short window a wait buys, and the next visit asks again.
             if (countdownMs > 0) {
                 actions.append(
-                    "<div class=\"wait\">" +
+                    "<div class=\"wait\" id=\"sw-wait\" data-ms=\"$countdownMs\">" +
                             t("Opens in ${duration(countdownMs)}", "بيفتح بعد ${duration(countdownMs)}") +
                             "</div>"
                 )
@@ -187,8 +198,10 @@ object BlockPage {
                     link(
                         "safeweb://unlock?cmd=countdown&host=$encodedHost&u=$encodedUrl",
                         t(
-                            "Wait ${humanMinutes(countdownMinutes)}, then open it for good",
-                            "استنى ${humanMinutes(countdownMinutes)} وبعدين يفتح نهائي"
+                            "Wait ${humanMinutes(countdownMinutes)}, then open it for " +
+                                    humanMinutes(passMinutes),
+                            "استنى ${humanMinutes(countdownMinutes)} وبعدين يفتح " +
+                                    humanMinutes(passMinutes)
                         )
                     )
                 )
@@ -233,7 +246,13 @@ object BlockPage {
         }
         actions.append(link("safeweb://back", t("Go back", "رجوع")))
 
+        // The wait is the one thing on this page that changes on its own, so it ticks. The
+        // number is written once as a starting point and the timer rewrites it every second,
+        // then reloads the page when it reaches zero: the reload is the request that opens the
+        // site, so he does not have to go back and come again. The meta refresh stays as a
+        // fallback for a phone with JavaScript turned off, where the timer cannot run.
         val refresh = if (countdownMs > 0) "<meta http-equiv=\"refresh\" content=\"60\">" else ""
+        val timer = if (countdownMs > 0) timerJs() else ""
         val warning = if (tampered) {
             "<p class=\"warn\">" + t(
                 "The lock file has been edited or replaced. The strictest values were kept.",
@@ -298,8 +317,40 @@ $refresh
   $warning
   $actions
   <footer>SafeWeb &middot; ${t("block list", "قائمة الحجب")} ${escape(DomainPolicy.stamp())}</footer>
-</main></body></html>"""
+</main>
+$timer
+</body></html>"""
     }
+
+    /**
+     * Counts the wait down on the page itself. One second steps, and at zero the page reloads:
+     * that reload is the request that opens the site once the wait has run out.
+     */
+    private fun timerJs(): String = """<script>
+(function(){
+  var el = document.getElementById('sw-wait');
+  if (!el) return;
+  var end = Date.now() + Number(el.getAttribute('data-ms') || 0);
+  var prefix = ${org.json.JSONObject.quote(t("Opens in ", "بيفتح بعد "))};
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function show(ms) {
+    var s = Math.ceil(ms / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    if (d > 0) return d + 'd ' + two(h) + ':' + two(m);
+    if (h > 0) return h + ':' + two(m) + ':' + two(s);
+    return m + ':' + two(s);
+  }
+  function tick() {
+    var left = end - Date.now();
+    if (left <= 0) { el.textContent = prefix + '0:00'; location.reload(); return; }
+    el.textContent = prefix + show(left);
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+</script>"""
 
     /** Shown instead of a search that would have switched SafeSearch off. */
     fun safeSearchPage(fixedUrl: String): String {

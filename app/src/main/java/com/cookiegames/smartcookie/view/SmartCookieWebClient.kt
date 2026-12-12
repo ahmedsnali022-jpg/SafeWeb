@@ -1122,6 +1122,7 @@ class SmartCookieWebClient(
             is PolicyGate.Command.Details -> view.loadUrl(command.url)
             is PolicyGate.Command.Unlock -> when (command.kind) {
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
+                PolicyGate.Command.Unlock.Kind.PASS -> promptForSuspectPass(command.host)
                 PolicyGate.Command.Unlock.Kind.COUNTDOWN -> confirmCountdown(command.host)
                 PolicyGate.Command.Unlock.Kind.CANCEL -> restartCountdown(command.host)
                 PolicyGate.Command.Unlock.Kind.ALLOW -> confirmAllowForGood(command.host)
@@ -1144,7 +1145,26 @@ class SmartCookieWebClient(
                 .show()
     }
 
-    private fun promptForPassword(host: String) {
+    private fun promptForPassword(host: String) = askPassword(null) { lockState ->
+        // SafeWeb: the password opens the site and records it as allowed. No timer, no expiry.
+        lockState.allowHost(host)
+        smartCookieView.reload()
+    }
+
+    /**
+     * The one-list page. A single adult-list flag can be wrong, so the password is the way
+     * past a false positive, but it is the only way and it buys one short window: the pass
+     * is kept in memory, nothing is added to the allowlist, and it is gone when the window
+     * ends or when SafeWeb is closed.
+     */
+    private fun promptForSuspectPass(host: String) = askPassword(
+        activity.getString(R.string.safeweb_suspect_pass_message, LockState.SUSPECT_PASS_MINUTES)
+    ) { lockState ->
+        lockState.grantSessionPass(host)
+        smartCookieView.reload()
+    }
+
+    private fun askPassword(note: String?, onOk: (LockState) -> Unit) {
         val lockState = gate.lock()
         if (!lockState.hasPassword()) {
             activity.snackbar(R.string.safeweb_no_password_set)
@@ -1160,21 +1180,19 @@ class SmartCookieWebClient(
         val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_edit_text, null)
         val input = dialogView.findViewById<EditText>(R.id.dialog_edit_text)
         input.setHint(R.string.safeweb_password_hint)
-        val dialog = MaterialAlertDialogBuilder(activity)
+        val builder = MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.getString(R.string.safeweb_enter_password))
                 .setView(dialogView)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
-                .create()
+        if (note != null) builder.setMessage(note)
+        val dialog = builder.create()
         dialog.setOnShowListener {
             dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 when (val attempt = lockState.attemptPassword(input.text.toString())) {
                     is LockState.Attempt.Ok -> {
-                        // SafeWeb: the password opens the site and records it as allowed.
-                        // No timer, no expiry.
-                        lockState.allowHost(host)
                         dialog.dismiss()
-                        smartCookieView.reload()
+                        onOk(lockState)
                     }
                     is LockState.Attempt.Wrong -> {
                         input.setText("")

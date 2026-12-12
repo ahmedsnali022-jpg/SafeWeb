@@ -647,6 +647,7 @@
     <!-- SafeWeb -->
     <string name="safeweb_password_hint">Password</string>
     <string name="safeweb_enter_password">Enter password</string>
+    <string name="safeweb_suspect_pass_message">The password opens this site for %1$d minutes and remembers nothing. When the time is up, or when SafeWeb is closed, it is blocked again.</string>
     <string name="safeweb_pending_cancel">Cancel the entry (it stays blocked)</string>
     <string name="safeweb_pending_cancelled">Taken off the waiting list. The site stays blocked.</string>
     <string name="safeweb_set_password_first">Set the unlock password here: it is what keeps this screen closed.</string>
@@ -792,7 +793,12 @@
     <string name="safeweb_allow_permanent_title">Allow this site for good?</string>
     <string name="safeweb_allow_permanent_message">SafeWeb remembers %1$s as allowed and stops asking. You can undo it from Protection.</string>
     <string name="safeweb_allow_permanent_confirm">Allow it</string>
-    <string name="about_whats_new">What is new:\n- Protection shows the ad list and the sites you allowed\n- The crash log can be shared from About\n- The menu is grouped, with round buttons\n- Dark follows the phone, and the cards are dark too</string>
+    <string name="about_whats_new">What is new:
+- The wait on the block page counts down, and the site opens by itself when it reaches zero
+- Sites flagged by one adult list open only with the password, for 15 minutes, and nothing is remembered
+- Shared hosting has no way past the block page any more
+- Every row that weakens the lock now asks for the password first
+- Protection shows the ad list and the sites you allowed</string>
     <!-- Browser: the rows he asked to keep and the three he asked for -->
     <string name="safeweb_theme">Theme</string>
     <string name="safeweb_theme_light">Light</string>

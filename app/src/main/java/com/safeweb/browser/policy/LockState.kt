@@ -64,6 +64,13 @@ class LockState private constructor(private val context: Context) {
     private var loaded = false
     private var sawBadSignature = false
 
+    /**
+     * Passes from the one-list page, in memory only. They are deliberately not part of the
+     * snapshot and never written anywhere, so closing SafeWeb ends them whatever time was
+     * left, and a data clear, a mirror copy or a restart cannot bring one back.
+     */
+    private val sessionPasses = mutableMapOf<String, Long>()
+
     fun tampered(): Boolean = synchronized(lock) { ensureLoaded(); sawBadSignature }
 
     // ---- countdown / pass ------------------------------------------------------------
@@ -87,6 +94,10 @@ class LockState private constructor(private val context: Context) {
         var best = 0L
         for (suffix in suffixes(host)) {
             val expiry = snapshot.passes[suffix] ?: continue
+            if (expiry > now) best = maxOf(best, expiry - now)
+        }
+        for (suffix in suffixes(host)) {
+            val expiry = sessionPasses[suffix] ?: continue
             if (expiry > now) best = maxOf(best, expiry - now)
         }
         best
@@ -119,6 +130,18 @@ class LockState private constructor(private val context: Context) {
         }
         snapshot.lastSeen = now
         persist()
+    }
+
+    /**
+     * The pass the one-list page gives. A single adult-list flag can be wrong, so the
+     * password opens the site, but only for a fixed short window and with nothing
+     * remembered: this pass is held in memory, it is not an allow, and it is gone when the
+     * window ends or SafeWeb is closed.
+     */
+    fun grantSessionPass(host: String) = synchronized(lock) {
+        ensureLoaded()
+        val expiry = System.currentTimeMillis() + SUSPECT_PASS_MINUTES * 60_000L
+        for (suffix in suffixes(host)) sessionPasses[suffix] = expiry
     }
 
     // ---- settings --------------------------------------------------------------------
@@ -174,6 +197,46 @@ class LockState private constructor(private val context: Context) {
         if (deadline > now) deadline - now else 0L
     }
 
+    /**
+     * True when a wait this phone was actually shown has run out, for this site or one of its
+     * parents. Read-only, for the question "would this open now" without opening it.
+     */
+    fun waitExpired(host: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        val key = host.lowercase().trimEnd('.')
+        val waitDeadline = snapshot.waits[key] ?: 0L
+        if (waitDeadline in 1..now) return@synchronized true
+        for (suffix in suffixes(host)) {
+            val deadline = snapshot.countdowns[suffix] ?: continue
+            if (deadline <= now) return@synchronized true
+        }
+        false
+    }
+
+    /**
+     * A wait that has run out opens the site: the entry goes, so the next visit starts a fresh
+     * wait instead of opening on the strength of the old one, and the site opens for the same
+     * short window a wait buys anywhere else, not for good. Returns true when it opened it.
+     */
+    fun takeExpiredWait(host: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        if (!waitExpired(host)) return@synchronized false
+        val now = System.currentTimeMillis()
+        val key = host.lowercase().trimEnd('.')
+        snapshot.waits.remove(key)
+        snapshot.waitStarts.remove(key)
+        for (suffix in suffixes(host)) {
+            val deadline = snapshot.countdowns[suffix] ?: continue
+            if (deadline <= now) snapshot.countdowns.remove(suffix)
+        }
+        val expiry = now + snapshot.passMinutes * 60_000L
+        for (suffix in suffixes(host)) snapshot.passes[suffix] = expiry
+        snapshot.lastSeen = now
+        persist()
+        true
+    }
+
     /** The sites waiting to open, nearest first, as host, start and deadline. */
     fun unlistedWaits(): List<Triple<String, Long, Long>> = synchronized(lock) {
         ensureLoaded()
@@ -198,7 +261,6 @@ class LockState private constructor(private val context: Context) {
     }
 
     fun unlistedWaitMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.unlistedWaitMinutes }
-
     fun setUnlistedWaitMinutes(minutes: Int) = synchronized(lock) {
         ensureLoaded()
         snapshot.unlistedWaitMinutes = minutes.coerceIn(1, MAX_UNLISTED_WAIT_MINUTES)
@@ -581,6 +643,8 @@ class LockState private constructor(private val context: Context) {
         const val MAX_LOCK_MINUTES = 24L * 60L
         const val DEFAULT_UNLISTED_WAIT_MINUTES = 10
         const val MAX_UNLISTED_WAIT_MINUTES = 24 * 60
+        /** The one-list pass: one visit's worth, fixed, and it dies with the process. */
+        const val SUSPECT_PASS_MINUTES = 15
 
         @Volatile
         private var instance: LockState? = null

@@ -45,7 +45,7 @@ class PolicyGate(context: Context) {
         /** Show the full block page for a URL a notice was about. */
         class Details(val url: String) : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
-            enum class Kind { PASSWORD, COUNTDOWN, CANCEL, ALLOW, BLOCK }
+            enum class Kind { PASSWORD, PASS, COUNTDOWN, CANCEL, ALLOW, BLOCK }
         }
     }
 
@@ -63,7 +63,10 @@ class PolicyGate(context: Context) {
         if (state !is DomainPolicy.PolicyState.Ready) return false
         if (userBlocks.blocks(host)) return false
         if (state.policy.hardBlocked(host)) return false
-        if (state.policy.isSuspect(host) && !lock.isAllowed(host)) return false
+        if (state.policy.nameMatched(host)) return false
+        // A host flagged by one adult list only answers yes while a password pass is running:
+        // the page he just opened with the password has to be able to load its own parts.
+        if (state.policy.isSuspect(host)) return lock.hasPass(host)
         return state.policy.explicitlyAllowed(host, lock.isAllowed(host))
     }
 
@@ -129,8 +132,17 @@ class PolicyGate(context: Context) {
                 val userAllowed = lock.isAllowed(host)
 
                 if (!navigation) {
+                    // The name rule runs on every request, pass or no pass: an address that
+                    // says adult content does not load inside a page the password opened.
+                    if (policy.nameMatched(host)) {
+                        blockedOnPage.incrementAndGet()
+                        return emptyForbidden()
+                    }
+                    // A pass covers the site's own requests: the page the password opened has
+                    // to load its pictures, styles and scripts from its own host.
+                    if (lock.hasPass(host)) return null
                     // The name rule and the one-list tier apply to every request.
-                    if (policy.decide(host, false, userAllowed) == Decision.BLOCK) {
+                    if (policy.decide(host, false) == Decision.BLOCK) {
                         blockedOnPage.incrementAndGet()
                         return emptyForbidden()
                     }
@@ -171,23 +183,28 @@ class PolicyGate(context: Context) {
                 }
 
                 if (lock.hasPass(host)) return null
-                // A site he allowed from the decision list opens without asking again.
-                if (userAllowed) return null
-                val reason = policy.navigationDecision(host, userAllowed)
+                // A site he allowed from the decision list opens without asking again, except
+                // a host flagged by one adult list: that one never opens on a stored allow.
+                if (userAllowed && !policy.isSuspect(host)) return null
+                val reason = policy.navigationDecision(host)
                 // A site the user blocked for good is final, whatever the allowlist says.
                 if (reason != NavBlockReason.NONE && lock.isPermanentlyBlocked(host)) {
                     return htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
                 }
                 if (reason == NavBlockReason.NONE) return null
+                // A wait that has run out opens the site, for the short window a wait buys.
+                // A reason with no way past the page is never opened by a stored wait.
+                if (!noWayPast(reason) && lock.takeExpiredWait(host)) return null
                 // A site on no list does not open on the first ask: it enters a short wait,
                 // and the page says how long is left. Nothing of the site loads meanwhile.
                 if (reason == NavBlockReason.NOT_LISTED) {
                     lock.startUnlistedWait(host)
                     return htmlResponse(page(host, uri, reason))
                 }
-                // Flagged by one adult list: he decides, and the answer is kept.
+                // Flagged by one adult list: the password opens it for one short window and
+                // nothing is remembered.
                 if (reason == NavBlockReason.ADULT_SUSPECT) {
-                    return htmlResponse(page(host, uri, reason, decision = true))
+                    return htmlResponse(page(host, uri, reason))
                 }
                 return htmlResponse(page(host, uri, reason))
             }
@@ -224,13 +241,29 @@ class PolicyGate(context: Context) {
         if (policy.hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
         if (lock.isPermanentlyBlocked(host)) return NavBlockReason.HARD_BLOCKED
         val userAllowed = lock.isAllowed(host)
-        if (lock.hasPass(host) || userAllowed) return null
+        if (lock.hasPass(host)) return null
+        if (userAllowed && !policy.isSuspect(host)) return null
         val proxy = ProxyClass.classify(url, userAllowed) { target ->
             policy.navigationDecision(target) == NavBlockReason.NONE
         }
         if (proxy != null) return NavBlockReason.PROXY
-        val reason = policy.navigationDecision(host, userAllowed)
+        val reason = policy.navigationDecision(host)
+        if (!noWayPast(reason) && lock.waitExpired(host)) return null
         return if (reason == NavBlockReason.NONE) null else reason
+    }
+
+    /**
+     * The reasons that have no way past the page at all, so a stored wait cannot open them.
+     */
+    private fun noWayPast(reason: NavBlockReason): Boolean = when (reason) {
+        NavBlockReason.HARD_BLOCKED,
+        NavBlockReason.ADULT_NAME,
+        NavBlockReason.ADULT_SUSPECT,
+        NavBlockReason.PROXY,
+        NavBlockReason.WORD,
+        NavBlockReason.SHELL,
+        NavBlockReason.SHARED_HOSTING -> true
+        else -> false
     }
 
     private fun page(
@@ -238,7 +271,6 @@ class PolicyGate(context: Context) {
         uri: Uri,
         reason: NavBlockReason,
         detail: String? = null,
-        decision: Boolean = false,
     ): String = BlockPage.html(
         host = host,
         url = uri.toString(),
@@ -246,9 +278,9 @@ class PolicyGate(context: Context) {
         countdownMs = maxOf(lock.countdownRemaining(host), lock.unlistedWaitRemaining(host)),
         hasPassword = lock.hasPassword(),
         countdownMinutes = lock.countdownMinutes(),
+        passMinutes = lock.passMinutes(),
         tampered = lock.tampered(),
         detail = detail,
-        decision = decision,
     )
 
     /**
@@ -284,6 +316,7 @@ class PolicyGate(context: Context) {
         if (path != "unlock") return null
         val kind = when (uri.getQueryParameter("cmd")?.lowercase()) {
             "password" -> Command.Unlock.Kind.PASSWORD
+            "pass" -> Command.Unlock.Kind.PASS
             "countdown" -> Command.Unlock.Kind.COUNTDOWN
             "cancel" -> Command.Unlock.Kind.CANCEL
             "allow" -> Command.Unlock.Kind.ALLOW

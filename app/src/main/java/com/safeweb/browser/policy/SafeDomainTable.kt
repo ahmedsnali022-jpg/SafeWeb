@@ -171,10 +171,21 @@ class BrowserPolicy(
      */
     fun isSuspect(host: String): Boolean = adultSuspect?.matches(host) == true
 
-    fun decide(host: String, isTopLevel: Boolean, userAllowed: Boolean = false): Decision {
+    /**
+     * The address alone says adult content. This is decided on the name, so it runs before
+     * any pass: a page opened with the password does not carry a name-matched address in
+     * with it, and there is no row anywhere that grants one.
+     */
+    fun nameMatched(host: String): Boolean =
+        !nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null
+
+    fun decide(host: String, isTopLevel: Boolean): Decision {
         if (hardBlocked(host)) return Decision.BLOCK
-        if (isSuspect(host)) return if (userAllowed) Decision.ALLOW else Decision.BLOCK
-        if (!nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null) return Decision.BLOCK
+        // One adult list flagging a site is a decision, not a setting: a stored allow does
+        // not open it, and nothing on the block page can make one. The password gives a
+        // short pass that is never written down.
+        if (isSuspect(host)) return Decision.BLOCK
+        if (nameMatched(host)) return Decision.BLOCK
         if (!isTopLevel) return Decision.ALLOW
         if (essentials.matches(host)) return Decision.ALLOW
         if (sharedHosting.matches(host)) return Decision.BLOCK
@@ -206,10 +217,10 @@ class BrowserPolicy(
         essentials.matches(host) || arabCctl.matches(host) || allow.matches(host) || userAllowed
 
     /** Same order as [decide], but says why. */
-    fun navigationDecision(host: String, userAllowed: Boolean = false): NavBlockReason {
+    fun navigationDecision(host: String): NavBlockReason {
         if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
-        if (isSuspect(host)) return if (userAllowed) NavBlockReason.NONE else NavBlockReason.ADULT_SUSPECT
-        if (!nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null) return NavBlockReason.ADULT_NAME
+        if (isSuspect(host)) return NavBlockReason.ADULT_SUSPECT
+        if (nameMatched(host)) return NavBlockReason.ADULT_NAME
         if (essentials.matches(host)) return NavBlockReason.NONE
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
         if (arabCctl.matches(host)) return NavBlockReason.NONE

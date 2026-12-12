@@ -532,6 +532,7 @@
     <!-- finish pages -->
     <string name="safeweb_password_hint">كلمة السر</string>
     <string name="safeweb_enter_password">اكتب كلمة السر</string>
+    <string name="safeweb_suspect_pass_message">كلمة السر بتفتح الموقع ده %1$d دقيقة ومفيش حاجة بتتسجل. لما الوقت يخلص، أو لما تقفل SafeWeb، يرجع محجوب تاني.</string>
     <string name="safeweb_pending_cancel">ألغي الطلب (الموقع يفضل محجوب)</string>
     <string name="safeweb_pending_cancelled">اتشال من قائمة الانتظار. الموقع فضل محجوب.</string>
     <string name="safeweb_set_password_first">سجّل كلمة سر الفتح هنا: هي اللي بتحفظ الشاشة دي مقفولة.</string>
@@ -681,7 +682,12 @@
     <string name="safeweb_allow_permanent_confirm">اسمح به</string>
     <string name="settings_browser">المتصفح</string>
     <string name="settings_browser_explain">اللغة ومحرك البحث وحجم النص</string>
-    <string name="about_whats_new">الجديد:\n- شاشة الحماية بتعرض قائمة الإعلانات والمواقع اللي سمحت بها\n- سجل الأعطال ممكن يتبعت من شاشة حول\n- القائمة بقت مجموعات وأزرار مدورة\n- الوضع الداكن بيتبع الموبايل والكروت بقت داكنة كمان</string>
+    <string name="about_whats_new">الجديد:
+- العد على صفحة الحجب بيعد تنازلي، والموقع بيفتح لوحده لما يوصل صفر
+- المواقع اللي في قائمة واحدة للبالغين بتفتح بكلمة السر بس، 15 دقيقة، ومفيش حاجة بتتسجل
+- الاستضافة المشتركة مفيش طريق يتعدى صفحة الحجب بتاعتها
+- كل سطر بيضعّف القفل بقى بيطلب كلمة السر الأول
+- شاشة الحماية بتعرض قائمة الإعلانات والمواقع اللي سمحت بها</string>
     <string name="safeweb_theme">المظهر</string>
     <string name="safeweb_theme_light">فاتح</string>
     <string name="safeweb_theme_dark">داكن</string>
