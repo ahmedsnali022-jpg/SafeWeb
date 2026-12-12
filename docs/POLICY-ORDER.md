@@ -26,7 +26,10 @@ change is wrong.
    restart. No rule, no page and no inspector verdict may write an allow.
 5. **The same refusal always produces the same surface.** One refusal, one surface, and it is
    the options page. Two surfaces for one decision is how a card came to be shown over a site
-   that opened anyway on 2026-12-12.
+   that opened anyway on 2026-12-12. The card is gone: `BlockPage.noticeJs` was deleted, every
+   refusal now navigates to `BlockPage.html`, and the `safeweb://details` route that loaded the
+   refused URL when he tapped "Why" on the card was deleted with it. Nothing in the app loads a
+   URL because a page the app drew asked it to.
 
 ### The acceptance test for every automatic route
 
@@ -41,7 +44,7 @@ renders an arbitrary page, so "the host is vetted" was never the whole rule.
 | 2 | `SiteKindRule.hostIsVetted`, `SiteKindRule.publicService` | enforced |
 | 3 | `ProxySignatureRule`, `ProxyClass.classify` | enforced for named parameters, scheme-in-path, translate and known proxy paths |
 | 4 | `LockState.allowHost(proof)`, `revealForThisSession` | enforced |
-| 5 | `BlockPage.noticeJs` versus `BlockPage.html` | **not yet**: a refused link shows the bottom card, a refused navigation shows the full page |
+| 5 | `SmartCookieWebClient.showPolicyPage` is the only surface | enforced 2026-12-12: the card and the `safeweb://details` load are gone |
 
 
 This is the decision chain as it runs, in the order it runs, written down so the next change

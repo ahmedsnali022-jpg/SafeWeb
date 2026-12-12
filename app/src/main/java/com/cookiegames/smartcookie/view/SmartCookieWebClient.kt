@@ -1066,11 +1066,9 @@ class SmartCookieWebClient(
         return continueLoadingUrl(view, url, headers)
     }
 
-    /** Says why a link that is not a web page was refused, instead of silently doing nothing. */
+    /** Says why a link that is not a web page was refused, on the one surface that says it. */
     private fun refuseScheme(view: WebView, url: String) {
-        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
-            ?: url.substringBefore(':').lowercase()
-        view.evaluateJavascript(BlockPage.noticeJs(host, url, NavBlockReason.SCHEME), null)
+        showPolicyPage(view, url, NavBlockReason.SCHEME, baseUrl = view.url ?: "about:blank")
     }
 
     private fun continueLoadingUrl(webView: WebView, url: String, headers: Map<String, String>): Boolean {
@@ -1201,7 +1199,6 @@ class SmartCookieWebClient(
                 "(function(){var n=document.getElementById('safeweb-notice');if(n&&n.remove){n.remove();}})()",
                 null
             )
-            is PolicyGate.Command.Details -> view.loadUrl(command.url)
             is PolicyGate.Command.Unlock -> when (command.kind) {
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
                 PolicyGate.Command.Unlock.Kind.PASS -> promptForSuspectPass(command.host)
@@ -1522,9 +1519,8 @@ class SmartCookieWebClient(
 
     /**
      * A notice over the page he is on, when the link he tapped goes somewhere that will not
-     * open. Only when a page is already showing and its JavaScript is on; otherwise the
-     * navigation goes ahead and he gets the full block page, which is the right answer for
-     * a typed address or a reload anyway.
+     * open. Every refusal lands on the same page, whether it came from a tap in the page or
+     * from a typed address.
      */
     private fun showBlockNoticeIfNeeded(view: WebView, url: String): Boolean {
         if (!view.settings.javaScriptEnabled) return false
@@ -1545,7 +1541,10 @@ class SmartCookieWebClient(
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
         val reason = gate.navigationVerdict(url)
         if (reason != null) {
-            view.evaluateJavascript(BlockPage.noticeJs(host, url, reason), null)
+            // One refusal, one surface. A card drawn over the page could not stop the load it
+            // was reporting on; the block page is a navigation of its own, so it cannot be
+            // outrun by one.
+            showPolicyPage(view, url, reason)
             return true
         }
         // A shortener hides where it goes, and letting it redirect would replace the page
@@ -1575,8 +1574,7 @@ class SmartCookieWebClient(
                 if (reason == null) {
                     onProceed()
                 } else {
-                    val host = runCatching { Uri.parse(target).host?.lowercase() }.getOrNull() ?: target
-                    view.evaluateJavascript(BlockPage.noticeJs(host, target, reason), null)
+                    showPolicyPage(view, target, reason)
                 }
             }
         }
@@ -1803,7 +1801,12 @@ class SmartCookieWebClient(
         decisionCover = null
     }
 
-    private fun showPolicyPage(view: WebView, url: String, reason: NavBlockReason) {
+    private fun showPolicyPage(
+        view: WebView,
+        url: String,
+        reason: NavBlockReason,
+        baseUrl: String? = null,
+    ) {
         hideDecisionCover()
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: url
         val page = BlockPage.html(
@@ -1817,7 +1820,11 @@ class SmartCookieWebClient(
             // and the date it opens.
             waitDays = if (reason == NavBlockReason.NOT_LISTED) gate.lock().countdownDays() else 0,
         )
-        view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
+        // Posted, because this is called from inside the override that is refusing the
+        // navigation, and a load started there is not reliably applied.
+        view.post {
+            view.loadDataWithBaseURL(baseUrl ?: url, page, "text/html", "utf-8", null)
+        }
     }
 
     /**

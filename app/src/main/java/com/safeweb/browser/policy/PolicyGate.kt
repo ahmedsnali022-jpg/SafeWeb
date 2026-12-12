@@ -43,7 +43,6 @@ class PolicyGate(context: Context) {
         /** Close the notice the page put up, and stay where he is. */
         object Dismiss : Command()
         /** Show the full block page for a URL a notice was about. */
-        class Details(val url: String) : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
             enum class Kind { PASSWORD, PASS, REVIEW, CANCEL, ALLOW, BLOCK, WAIT }
         }
@@ -335,11 +334,6 @@ class PolicyGate(context: Context) {
         val path = uri.host?.lowercase() ?: return null
         if (path == "back") return Command.Back
         if (path == "dismiss") return Command.Dismiss
-        if (path == "details") {
-            val url = uri.getQueryParameter("u") ?: return null
-            if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return null
-            return Command.Details(url)
-        }
         if (path != "unlock") return null
         val kind = when (uri.getQueryParameter("cmd")?.lowercase()) {
             "password" -> Command.Unlock.Kind.PASSWORD
