@@ -36,6 +36,36 @@ jobs:
             || "$SDKM" --install "platforms;android-37" "build-tools;37.0.0" "platform-tools" || true
           echo "sdk.dir=$SDK" > local.properties
 
+      # The filter lists are fetched and compiled here, at build time, because the full lists are
+      # several megabytes and fetching them once per build is cheaper and more current than
+      # committing a compiled blob nobody refreshes. If the fetches fail the committed assets are
+      # used instead, so a bad network day cannot produce an APK with no ad blocking at all.
+      - id: filters
+        name: Compile the ad filter lists
+        run: |
+          set +e
+          mkdir -p /tmp/lists
+          ok=0
+          for pair in \
+            "easylist|https://easylist.to/easylist/easylist.txt" \
+            "easyprivacy|https://easylist.to/easylist/easyprivacy.txt" \
+            "ubo|https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt" \
+            "adguard-base|https://filters.adtidy.org/android/filters/2_optimized.txt" \
+            "adguard-mobile|https://filters.adtidy.org/android/filters/11_optimized.txt" \
+            "annoyances|https://easylist.to/easylist/fanboy-annoyance.txt"; do
+            name="${pair%%|*}"; url="${pair#*|}"
+            if curl -fsSL --max-time 60 "$url" -o "/tmp/lists/$name.txt"; then
+              echo "fetched $name $(wc -c < /tmp/lists/$name.txt) bytes"; ok=$((ok+1))
+            else
+              echo "fetch failed for $name"
+            fi
+          done
+          if [ "$ok" -ge 3 ]; then
+            python3 tools/build-filter.py /tmp/lists/*.txt -o app/src/main/assets/policy
+          else
+            echo "too few lists fetched, keeping the committed assets"
+          fi
+
       - id: chmod
         name: Grant execute permission for gradlew
         run: chmod +x gradlew
