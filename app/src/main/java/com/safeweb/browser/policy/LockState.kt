@@ -459,7 +459,7 @@ class LockState private constructor(private val context: Context) {
         ensureLoaded()
         val chain = suffixes(host)
         if (chain.any { it in snapshot.blocked }) return false
-        chain.any { it in snapshot.allowed }
+        chain.any { it in snapshot.allowed || it in revealed }
     }
 
     /** Remember "open this site" from the decision list, for good. */
@@ -484,7 +484,18 @@ class LockState private constructor(private val context: Context) {
      * school, a government body or a bank and let it through. That is the app's own decision, not
      * his, and the verdict is written down in Protection where he can take it back.
      */
-    internal fun allowHostByKindRule(host: String) = allowHostNow(host)
+    internal fun revealForThisSession(host: String) {
+        val key = host.lowercase().trimEnd('.')
+        if (key.isEmpty()) return
+        synchronized(lock) { revealed.add(key) }
+    }
+
+    /**
+     * Opens this host for the rest of the process only. Never written to disk: nothing but him
+     * with a password may add to the allow list, and a page that names itself well enough used to
+     * do exactly that.
+     */
+    private val revealed = HashSet<String>()
 
     private fun allowHostNow(host: String) {
         synchronized(lock) {

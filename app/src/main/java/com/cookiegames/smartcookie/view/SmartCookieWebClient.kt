@@ -1719,7 +1719,8 @@ class SmartCookieWebClient(
                 // page has already survived the shape, globals and object-storage rules, and
                 // the verdict is written down where he can see it and remove it.
                 if (decidedHost != null && SiteKindRule.publicService(verdict, decidedHost)) {
-                    gate.lock().allowHostByKindRule(decidedHost)
+                    // For this session only: the app does not get to widen his allow list.
+                    gate.lock().revealForThisSession(decidedHost)
                     hideDecisionCover()
                     return@evaluateJavascript
                 }
