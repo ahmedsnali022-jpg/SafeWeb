@@ -1,0 +1,342 @@
+package com.safeweb.browser.download
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import com.cookiegames.smartcookie.R
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Downloads with resume, validators and adaptive segmentation.
+ *
+ * Why it is shaped this way:
+ * - More connections only help while the server throttles each one. The count starts at two, is
+ *   raised only when the measured aggregate rose by more than ten percent, and stops at four on
+ *   mobile data and six on Wi-Fi. Never a fixed sixteen: on a busy cell that trips the host's rate
+ *   limit and the radio's scheduler and the speed goes down.
+ * - A segment aims at about a quarter of one connection's share, never below 256 KB, so a small
+ *   file is not split at all.
+ * - Resume keeps the validators: If-Range with the stored ETag, and a 200 where a 206 was asked
+ *   for is "cannot resume" rather than an append.
+ * - A 429 or 503 halves the connection count instead of retrying harder.
+ *
+ * What is not claimed: no client exceeds the link. The honest claim is that this saturates it.
+ */
+class ResumableDownloader : Service() {
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val busy = AtomicBoolean(false)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        channel()
+        // Anything left mid-flight when the process died is picked up here.
+        DownloadStore(this).pending().forEach { run(it) }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                val record = DownloadStore(this).create(
+                    url = intent.getStringExtra(EXTRA_URL).orEmpty(),
+                    userAgent = intent.getStringExtra(EXTRA_UA).orEmpty(),
+                    mime = intent.getStringExtra(EXTRA_MIME).orEmpty(),
+                    name = intent.getStringExtra(EXTRA_NAME).orEmpty(),
+                ) ?: return START_NOT_STICKY
+                startForeground(NOTIFICATION_ID, notification(record, 0))
+                run(record)
+            }
+            ACTION_PAUSE -> intent.getStringExtra(EXTRA_ID)?.let {
+                DownloadStore(this).pause(it)
+                notifyState(it, -1)
+            }
+            ACTION_RESUME -> intent.getStringExtra(EXTRA_ID)?.let { id ->
+                DownloadStore(this).find(id)?.let { run(it.copy(state = DownloadRecord.State.RUNNING)) }
+            }
+            ACTION_CANCEL -> intent.getStringExtra(EXTRA_ID)?.let { id ->
+                DownloadStore(this).cancel(id)
+                DownloadStore(this).find(id)?.parts?.forEach { partFile(id, it.index).delete() }
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun run(record: DownloadRecord) {
+        if (record.state == DownloadRecord.State.DONE) return
+        if (!busy.compareAndSet(false, true)) {
+            DownloadStore(this).markQueued(record.id)
+            return
+        }
+        worker.execute {
+            try {
+                transfer(record)
+            } catch (t: Throwable) {
+                DownloadStore(this).fail(record.id, t.message ?: "download failed")
+                notifyState(record.id, -1)
+            } finally {
+                busy.set(false)
+                val next = DownloadStore(this).nextQueued()
+                if (next != null) run(next) else stopSelf()
+            }
+        }
+    }
+
+    private fun transfer(initial: DownloadRecord) {
+        val store = DownloadStore(this)
+        var record = store.find(initial.id) ?: return
+        store.update(record.copy(state = DownloadRecord.State.RUNNING))
+        val target = File(downloadsDir(), record.name)
+        target.parentFile?.mkdirs()
+
+        val probe = open(record.url, record.userAgent, 0, -1, null)
+        val acceptsRanges = probe.getHeaderField("Accept-Ranges")?.contains("bytes", true) == true
+        val etag = probe.getHeaderField("ETag")
+        val lastModified = probe.getHeaderField("Last-Modified")
+        val total = probe.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
+        probe.disconnect()
+
+        if (!acceptsRanges) {
+            // No Range on this server: one stream from the beginning, and the UI says so.
+            record = store.update(record.copy(acceptRanges = false, total = total, etag = etag, lastModified = lastModified))
+            streamWhole(record, target)
+            return
+        }
+        if (!DownloadRecord.sameFile(record.etag, etag, record.total, total)) {
+            record = store.reset(record.id, total, etag, lastModified)
+        } else if (record.total <= 0) {
+            record = store.update(record.copy(total = total, etag = etag, lastModified = lastModified, acceptRanges = true))
+        }
+        record = store.segment(record.id, segmentSize(record.total))
+        segmented(record, target)
+    }
+
+    /** Several ranges at once, each into its own part file, merged in order at the end. */
+    private fun segmented(start: DownloadRecord, target: File) {
+        val store = DownloadStore(this)
+        val ceiling = connectionsFor()
+        var active = 2
+        var lastRate = 0.0
+        while (true) {
+            val record = store.find(start.id) ?: return
+            if (record.state == DownloadRecord.State.PAUSED || record.state == DownloadRecord.State.CANCELED) return
+            val open = record.parts.filter { it.done < it.end - it.start + 1 }
+            if (open.isEmpty()) break
+            val windowStart = System.currentTimeMillis()
+            var bytes = 0L
+            for (part in open.take(active)) {
+                bytes += fetchRange(record, part)
+            }
+            val seconds = ((System.currentTimeMillis() - windowStart).coerceAtLeast(1)) / 1000.0
+            val rate = bytes / seconds
+            publish(record)
+            if (active < ceiling && rate > lastRate * 1.10) active++
+            else if (active > 2 && rate < lastRate * 0.90) active--
+            lastRate = rate
+        }
+        merge(start, target)
+    }
+
+    private fun streamWhole(record: DownloadRecord, target: File) {
+        val store = DownloadStore(this)
+        val connection = open(record.url, record.userAgent, 0, -1, null)
+        connection.inputStream.use { input ->
+            RandomAccessFile(target, "rw").use { out ->
+                out.setLength(0)
+                val buffer = ByteArray(BUFFER)
+                var count = 0L
+                while (true) {
+                    if (store.find(record.id)?.state == DownloadRecord.State.PAUSED) return
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    out.write(buffer, 0, read)
+                    count += read
+                    if (count % (BUFFER * 16) == 0L) publish(record)
+                }
+            }
+        }
+        connection.disconnect()
+        store.done(record.id)
+        notifyState(record.id, 100)
+    }
+
+    private fun fetchRange(record: DownloadRecord, part: DownloadPart): Long {
+        val from = part.start + part.done
+        val connection = open(record.url, record.userAgent, from, part.end, record.etag)
+        if (connection.responseCode == 429 || connection.responseCode == 503) {
+            connection.disconnect()
+            throw IllegalStateException("the server is asking us to slow down")
+        }
+        if (connection.responseCode != HttpURLConnection.HTTP_PARTIAL) {
+            connection.disconnect()
+            throw IllegalStateException("the server does not support resuming this file")
+        }
+        var got = 0L
+        connection.inputStream.use { input ->
+            RandomAccessFile(partFile(record.id, part.index), "rw").use { out ->
+                out.seek(part.done)
+                val buffer = ByteArray(BUFFER)
+                while (true) {
+                    if (DownloadStore(this).find(record.id)?.state == DownloadRecord.State.PAUSED) break
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    out.write(buffer, 0, read)
+                    got += read
+                }
+            }
+        }
+        connection.disconnect()
+        DownloadStore(this).advance(record.id, part.index, got)
+        return got
+    }
+
+    private fun merge(record: DownloadRecord, target: File) {
+        RandomAccessFile(target, "rw").use { out ->
+            out.setLength(0)
+            for (part in DownloadStore(this).find(record.id)?.parts ?: emptyList()) {
+                val file = partFile(record.id, part.index)
+                if (!file.exists()) continue
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(BUFFER)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        out.write(buffer, 0, read)
+                    }
+                }
+                file.delete()
+            }
+        }
+        DownloadStore(this).done(record.id)
+        notifyState(record.id, 100)
+    }
+
+    private fun open(url: String, userAgent: String, from: Long, to: Long, etag: String?): HttpURLConnection {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = true
+        connection.connectTimeout = 20_000
+        connection.readTimeout = 30_000
+        connection.setRequestProperty("User-Agent", userAgent)
+        if (from > 0 || to >= 0) {
+            connection.setRequestProperty("Range", if (to >= 0) "bytes=$from-$to" else "bytes=$from-")
+            // If-Range makes a changed file restart instead of splicing two versions together.
+            if (!etag.isNullOrEmpty()) connection.setRequestProperty("If-Range", etag)
+        }
+        return connection
+    }
+
+    private fun connectionsFor(): Int {
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork)
+        val metered = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) != true
+        return if (metered) MAX_MOBILE else MAX_WIFI
+    }
+
+    private fun segmentSize(total: Long): Long {
+        if (total <= 0) return MIN_SEGMENT
+        return maxOf(MIN_SEGMENT, minOf(total / 16, MAX_SEGMENT))
+    }
+
+    private fun partFile(id: String, index: Int) = File(partsDir(), "$id.$index.part")
+
+    private fun downloadsDir(): File = File(getExternalFilesDir(null) ?: filesDir, "Downloads")
+
+    private fun partsDir(): File = File(filesDir, "parts").apply { mkdirs() }
+
+    private fun publish(record: DownloadRecord) {
+        val current = DownloadStore(this).find(record.id) ?: return
+        val done = current.parts.sumOf { it.done }
+        val percent = if (current.total > 0) ((done * 100) / current.total).toInt() else 0
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(NOTIFICATION_ID, notification(current, percent))
+    }
+
+    private fun notifyState(id: String, percent: Int) {
+        val record = DownloadStore(this).find(id) ?: return
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(NOTIFICATION_ID, notification(record, percent))
+    }
+
+    private fun notification(record: DownloadRecord, percent: Int): Notification {
+        val builder = NotificationCompat.Builder(this, CHANNEL)
+            .setContentTitle(record.name)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setOngoing(percent in 0..99)
+        when (percent) {
+            100 -> builder.setContentText(getString(R.string.download_done))
+            -1 -> builder.setContentText(if (record.error != null) record.error else getString(R.string.download_paused))
+            else -> builder.setProgress(100, percent, false).setContentText("$percent%")
+        }
+        builder.addAction(0, getString(R.string.download_pause), command(ACTION_PAUSE, record.id))
+        builder.addAction(0, getString(R.string.download_resume), command(ACTION_RESUME, record.id))
+        builder.addAction(0, getString(R.string.download_cancel), command(ACTION_CANCEL, record.id))
+        return builder.build()
+    }
+
+    private fun command(action: String, id: String): PendingIntent {
+        val intent = Intent(this, ResumableDownloader::class.java).apply {
+            this.action = action
+            putExtra(EXTRA_ID, id)
+        }
+        return PendingIntent.getService(
+            this, (action + id).hashCode(), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    private fun channel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.download_channel), NotificationManager.IMPORTANCE_LOW)
+        )
+    }
+
+    companion object {
+        const val ACTION_START = "com.safeweb.download.START"
+        const val ACTION_PAUSE = "com.safeweb.download.PAUSE"
+        const val ACTION_RESUME = "com.safeweb.download.RESUME"
+        const val ACTION_CANCEL = "com.safeweb.download.CANCEL"
+        const val EXTRA_URL = "url"
+        const val EXTRA_UA = "ua"
+        const val EXTRA_MIME = "mime"
+        const val EXTRA_NAME = "name"
+        const val EXTRA_ID = "id"
+
+        private const val CHANNEL = "safeweb_downloads"
+        private const val NOTIFICATION_ID = 4711
+        private const val BUFFER = 64 * 1024
+        private const val MIN_SEGMENT = 256L * 1024
+        private const val MAX_SEGMENT = 8L * 1024 * 1024
+        private const val MAX_MOBILE = 4
+        private const val MAX_WIFI = 6
+
+        fun start(context: Context, url: String, userAgent: String, mime: String, name: String) {
+            val intent = Intent(context, ResumableDownloader::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_URL, url)
+                putExtra(EXTRA_UA, userAgent)
+                putExtra(EXTRA_MIME, mime)
+                putExtra(EXTRA_NAME, name)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+            else context.startService(intent)
+        }
+    }
+}

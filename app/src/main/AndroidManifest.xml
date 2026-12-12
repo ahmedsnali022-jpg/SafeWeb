@@ -78,6 +78,13 @@
             android:theme="@style/Theme.SettingsTheme"
             android:label="@string/waiting_title" />
 
+        <!-- Downloads run here so they can resume: the partial file and its validators are
+             kept on disk, so a kill or a reboot continues rather than starting again. -->
+        <service
+            android:name="com.safeweb.browser.download.ResumableDownloader"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Reads this app's own windows only, to close the cross-origin frame blind spot. -->
         <service
             android:name="com.safeweb.browser.policy.SafeWebAccessibilityService"
