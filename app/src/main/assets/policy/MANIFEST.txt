@@ -23,7 +23,7 @@ Shipped binaries (entries = bytes / 8):
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin        1,877,197 entries     15,017,576 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin        959,452 entries      7,675,616 B
+  safe-domains-h64.bin        959,451 entries      7,675,608 B
   shared-hosting-h64.bin        4,736 entries         37,888 B
   total                                           24,789,176 B
 
