@@ -24,7 +24,7 @@ Shipped binaries (entries = bytes / 8):
   hard-block-h64.bin        1,877,197 entries     15,017,576 B
   name-rule-allow-h64.bin          17 entries            136 B
   safe-domains-h64.bin        959,452 entries      7,675,616 B
-  shared-hosting-h64.bin        4,726 entries         37,808 B
+  shared-hosting-h64.bin        4,736 entries         37,888 B
   total                                           24,788,792 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
@@ -40,7 +40,13 @@ the license and the About-screen string are in LICENSES/hagezi-dns-blocklists.tx
 Essentials is checked before ads, which is what keeps the 4 government analytics hosts
 on that list working.
 
-shared-hosting carries 4,726 class entries. Added by hand on 2026-12-12, each of them a
+shared-hosting carries 4,736 class entries. Also added 2026-12-12, the object stores of the
+other clouds: amazonaws.cn, amazonaws.com.cn (the AWS China estate, which amazonaws.com does
+not cover), core.windows.net, trafficmanager.net, aliyuncs.com, myqcloud.com,
+myhuaweicloud.com, wasabisys.com, firebasestorage.googleapis.com, storage.cloud.google.com.
+The providers' own front doors (aliyun.com, huaweicloud.com, cloud.tencent.com,
+googleapis.com) are deliberately NOT on the class: those are company sites and docs, not
+buckets. Added by hand on 2026-12-12, each of them a
 place where anyone publishes a page under somebody else's domain: wordpress.com,
 gitbook.io, readthedocs.io, tiiny.site, jimdosite.com, lovable.app, square.site,
 bubbleapps.io, godaddysites.com, and the blogspot country domains that were missing
@@ -89,6 +95,6 @@ sha256:
   8842d2ba163aa8aea326520c40a4f789d0f77b43a5d63279acbde4dba3eeee0c     7675616  tables/safe-domains-h64.bin
   2a6b809380b3ece13f891fc6c0c0918eb88e05986caa37a228e513083e645300      850497  tables/safe-domains-removed.txt
   c20bea7d806c03c6c2b896df0e9fc00660c0374b6cb4428b577d1b5b0fcb2357        8426  tables/safe-domains-stats.json
-  ddae1ac8afd8e1efde3987c01119c0ece84adb434091b2d3cbc7710ea83aa273       37808  tables/shared-hosting-h64.bin
+  811d7b389abba989c6bd0373641fa84e87cee8c2bf74f9c7ef9dbbaeb72a8d81       37888  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
