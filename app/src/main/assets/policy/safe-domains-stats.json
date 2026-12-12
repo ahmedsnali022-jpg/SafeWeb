@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-12T20:35:00Z",
- "entries": 67839,
- "bytes": 542712,
- "sha256": "983c41414fcc1295ed8ba58d05edd124ff3271d097a2f5e0e55203804c738693",
+ "entries": 67802,
+ "bytes": 542416,
+ "sha256": "bb7825d725e881ffb85ebfcf857a664a70f1d5a1b40269a84e9860c89f246fcc",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -30,7 +30,8 @@
    "hosting": 7,
    "ut1": 1
   },
-  "shared_hosting_overlap_removed": 158
+  "shared_hosting_overlap_removed": 158,
+  "platform_family_overlap_removed": 38
  },
  "not_included": {
   "majestic_million": {
@@ -249,5 +250,8 @@
    "date": "December 1, 2026",
    "count": 50
   }
+ ],
+ "explicit_additions": [
+  "pinterest.com"
  ]
 }
