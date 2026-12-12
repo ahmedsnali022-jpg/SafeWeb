@@ -1,5 +1,6 @@
 package com.safeweb.browser.policy
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
