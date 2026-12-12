@@ -51,6 +51,25 @@ class PolicyGate(context: Context) {
 
     fun lock(): LockState = lock
 
+    /**
+     * A host that is loading only so the inspector can judge it. A site on no list is not
+     * blocked before it loads any more: it loads behind a cover, the inspector reads it, and
+     * either the site stays open or the document is replaced with the block page before it is
+     * ever shown. Nothing here is written down, and the entry dies with the navigation.
+     */
+    private val provisionalHosts = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    fun beginProvisional(host: String) {
+        provisionalHosts[host] = System.currentTimeMillis()
+    }
+
+    fun isProvisional(host: String?): Boolean =
+        host != null && provisionalHosts.containsKey(host.lowercase().trimEnd('.'))
+
+    fun endProvisional(host: String?) {
+        if (host != null) provisionalHosts.remove(host.lowercase().trimEnd('.'))
+    }
+
     fun resetBlockedCount() {
         blockedOnPage.set(0)
     }
@@ -203,9 +222,11 @@ class PolicyGate(context: Context) {
                 // A site on no list does not open on the first ask: it enters a short wait,
                 // and the page says how long is left. Nothing of the site loads meanwhile.
                 if (reason == NavBlockReason.NOT_LISTED) {
-                    // Default deny: a site on no list does not open itself after a wait any
-                    // more. The password is the way in, and it is remembered.
-                    return htmlResponse(page(host, uri, reason))
+                    // Provisional: the page loads so the inspector can judge what kind of site
+                    // it is, behind a cover. A pass keeps it open and remembers it; anything
+                    // else replaces the document with this block page before it is shown.
+                    beginProvisional(host)
+                    return null
                 }
                 // Flagged by one adult list: the password opens it for one short window and
                 // nothing is remembered.

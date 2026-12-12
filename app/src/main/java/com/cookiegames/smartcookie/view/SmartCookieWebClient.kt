@@ -620,6 +620,22 @@ class SmartCookieWebClient(
         currentUrl = url
         // A new document: the per-page count and the re-check budget start again.
         gate.resetBlockedCount()
+        // A host on no list loads behind the cover while the inspector decides. The timeout is
+        // ours, not the page's: a page that never fires its load event cannot hold the cover.
+        val provisionalHost = runCatching { Uri.parse(url).host }.getOrNull()
+            ?.lowercase()?.trimEnd('.')
+        if (gate.isProvisional(provisionalHost)) {
+            showDecisionCover(view)
+            val token = Runnable {
+                if (gate.isProvisional(provisionalHost)) {
+                    gate.endProvisional(provisionalHost)
+                    view.stopLoading()
+                    showPolicyPage(view, url, NavBlockReason.NOT_LISTED)
+                }
+            }
+            decisionToken = token
+            decisionHandler.postDelayed(token, decisionTimeoutMs)
+        }
         recheckCount = 0
         lastRecheckAt = 0L
         // SafeWeb: a hard-blocked page must never paint. shouldInterceptRequest is the
@@ -1588,6 +1604,9 @@ class SmartCookieWebClient(
 
             // Late content is the common case on a page that loads itself in pieces, so the
             // watcher goes in after the first clean look.
+            // Clean: the page is revealed, and the provisional entry dies with the navigation.
+            gate.endProvisional(host)
+            hideDecisionCover()
             view.evaluateJavascript(PageInspector.watchScript(), null)
         }
     }
@@ -1607,7 +1626,60 @@ class SmartCookieWebClient(
         view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
     }
 
+    /**
+     * The cover over a page that is only loading so the inspector can judge it. A site on no
+     * list is never shown while it is being decided: a plain state in the app's own colours
+     * covers the WebView, the page loads underneath, and it is revealed only on a pass. On a
+     * fail the document is replaced by the block page and the cover goes away with it.
+     */
+    private var decisionCover: android.view.View? = null
+    private var decisionToken: Runnable? = null
+    private val decisionHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Eight seconds, counted from the navigation, not from the load event. */
+    private val decisionTimeoutMs = 8_000L
+
+    private fun showDecisionCover(view: WebView) {
+        if (decisionCover != null) return
+        val parent = view.parent as? android.view.ViewGroup ?: return
+        val cover = android.widget.FrameLayout(activity).apply {
+            setBackgroundColor(0xFF101010.toInt())
+            isClickable = true
+            isFocusable = true
+            addView(
+                android.widget.TextView(activity).apply {
+                    text = activity.getString(R.string.safeweb_checking)
+                    setTextColor(0xFFEDEDED.toInt())
+                    textSize = 16f
+                    gravity = android.view.Gravity.CENTER
+                },
+                android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+        }
+        parent.addView(
+            cover,
+            android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        decisionCover = cover
+    }
+
+    private fun hideDecisionCover() {
+        decisionToken?.let { decisionHandler.removeCallbacks(it) }
+        decisionToken = null
+        decisionCover?.let { cover ->
+            (cover.parent as? android.view.ViewGroup)?.removeView(cover)
+        }
+        decisionCover = null
+    }
+
     private fun showPolicyPage(view: WebView, url: String, reason: NavBlockReason) {
+        hideDecisionCover()
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: url
         val page = BlockPage.html(
             host = host,

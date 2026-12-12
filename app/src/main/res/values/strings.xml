@@ -821,4 +821,5 @@
     <string name="safeweb_hide_url_bar">Hide the URL bar while scrolling</string>
     <string name="text_size_value">%1$d of 7</string>
     <string name="prot_failed_detail">This screen could not draw. The reason is below.</string>
+    <string name="safeweb_checking">Checking this site</string>
 </resources>
