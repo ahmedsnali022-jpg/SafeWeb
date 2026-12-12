@@ -4,6 +4,11 @@ on:
   push:
     branches: [ main, safeweb ]
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Build all three APKs instead of only the beta debug one'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -78,10 +83,19 @@ jobs:
           cat build.log
 
       - id: build
-        name: Build debug APKs
-        # The release variant is the one worth keeping on a phone: signed with the same pinned
-        # key as the debug builds, so it installs over them and keeps their data, and minified.
-        run: set -o pipefail; ./gradlew :app:assembleBetaDebug :app:assembleBetaRelease :app:assembleScMainDebug --no-daemon --stacktrace -PsafewebBuildNumber=${{ github.run_number }} -PsafewebSha=${GITHUB_SHA:0:7} 2>&1 | tee -a build.log
+        name: Build the APK he installs
+        # One APK on a push: the beta debug build is what he installs, and every extra variant
+        # is paid for in Actions minutes, which are nearly gone. The release and scMain builds
+        # are still there for a deliberate run: dispatch the workflow with full=true, or use
+        # the release step by hand when a signed release actually has to be published.
+        run: |
+          set -o pipefail
+          TASKS=":app:assembleBetaDebug"
+          if [ "${{ inputs.full }}" = "true" ]; then
+            TASKS=":app:assembleBetaDebug :app:assembleBetaRelease :app:assembleScMainDebug"
+          fi
+          echo "gradle tasks: $TASKS"
+          ./gradlew $TASKS --no-daemon --stacktrace -PsafewebBuildNumber=${{ github.run_number }} -PsafewebSha=${GITHUB_SHA:0:7} 2>&1 | tee -a build.log
 
       - id: tests
         name: Unit tests
