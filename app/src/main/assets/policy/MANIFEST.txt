@@ -55,9 +55,12 @@ Liechtenstein keep tax, registry and education as pages of one domain, so a gap 
 truth rather than a missing row.
 
 The cosmetic filter list (cosmetic-hide.txt) is the generic element-hiding half of EasyList,
-compacted: 3,106 selectors were reduced to 300 attribute-substring rules, 4,973 bytes in the APK
-and 4,973 bytes of CSS per page, which is 89 percent smaller than shipping the selectors
-themselves. It hides, never removes, so a site keeps the layout it measured itself against. What
+compacted: 3,106 selectors were reduced to 300 attribute-substring rules, and eleven site rules
+for almasryalyoum.com were added from the class and id names read in its own DOM, so 311 rules
+and 5,305 bytes. The generic part is 89 percent smaller than shipping the selectors themselves.
+A site rule is written "host##selector" and applies only to that host and the hosts under it,
+because a site that draws its own ad slot picks its own class names and no public list knows
+them. It hides, never removes, so a site keeps the layout it measured itself against. What
 it misses is stated plainly: rules keyed on a site's own domain, rules that depend on element
 structure rather than a class or id name, and any rule whose selector is not a class or id token.
 The full extracted list is kept as a build input in tools/cosmetic-easylist-general-hide.txt so a

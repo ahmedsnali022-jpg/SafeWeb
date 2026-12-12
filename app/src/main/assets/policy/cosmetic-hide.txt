@@ -298,3 +298,14 @@
 [id*="ad-lrec"]
 [class*="ad-main"]
 [id*="ad-main"]
+almasryalyoum.com##.ad__container
+almasryalyoum.com##.masry-square-ads
+almasryalyoum.com##.masry-horizontal-ads
+almasryalyoum.com##.sideAd
+almasryalyoum.com##.adv1
+almasryalyoum.com##.adv2
+almasryalyoum.com##.top-OPT-ad
+almasryalyoum.com##.ad-img-container
+almasryalyoum.com##.sp-sponsored-action-viewport
+almasryalyoum.com##[id^="div-gpt-ad-"]
+almasryalyoum.com##[id^="google_ads_iframe"]

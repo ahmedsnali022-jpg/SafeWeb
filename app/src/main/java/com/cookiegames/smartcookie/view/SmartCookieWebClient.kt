@@ -1247,7 +1247,8 @@ class SmartCookieWebClient(
 
     private fun injectCosmetic(view: WebView) {
         if (!userPreferences.cosmeticFilterEnabled) return
-        val script = com.safeweb.browser.policy.CosmeticFilter.styleScript()
+        val host = runCatching { view.url?.let { Uri.parse(it).host } }.getOrNull()
+        val script = com.safeweb.browser.policy.CosmeticFilter.styleScript(host)
         if (script.isEmpty()) return
         view.evaluateJavascript(script, null)
     }

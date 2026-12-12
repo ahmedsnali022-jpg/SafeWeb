@@ -30,21 +30,59 @@ object CosmeticFilter {
     @Volatile
     private var selectors: List<String>? = null
 
-    /** Read once, next to the tables. A failure leaves the filter with nothing to inject. */
+    /** Rules that apply to any page, as attribute-substring selectors. */
+    @Volatile
+    private var generic: List<String>? = null
+
+    /** Rules for one site, keyed by the host suffix they were written for. */
+    @Volatile
+    private var scoped: List<Pair<String, String>>? = null
+
+    /**
+     * Read once, next to the tables. Two kinds of line: a bare selector applies everywhere, and
+     * "site##selector" applies only to that site and the hosts under it. The second kind exists
+     * because a site that draws its own ad slot picks its own class names, and a generic rule
+     * derived from a public list will not know them.
+     */
     fun load(context: Context) {
-        val loaded = runCatching {
-            context.assets.open("policy/cosmetic-hide.txt").bufferedReader().useLines { lines ->
-                lines.map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        val lines = runCatching {
+            context.assets.open("policy/cosmetic-hide.txt").bufferedReader().useLines { it.toList() }
+        }.getOrNull() ?: return
+        val g = ArrayList<String>()
+        val s = ArrayList<Pair<String, String>>()
+        for (line in lines) {
+            val rule = line.trim()
+            if (rule.isEmpty() || rule.startsWith("!")) continue
+            val cut = rule.indexOf("##")
+            if (cut > 0) {
+                val site = rule.substring(0, cut).trim().lowercase(Locale.US)
+                val selector = rule.substring(cut + 2).trim()
+                if (site.isNotEmpty() && selector.isNotEmpty()) s.add(site to selector)
+            } else {
+                g.add(rule)
             }
-        }.getOrNull()
-        if (!loaded.isNullOrEmpty()) selectors = loaded
+        }
+        if (g.isNotEmpty()) generic = g
+        scoped = s
     }
 
-    fun count(): Int = selectors?.size ?: 0
+    fun count(): Int = (generic?.size ?: 0) + (scoped?.size ?: 0)
+
+    /** The rules that apply to this host: the generic ones plus the ones written for it. */
+    private fun rulesFor(host: String?): List<String> {
+        val out = ArrayList<String>(generic ?: emptyList())
+        val h = host?.lowercase(Locale.US)?.trimEnd('.')
+        if (!h.isNullOrEmpty()) {
+            for ((site, selector) in scoped ?: emptyList()) {
+                if (h == site || h.endsWith("." + site)) out.add(selector)
+            }
+        }
+        return out
+    }
 
     /** The stylesheet, in chunks, with the last declaration winning where rules overlap. */
-    fun css(): String {
-        val list = selectors ?: return ""
+    fun css(host: String? = null): String {
+        val list = rulesFor(host)
         if (list.isEmpty()) return ""
         val out = StringBuilder(list.size * 24)
         var i = 0
@@ -62,8 +100,8 @@ object CosmeticFilter {
      * load and again when the page settles, because a page that builds itself in pieces has no
      * head to append to at the first call.
      */
-    fun styleScript(): String {
-        val sheet = css()
+    fun styleScript(host: String? = null): String {
+        val sheet = css(host)
         if (sheet.isEmpty()) return ""
         val escaped = sheet
             .replace("\\", "\\\\")
@@ -78,6 +116,6 @@ object CosmeticFilter {
 
     /** One line for the report and for Protection: how many rules, how many bytes of CSS. */
     fun summary(): String = String.format(
-        Locale.US, "%d rules, %d bytes of CSS", count(), css().length,
+        Locale.US, "%d rules, %d bytes of CSS", count(), css(null).length,
     )
 }
