@@ -169,4 +169,49 @@ private fun countIn(manifest: String, fileName: String): Int {
         ?: Regex("([0-9][0-9,]*)").find(line)?.groupValues?.get(1)
         ?: return -1
     return number.replace(",", "").toInt()
+
+    /**
+     * The hole he described before he had seen the translate row: an allowed host is not an
+     * allowed URL. bbc.co.uk is in the allowed set above, which is the whole point of the case,
+     * and it still may not carry another address past the gate.
+     */
+    @Test
+    fun anAllowedHostCarryingAnotherAddressIsStillAProxy() {
+        assertEquals(
+            ProxyClass.Kind.URL_BOX,
+            kind("https://www.bbc.co.uk/news?url=https://evil.example/x"),
+        )
+        assertEquals(
+            ProxyClass.Kind.URL_BOX,
+            kind("https://www.bbc.co.uk/news?u=https://evil.example/x"),
+        )
+        // The same address with no second address in it is not a proxy, so the rule does not
+        // close the site itself.
+        assertNull(kind("https://www.bbc.co.uk/news"))
+    }
+
+    /** A vetted name in front of a translator is still a translator. */
+    @Test
+    fun aVettedHostIsNotAnExcuseForATranslateWrapper() {
+        assertEquals(
+            ProxyClass.Kind.TRANSLATOR,
+            kind("https://www-bbc-co-uk.translate.goog/news"),
+        )
+    }
+
+    /**
+     * Only a verified password writes the allow list, and that starts at the type: a proof can
+     * only be built for an action that asks for one. An action that opens nothing cannot be
+     * dressed up as proof of anything.
+     */
+    @Test(expected = IllegalArgumentException::class)
+    fun aProofCannotBeBuiltFromAnActionThatOpensNothing() {
+        LockState.PasswordProof(GateRule.Action.BLOCK_SITE, ByteArray(32))
+    }
+
+    @Test
+    fun aProofCanBeBuiltFromAnActionThatOpens() {
+        val proof = LockState.PasswordProof(GateRule.Action.OPEN_WITH_PASSWORD, ByteArray(32))
+        assertEquals(GateRule.Action.OPEN_WITH_PASSWORD, proof.action)
+    }
 }

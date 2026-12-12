@@ -109,4 +109,26 @@ class SiteKindRuleTest {
         assertFalse(SiteKindRule.linkIsVetted("https://evil.example/?next=gov.eg", ns))
         assertFalse(SiteKindRule.linkIsVetted("/redirect.gov", ns))
     }
+
+    /**
+     * The one signal a page cannot write. A page that says it is a school on a host nobody
+     * knows stays closed, whatever it declares about itself.
+     */
+    @Test
+    fun aPageClaimingToBeASchoolDoesNotMakeItsHostVetted() {
+        val namespaces = setOf("edu.eg", "gov.eg", "edu")
+        assertFalse(SiteKindRule.hostIsVetted("fake-school.example", namespaces))
+        assertFalse(SiteKindRule.hostIsVetted("school.example.com", namespaces))
+        assertFalse(SiteKindRule.hostIsVetted("", namespaces))
+    }
+
+    @Test
+    fun aHostUnderAVettedNamespaceOpens() {
+        val namespaces = setOf("edu.eg", "gov.eg")
+        assertTrue(SiteKindRule.hostIsVetted("www.alexu.edu.eg", namespaces))
+        assertTrue(SiteKindRule.hostIsVetted("edu.eg", namespaces))
+        assertTrue(SiteKindRule.hostIsVetted("WWW.AlexU.EDU.EG.", namespaces))
+        // The dot boundary: a domain that merely ends in the letters is not under the namespace.
+        assertFalse(SiteKindRule.hostIsVetted("notedu.eg", namespaces))
+    }
 }

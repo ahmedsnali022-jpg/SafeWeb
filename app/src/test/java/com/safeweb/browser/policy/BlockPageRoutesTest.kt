@@ -109,4 +109,18 @@ class BlockPageRoutesTest {
         assertTrue("no way back", html.contains("safeweb://back"))
         assertTrue("does not say where to set one", html.contains("Parental controls"))
     }
+
+    /**
+     * No page the app draws may carry a route that loads the site it is refusing. The card that
+     * used to sit over a page offered "Why" as a link to the refused URL, and tapping it loaded
+     * the site with no gate check, which is the bypass he found on 2026-12-12.
+     */
+    @Test
+    fun noBlockPageCarriesARouteThatLoadsTheSite() {
+        for (reason in hardClasses + NavBlockReason.NOT_LISTED) {
+            val html = page(reason, waitDays = 14)
+            assertFalse("$reason still offers a details route", html.contains("safeweb://details"))
+            assertFalse("$reason still offers a dismiss route", html.contains("safeweb://dismiss"))
+        }
+    }
 }
