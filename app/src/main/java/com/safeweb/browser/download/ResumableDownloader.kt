@@ -105,6 +105,11 @@ class ResumableDownloader : Service() {
         val target = File(downloadsDir(), record.name)
         target.parentFile?.mkdirs()
 
+        if (HlsPlaylist.isHls(record.url, record.mime)) {
+            transferHls(record, target)
+            return
+        }
+
         val probe = open(record.url, record.userAgent, 0, -1, null)
         val acceptsRanges = probe.getHeaderField("Accept-Ranges")?.contains("bytes", true) == true
         val etag = probe.getHeaderField("ETag")
@@ -125,6 +130,43 @@ class ResumableDownloader : Service() {
         }
         record = store.segment(record.id, segmentSize(record.total))
         segmented(record, target)
+    }
+
+    /**
+     * A finished HLS playlist: the segments are ordinary files, so they are fetched in order and
+     * joined. Resume is at segment granularity rather than byte granularity, and the playlist is
+     * re-read on resume so a segment list that changed is not spliced onto an old one.
+     */
+    private fun transferHls(record: DownloadRecord, target: File) {
+        val store = DownloadStore(this)
+        val playlistText = URL(record.url).openStream().bufferedReader().use { it.readText() }
+        when (val parsed = HlsPlaylist.parse(playlistText, record.url)) {
+            is HlsPlaylist.Result.Refused -> {
+                store.fail(record.id, parsed.reason)
+                notifyState(record.id, -1)
+                return
+            }
+            is HlsPlaylist.Result.Segments -> {
+                val segments = parsed.urls
+                RandomAccessFile(target, "rw").use { out ->
+                    out.setLength(0)
+                    for ((index, segment) in segments.withIndex()) {
+                        if (store.find(record.id)?.state == DownloadRecord.State.PAUSED) return
+                        val file = partFile(record.id, index)
+                        if (!file.exists() || file.length() == 0L) {
+                            URL(segment).openStream().use { input ->
+                                file.outputStream().use { output -> input.copyTo(output) }
+                            }
+                        }
+                        file.inputStream().use { it.copyTo(out) }
+                        store.advance(record.id, index, file.length())
+                        publish(record)
+                    }
+                }
+                store.done(record.id)
+                notifyState(record.id, 100)
+            }
+        }
     }
 
     /** Several ranges at once, each into its own part file, merged in order at the end. */
