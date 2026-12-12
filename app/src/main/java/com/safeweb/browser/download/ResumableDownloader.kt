@@ -158,7 +158,14 @@ class ResumableDownloader : Service() {
                                 file.outputStream().use { output -> input.copyTo(output) }
                             }
                         }
-                        file.inputStream().use { it.copyTo(out) }
+                        file.inputStream().use { input ->
+                            val buffer = ByteArray(BUFFER)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                out.write(buffer, 0, read)
+                            }
+                        }
                         store.advance(record.id, index, file.length())
                         publish(record)
                     }

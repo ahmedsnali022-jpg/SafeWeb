@@ -737,4 +737,5 @@
     <string name="download_pause">إيقاف مؤقت</string>
     <string name="download_resume">استكمال</string>
     <string name="download_cancel">إلغاء</string>
+    <string name="download_blocked">الموقع ده محجوب، فملفاته مش هتنزل.</string>
 </resources>

@@ -849,4 +849,5 @@
     <string name="download_pause">Pause</string>
     <string name="download_resume">Resume</string>
     <string name="download_cancel">Cancel</string>
+    <string name="download_blocked">This site is blocked, so its files cannot be downloaded.</string>
 </resources>
