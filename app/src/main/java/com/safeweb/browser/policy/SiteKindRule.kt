@@ -77,7 +77,50 @@ object SiteKindRule {
         "taxistand",
     )
 
-    private val VETTED_SUFFIXES = listOf(".gov", ".edu", ".gov.eg", ".edu.eg", ".ac.eg", ".sci.eg", ".mil.eg")
+    /**
+     * The namespaces whose registry checks who it gives a name to, read from the shipped list
+     * (assets/policy/vetted-namespaces.txt, 262 suffixes across 185 countries and territories).
+     * The list is data, not code: adding a country is an asset change, not a code change.
+     */
+    @Volatile
+    private var vetted: Set<String>? = null
+
+    /** What the list held before it was loaded, so the first page is never judged on nothing. */
+    private val BUILT_IN = setOf(
+        "gov", "mil", "edu", "gov.uk", "ac.uk", "sch.uk", "edu.au",
+        "gov.eg", "edu.eg", "ac.eg", "sci.eg", "mil.eg",
+    )
+
+    /** Read once per process, at startup, next to the tables. Failure keeps the built-in set. */
+    fun load(context: android.content.Context) {
+        val loaded = runCatching {
+            context.assets.open("policy/vetted-namespaces.txt").bufferedReader().useLines { lines ->
+                lines.map { it.substringBefore('#').trim() }
+                    .filter { it.isNotEmpty() }
+                    .map { it.substringBefore('\t').trim().lowercase(Locale.US).removePrefix(".") }
+                    .filter { it.isNotEmpty() }
+                    .toSet()
+            }
+        }.getOrNull()
+        if (!loaded.isNullOrEmpty()) vetted = loaded
+    }
+
+    fun vettedNamespaces(): Set<String> = vetted ?: BUILT_IN
+
+    /**
+     * True when the link's own host sits under a vetted namespace.
+     *
+     * The host is parsed out first, and the match needs a dot boundary, because the cheap
+     * version of this check - "does the link end with .gov" - is wrong twice: it matches a path
+     * that ends in .gov on an unrelated host, and it matches notgov.example against a bare gov
+     * suffix. Both are tested.
+     */
+    fun linkIsVetted(link: String, namespaces: Set<String> = vettedNamespaces()): Boolean {
+        val host = runCatching { java.net.URI(link).host }.getOrNull()
+            ?.lowercase(Locale.US)?.trimEnd('.') ?: return false
+        if (host.isEmpty()) return false
+        return namespaces.any { ns -> host == ns || host.endsWith(".$ns") }
+    }
 
     /** True only when two independent signals agree. */
     fun publicService(verdict: PageInspector.Verdict, host: String): Boolean {
@@ -87,7 +130,7 @@ object SiteKindRule {
             .firstOrNull { it in TYPES }
             ?: return false
         if (type.isEmpty()) return false
-        if (verdict.vettedLinks.any { link -> VETTED_SUFFIXES.any { link.endsWith(it) } }) return true
+        if (verdict.vettedLinks.any { linkIsVetted(it) }) return true
         // The second route: the page names itself after its own domain, which a throwaway
         // proxy front has no reason to do.
         val label = host.lowercase(Locale.US).trimEnd('.').split('.').firstOrNull()

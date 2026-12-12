@@ -62,3 +62,11 @@ enr.gov.eg,Egyptian National Railways,هيئة سكك حديد مصر,government
 digital.gov.eg,Egypt Digital national services portal,مصر الرقمية,government,Government services portal,domain
 moi.gov.eg,Ministry of Interior,وزارة الداخلية المصرية,government,Ministry site; traffic and vehicle licensing e-services run on traffic.moi.gov.eg,domain
 moi.gov.eg,Traffic and vehicle licensing,الإدارة العامة للمرور,government,"Same registrable domain as the ministry row; the service itself is the host traffic.moi.gov.eg, scope there if the app matches by host",domain
+nileair.com,Nile Air,,airline,Loaded the airline's own site,domain
+flyadeal.com,flyadeal,,airline,Loaded the airline's own site,domain
+flynas.com,flynas,,airline,Loaded the airline's own site,domain
+cairo-airport.com,Cairo International Airport,,airport,Loaded the airport's own site,domain
+steigenberger.com,Steigenberger Hotels & Resorts,,hotel,Loaded the chain's own site,domain
+sunrise-resorts.com,SUNRISE Resorts & Cruises,,hotel,Loaded the chain's own site,domain
+pickalbatros.com,Pickalbatros Hotels & Resorts,,hotel,Loaded the chain's own site,domain
+jazhotels.com,JAZ Hotel Group,,hotel,Loaded the chain's own site,domain

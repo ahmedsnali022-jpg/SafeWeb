@@ -88,4 +88,22 @@ class SiteKindRuleTest {
             ),
         )
     }
+
+    /**
+     * The suffix walk, with hostile examples. A match needs the host's own dot boundary, and a
+     * path that merely ends in a vetted name is not a vetted host.
+     */
+    @Test
+    fun theNamespaceMatchNeedsADotBoundary() {
+        val ns = setOf("gov", "gov.eg", "ac.uk")
+        assertTrue(SiteKindRule.linkIsVetted("https://health.gov/", ns))
+        assertTrue(SiteKindRule.linkIsVetted("https://www.health.gov.eg/ar", ns))
+        assertTrue(SiteKindRule.linkIsVetted("https://www.ox.ac.uk/", ns))
+        assertFalse(SiteKindRule.linkIsVetted("https://notgov.example/", ns))
+        assertFalse(SiteKindRule.linkIsVetted("https://gov.example.com/", ns))
+        assertFalse(SiteKindRule.linkIsVetted("https://myac.uk.example/", ns))
+        assertFalse(SiteKindRule.linkIsVetted("https://evil.example/redirect.gov", ns))
+        assertFalse(SiteKindRule.linkIsVetted("https://evil.example/?next=gov.eg", ns))
+        assertFalse(SiteKindRule.linkIsVetted("/redirect.gov", ns))
+    }
 }

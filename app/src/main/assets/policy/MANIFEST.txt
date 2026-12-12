@@ -20,12 +20,12 @@ Shipped binaries (entries = bytes / 8):
   adult-confirmed-h64.bin         879 entries          7,032 B
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
-  essentials-h64.bin           18,082 entries        144,656 B
+  essentials-h64.bin           18,090 entries        144,720 B
   hard-block-h64.bin        1,877,197 entries     15,017,576 B
   name-rule-allow-h64.bin          17 entries            136 B
   safe-domains-h64.bin        959,452 entries      7,675,616 B
   shared-hosting-h64.bin        4,736 entries         37,888 B
-  total                                           24,789,112 B
+  total                                           24,789,176 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -45,6 +45,12 @@ scope: kfh.com, nbk.com, mashreq.com, bank-abc.com, citibank.com and sc.com carr
 product path in the CSV's notes, and that column is where a path rule would start if one ever
 exists. The domains that are known dead or unreachable are kept out of every table and recorded
 in docs/egypt-domains-known-dead.csv instead.
+
+The vetted-namespace list (vetted-namespaces.txt) carries 262 suffixes across 185 countries and
+territories, each with the registry's own eligibility rule and the evidence for it. It is read
+once per process at startup; the file is 60 KB of text, so its cost is a single read and a set
+build next to the tables, and it is not on the per-page path. The namespaces the researcher
+refused, with the reason for each, are in docs/vetted-namespaces-excluded.csv.
 
 Essentials is checked before ads, which is what keeps the 4 government analytics hosts
 on that list working.
@@ -93,7 +99,7 @@ sha256:
   74b61c7616af1f063e4e0a775e7340df5aeb4b920e652222235fc0af020a53c8         176  tables/arab-cctl-h64.bin
   cd89ef90ecc033cec7f5f90cf8c9282f0427911067c28f8f50bda162d8b62a7b       86605  tables/arab-cctl-stats.json
   b0188c18a81ef82277efc072d66aa17fd56f3e5147e507c69f416dec211df80f          66  tables/arab-cctl.txt
-  38950dc9697e250656d396a6728ac0ff43e772e8213fbaf4d72888d90181a1b2      144656  tables/essentials-h64.bin
+ec2c8a904c99b30ff1cd165f2bff335329f18a4c61e1c2c6a91f1ffa241ff558      144720  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
   e2cb4147953f314a94aade0a58a51526ce64a5116582484692dbdd899c4df092    15017576  tables/hard-block-h64.bin

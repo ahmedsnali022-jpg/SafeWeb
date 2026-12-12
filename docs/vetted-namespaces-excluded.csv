@@ -1,0 +1,60 @@
+suffix,country_code,country,category,decision,confidence,evidence,reason
+gov,US,United States,government,EXCLUDE,checked-live,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil,US,United States,military,EXCLUDE,policy,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu,US,United States,education,EXCLUDE,policy,no DNS record in the root zone,not registered in DNS - suffix does not exist
+gov.ly,LY,Libya,government,UNCONFIRMED,excluded,name registered in the parent zone without its own delegation; IANA ccTLD manager: General Authority of Communications and Informatics (GACI),gov.ly is registered but no Libyan government site was reachable to confirm it.
+gov.pt,PT,Portugal,government,EXCLUDE,checked-live,"apex serves ""gov.pt"" (https://www.gov.pt/) fetched 2026-12-12","apex is a commercial/parked page, not a restricted namespace"
+gov.tt,TT,Trinidad and Tobago,government,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+gov.gb,GB,United Kingdom,government,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+gov.uz,UZ,Uzbekistan,government,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+gob.aw,AW,Aruba,government,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+gov.wf,WF,Wallis and Futuna,government,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+sci.eg,EG,Egypt,education,EXCLUDE,documented-not-refetched,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.ca,CA,Canada,education,EXCLUDE,excluded,no DNS record in the root zone,Canada has no restricted edu.ca namespace; universities register under .ca directly and the federal government uses gc.ca.
+ac.tn,TN,Tunisia,education,EXCLUDE,documented-not-refetched,"apex serves ""ac.tn is coming soon, please stay tuned"" (http://ac.tn/) fetched 2026-12-12","apex is a commercial/parked page, not a restricted namespace"
+edu.ga,GA,Gabon,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.cf,CF,Central African Republic,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.gw,GW,Guinea-Bissau,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.st,ST,Sao Tome and Principe,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.mz ,MZ ,mz ,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.fr,FR,France,education,EXCLUDE,excluded,"apex serves ""edu.fr"" (http://edu.fr/) fetched 2026-12-12",France has no restricted edu.fr namespace (edu.fr is a registrar placeholder); education bodies publish under .fr and *.gouv.fr.
+edu.de,DE,Germany,education,EXCLUDE,excluded,"apex serves ""Schulmöbel &amp; Kindergarten-Ausstattung online kaufen | EDU.de"" (https://www.edu.de:443/) fetched 2026-12-12",Germany has no restricted edu.de namespace; edu.de is a commercial furniture shop.
+edu.it,IT,Italy,education,EXCLUDE,excluded,"zone delegated (r.dns.it., dns.edu.it.) with no apex web site - namespace exists only for subdomain allocation; IANA ccTLD manager: IIT - CNR",Italy has no restricted edu.it namespace; universities publish under .it.
+edu.es,ES,Spain,education,EXCLUDE,excluded,"zone delegated (g.nic.es., c.nic.es.) with no apex web site - namespace exists only for subdomain allocation; IANA ccTLD manager: Red.es",Spain has no restricted edu.es namespace; universities publish under .es.
+edu.nl,NL,Netherlands,education,EXCLUDE,excluded,"apex serves ""edu.nl - Dé URL-shortener voor onderwijs en onderzoek met respect voor privacy."" (https://edu.nl/) fetched 2026-12-12","edu.nl is a private URL shortener, not a registry-restricted education namespace."
+edu.be,BE,Belgium,education,EXCLUDE,excluded,"zone delegated (ns3.belnet.be., ns1.belnet.be.); apex does not answer HTTP from our network; IANA ccTLD manager: DNS Belgium vzw/asbl",Belgium has no restricted edu.be namespace.
+edu.at,AT,Austria,education,EXCLUDE,excluded,"apex serves ""IPAX"" (https://edu.at/) fetched 2026-12-12",Austria has no restricted edu.at namespace.
+edu.bg,BG,Bulgaria,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.lt,LT,Lithuania,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.no,NO,Norway,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.is,IS,Iceland,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.ad,AD,Andorra,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.mc,MC,Monaco,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.sm,SM,San Marino,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.va,VA,va,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.cl,CL,Chile,education,EXCLUDE,documented-not-refetched,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.pw,PW,Palau,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.as,AS,American Samoa,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.ms,MS,Montserrat,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.io,IO,British Indian Ocean Territory,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.gg,GG,Guernsey,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.im,IM,Isle of Man,education,EXCLUDE,registered-only,"apex serves ""edu.im&nbsp;-&nbsp;This website is for sale!&nbsp;-&nbsp;Edu Resources and Information."" (https://edu.im/) fetched 2026-12-12","apex is a commercial/parked page, not a restricted namespace"
+edu.aw,AW,Aruba,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.sx,SX,Sint Maarten,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.nc,NC,New Caledonia,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+edu.fk,FK,Falkland Islands,education,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.tr,TR,Turkey,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.pk,PK,Pakistan,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.sa,SA,Saudi Arabia,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.pt,PT,Portugal,military,EXCLUDE,registered-only,"apex serves ""mil.pt | fruits"" (https://mil.pt/) fetched 2026-12-12","apex is a commercial/parked page, not a restricted namespace"
+mil.ag,AG,Antigua and Barbuda,military,EXCLUDE,registered-only,"apex serves ""mil.ag - a really cool domain parked on Park.io | Park.io"" (https://mil.ag/) fetched 2026-12-12","apex is a commercial/parked page, not a restricted namespace"
+mil.gd,GD,Grenada,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.mm,MM,Myanmar,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.mn,MN,Mongolia,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.by ,BY ,by ,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.mw,MW,Malawi,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.zw2,ZW2,zw2,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.ga,GA,Gabon,military,EXCLUDE,registered-only,"apex serves ""MIL.GA This domain name is not available for registration Contact the current owner of this domain"" (http://www.mil.ga/) fetched 2026-12-12","apex is a commercial/parked page, not a restricted namespace"
+mil.mr,MR,Mauritania,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.ae2,AE2,ae2,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
+mil.nf2,NF2,nf2,military,EXCLUDE,registered-only,no DNS record in the root zone,not registered in DNS - suffix does not exist
