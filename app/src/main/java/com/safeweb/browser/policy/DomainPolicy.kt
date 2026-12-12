@@ -48,6 +48,9 @@ object DomainPolicy {
     /** Dating and hookup services: their own class, read by the policy. */
     const val DATING = "dating-h64.bin"
 
+    /** Random chat and video roulette: their own class, read by the policy. */
+    const val RANDOM_CHAT = "random-chat-h64.bin"
+
     /** Which table is which class, straight out of the shipped data. */
     class Classes(
         val noException: List<String>,
@@ -94,7 +97,7 @@ object DomainPolicy {
             // The ad table is read by the policy but is not one of the classes in classes.json,
             // so it has to be named here. It was missing from this list, which meant the policy
             // asked for a file nothing had copied and every page hit the error page.
-            val needed = (classes.all() + ADS + ADULT_PLATFORM + DATING).distinct()
+            val needed = (classes.all() + ADS + ADULT_PLATFORM + DATING + RANDOM_CHAT).distinct()
             for (name in needed) install(context, dir, name)
             val missing = needed.filterNot { File(dir, it).isFile }
             if (missing.isNotEmpty()) {
@@ -113,6 +116,7 @@ object DomainPolicy {
                 adsFile = File(dir, ADS),
                 adultPlatformFile = File(dir, ADULT_PLATFORM),
                 datingFile = File(dir, DATING),
+                randomChatFile = File(dir, RANDOM_CHAT),
                 adultNameTerms = readTerms(context),
             )
             stamp = classes.version
