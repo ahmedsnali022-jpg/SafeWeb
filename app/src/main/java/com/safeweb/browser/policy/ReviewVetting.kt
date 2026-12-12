@@ -1,7 +1,7 @@
 package com.safeweb.browser.policy
 
 import android.content.Context
-import com.safeweb.browser.R
+import com.cookiegames.smartcookie.R
 import java.util.Locale
 
 /**
