@@ -33,6 +33,7 @@ class FilterMatcher(
 
     /** One parsed rule: what it matches and the conditions under which it applies. */
     private class Rule(
+        val index: Int,
         val block: Boolean,
         val host: String?,
         val path: String?,
@@ -46,18 +47,39 @@ class FilterMatcher(
     )
 
     private val byHost = HashMap<String, MutableList<Rule>>()
-    private val generic = ArrayList<Rule>(rules.size / 4)
+
+    /**
+     * The rules that are not host-anchored, indexed by the longest distinctive token in each
+     * pattern. A request looks only at the buckets for the tokens it actually contains, which is
+     * how a scan over tens of thousands of rules becomes a few lookups. A rule with no usable
+     * token goes to [fallback] and is always considered; the count is reported so we know whether
+     * that is a handful or a problem.
+     */
+    private val buckets = HashMap<String, MutableList<Rule>>()
+    private val fallback = ArrayList<Rule>()
+
+    /** Every parsed rule, in list order. The reference the bucketed path is tested against. */
+    private val allRules = ArrayList<Rule>()
 
     init {
-        for (line in rules) {
-            val rule = parse(line) ?: continue
+        for ((index, line) in rules.withIndex()) {
+            val rule = parse(index, line) ?: continue
+            allRules.add(rule)
             val host = rule.host
-            if (host != null) byHost.getOrPut(host) { ArrayList(2) }.add(rule)
-            else generic.add(rule)
+            if (host != null) {
+                byHost.getOrPut(host) { ArrayList(2) }.add(rule)
+                continue
+            }
+            val token = distinctiveToken(line)
+            if (token == null) fallback.add(rule) else buckets.getOrPut(token) { ArrayList(2) }.add(rule)
         }
     }
 
-    fun ruleCount(): Int = byHost.values.sumOf { it.size } + generic.size
+    /** Rules with no token to be indexed by. A few hundred is fine; thousands would not be. */
+    fun fallbackCount(): Int = fallback.size
+
+    fun ruleCount(): Int = byHost.values.sumOf { it.size } + fallback.size +
+        buckets.values.sumOf { it.size }
 
     /**
      * Whether the request should be refused. [pageHost] is the document the request came from,
@@ -73,30 +95,63 @@ class FilterMatcher(
         }
         var matched = false
         var exception = false
-        for (suffix in suffixes) {
-            val list = byHost[suffix] ?: continue
-            for (rule in list) {
-                if (!applies(rule, url, host, pageHost, type)) continue
-                if (rule.block) {
-                    if (rule.important) return true
-                    matched = true
-                } else {
-                    exception = true
-                }
-            }
-        }
-        if (!matched) {
-            for (rule in generic) {
-                if (!applies(rule, url, host, pageHost, type)) continue
-                if (rule.block) {
-                    if (rule.important) return true
-                    matched = true
-                } else {
-                    exception = true
-                }
+        for (rule in candidates(url, host)) {
+            if (!applies(rule, url, host, pageHost, type)) continue
+            if (rule.block) {
+                if (rule.important) return true
+                matched = true
+            } else {
+                exception = true
             }
         }
         return matched && !exception
+    }
+
+    /**
+     * The same decision, taken by scanning every rule in list order. It exists so the bucketed
+     * path can be tested against it: the two must agree on every URL, and any disagreement means
+     * the bucketing has broken the ordering guarantee.
+     */
+    fun blocksLinear(url: String, pageHost: String?, type: String): Boolean {
+        val host = hostOf(url)
+        if (host.isEmpty()) return false
+        val suffixes = suffixesOf(host)
+        if (containsAny(blockedHosts, suffixes) && !containsAny(allowedHosts, suffixes)) return true
+        var matched = false
+        var exception = false
+        for (rule in allRules) {
+            if (!applies(rule, url, host, pageHost, type)) continue
+            if (rule.block) {
+                if (rule.important) return true
+                matched = true
+            } else {
+                exception = true
+            }
+        }
+        return matched && !exception
+    }
+
+    /**
+     * The rules that could match this URL, in the order they appear in the list. The order is the
+     * correctness guarantee: within the candidates the verdict must equal a scan over every rule,
+     * which is what the test asserts against a reference implementation.
+     */
+    private fun candidates(url: String, host: String): List<Rule> {
+        val picked = HashMap<Int, Rule>()
+        for (rule in fallback) picked[rule.index] = rule
+        var token = StringBuilder()
+        val text = url.lowercase(Locale.US)
+        for (i in 0..text.length) {
+            val c = if (i < text.length) text[i] else ' '
+            if (c.isLetterOrDigit()) {
+                token.append(c)
+            } else {
+                if (token.length >= 4) buckets[token.toString()]?.forEach { picked[it.index] = it }
+                token = StringBuilder()
+            }
+        }
+        for (rule in byHost[host] ?: emptyList()) picked[rule.index] = rule
+        return picked.values.sortedBy { it.index }
     }
 
     private fun applies(rule: Rule, url: String, host: String, pageHost: String?, type: String): Boolean {
@@ -120,7 +175,7 @@ class FilterMatcher(
         return true
     }
 
-    private fun parse(line: String): Rule? {
+    private fun parse(index: Int, line: String): Rule? {
         val parts = line.split('\t')
         if (parts.size < 2) return null
         val block = parts[0] == "B"
@@ -169,10 +224,34 @@ class FilterMatcher(
             pattern.startsWith("|") -> prefix = pattern.substring(1).substringBefore('^').ifEmpty { null }
             else -> contains = pattern.trim('*').ifEmpty { null }
         }
-        return Rule(block, host, path, contains, prefix, thirdParty, domains, negated, types, important)
+        return Rule(index, block, host, path, contains, prefix, thirdParty, domains, negated, types, important)
     }
 
     companion object {
+        /**
+         * The longest run of letters and digits in a rule: what a request URL must contain for
+         * the rule to have any chance of matching. Four is the floor, because a shorter token
+         * would put the rule in a bucket half the web shares.
+         */
+        fun distinctiveToken(line: String): String? {
+            var best: String? = null
+            val current = StringBuilder()
+            for (c in line.lowercase(Locale.US)) {
+                if (c.isLetterOrDigit()) {
+                    current.append(c)
+                } else {
+                    if (current.length >= 4 && (best == null || current.length > best.length)) {
+                        best = current.toString()
+                    }
+                    current.setLength(0)
+                }
+            }
+            if (current.length >= 4 && (best == null || current.length > best.length)) {
+                best = current.toString()
+            }
+            return best
+        }
+
         private val TYPES = setOf(
             "script", "image", "stylesheet", "xmlhttprequest", "subdocument",
             "document", "popup", "object", "media", "font", "other",

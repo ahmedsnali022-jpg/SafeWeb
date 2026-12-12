@@ -99,3 +99,63 @@ class FilterMatcherTest {
         assertTrue("the matcher walked every rule on a miss", perRequest < 200_000)
     }
 }
+
+/**
+ * The bucketed matcher must agree with a plain scan over every rule. This is the test that
+ * catches a precedence mistake: the buckets change which rules are looked at, never the order
+ * they are judged in, and any disagreement is a bug in the bucketing.
+ */
+class FilterMatcherAgreementTest {
+
+    private val rules = listOf(
+        "B\t||tracker.net^",
+        "B\t||tracker.net/allowed/\timportant",
+        "X\t||tracker.net/allowed/ok",
+        "B\t||cms.net/ads/\tdomain=news.com",
+        "B\t/banner-",
+        "B\t||media.net/clip\tmedia",
+        "B\tads-bucket",
+        "X\t||safe.net/",
+        "B\t||safe.net/pixel",
+        "B\t||third.net^\tthird-party",
+    )
+
+    private val urls = listOf(
+        "https://tracker.net/beacon.gif",
+        "https://tracker.net/allowed/ok/pixel.gif",
+        "https://tracker.net/allowed/no.gif",
+        "https://cms.net/ads/1.gif",
+        "https://news.com/banner-1.png",
+        "https://example.com/banner-2.png",
+        "https://media.net/clip.mp4",
+        "https://example.com/ads-bucket/x.js",
+        "https://safe.net/pixel.gif",
+        "https://safe.net/page.html",
+        "https://third.net/x.js",
+        "https://third.net/assets/app.css",
+        "https://nothing.example/plain.png",
+    )
+
+    private val pages = listOf("news.com", "example.com", "safe.net", "third.net")
+
+    @Test
+    fun theBucketedMatcherAgreesWithTheScanOnEveryUrl() {
+        val matcher = FilterMatcher(longArrayOf(FilterMatcher.hash("blocked.example")), LongArray(0), rules)
+        var compared = 0
+        for (url in urls) {
+            for (page in pages) {
+                for (type in listOf("script", "image", "media", "document")) {
+                    val fast = matcher.blocks(url, page, type)
+                    val slow = matcher.blocksLinear(url, page, type)
+                    assertTrue(
+                        "bucketed=$fast linear=$slow for $url on $page as $type",
+                        fast == slow,
+                    )
+                    compared++
+                }
+            }
+        }
+        println("ad filter: $compared verdicts agreed between the bucketed matcher and the scan")
+        assertTrue(compared > 100)
+    }
+}
