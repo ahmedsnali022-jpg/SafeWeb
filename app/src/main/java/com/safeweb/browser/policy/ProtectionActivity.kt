@@ -158,12 +158,20 @@ class ProtectionActivity : AppCompatActivity() {
         }
         card.addView(
             row(getString(R.string.safeweb_vpn_row), stateText) {
-                val prepare = android.net.VpnService.prepare(this)
-                if (prepare != null) {
-                    startActivityForResult(prepare, VPN_REQUEST)
-                } else {
-                    SafeWebVpnService.start(this)
-                    recreate()
+                // Every branch says something on screen. A tap that does nothing cannot be
+                // diagnosed from a screenshot, and this row failed that way once already.
+                try {
+                    val prepare = android.net.VpnService.prepare(this)
+                    if (prepare != null) {
+                        toast(getString(R.string.safeweb_vpn_asking))
+                        startActivityForResult(prepare, VPN_REQUEST)
+                    } else {
+                        toast(getString(R.string.safeweb_vpn_starting))
+                        SafeWebVpnService.start(this)
+                        recreate()
+                    }
+                } catch (t: Throwable) {
+                    toast(getString(R.string.safeweb_vpn_failed, t.javaClass.simpleName))
                 }
             }
         )
@@ -442,7 +450,14 @@ class ProtectionActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
             setPadding(0, dp(10), 0, dp(10))
+            // Full width, or the tap target is only as wide as the text and a tap beside it
+            // lands on the card and does nothing, which reads as a row that is plain text.
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
             isClickable = true
+            isFocusable = true
             setOnClickListener { onClick() }
         }
         container.addView(label(title, 15, false, Gravity.END))

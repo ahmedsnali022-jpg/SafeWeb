@@ -32,7 +32,7 @@ import org.json.JSONObject
 /**
  * How long the inspection actually takes, measured on his phone rather than argued about in a
  * design review. The last twenty readings, and a plain label so a number means something:
- * under 20 ms is good, over 60 ms is a problem worth cutting a rule for.
+ * under 60 ms is quick, and only past 300 ms is it worth cutting a rule for.
  */
 object InspectionCost {
 
@@ -57,9 +57,12 @@ object InspectionCost {
     fun label(): String {
         val avg = average()
         if (avg < 0) return ""
+        // A page with a heavy DOM takes over a hundred milliseconds to read, and that is the
+        // page's cost, not a fault: the round trip to the page is most of the number. So the
+        // bands sit where a real fault would show, not where a fast page happens to land.
         val verdict = when {
-            avg <= 20 -> "سريع"
-            avg <= 60 -> "مقبول"
+            avg <= 60 -> "سريع"
+            avg <= 300 -> "مقبول"
             else -> "بطيء"
         }
         return "$avg م.ث · $verdict"

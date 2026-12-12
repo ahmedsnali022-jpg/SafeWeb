@@ -716,9 +716,12 @@
     <string name="safeweb_vpn_notification_detail">الأسماء المحجوبة بتفشل في كل التطبيقات</string>
     <string name="safeweb_vpn_session">فلتر SafeWeb</string>
     <string name="safeweb_vpn_row">فلترة الموبايل كله</string>
+    <string name="safeweb_vpn_asking">بطلب من أندرويد إذن الـVPN</string>
+    <string name="safeweb_vpn_starting">بشغّل الفلتر</string>
+    <string name="safeweb_vpn_failed">مش قادر يبدأ: %1$s</string>
     <string name="safeweb_vpn_state_on">شغال</string>
     <string name="safeweb_vpn_state_off">مقفول</string>
     <string name="safeweb_vpn_state_replaced">مقفول: تطبيق تاني واخد مكان الـVPN</string>
     <string name="safeweb_vpn_state_failed">مقفول: مش قادر يبدأ</string>
-    <string name="safeweb_vpn_detail">أسماء كل التطبيقات بتتحل من نفس القوايم اللي المتصفح بيستخدمها. الاسم المحجوب بيفشل على طول زي الغلط في الكتابة.</string>
+    <string name="safeweb_vpn_detail">كل اتصال من كل تطبيق بيتفحص على نفس القوايم اللي المتصفح بيستخدمها، بالاسم اللي بيطلبه. الموقع المحجوب بيفشل على طول زي الغلط في الكتابة.</string>
 </resources>

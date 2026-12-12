@@ -828,9 +828,12 @@
     <string name="safeweb_vpn_notification_detail">Blocked names fail in every app on the phone</string>
     <string name="safeweb_vpn_session">SafeWeb filter</string>
     <string name="safeweb_vpn_row">Filter the whole phone</string>
+    <string name="safeweb_vpn_asking">Asking Android for the VPN permission</string>
+    <string name="safeweb_vpn_starting">Starting the filter</string>
+    <string name="safeweb_vpn_failed">Could not start: %1$s</string>
     <string name="safeweb_vpn_state_on">On</string>
     <string name="safeweb_vpn_state_off">Off</string>
     <string name="safeweb_vpn_state_replaced">Off: another app took the VPN slot</string>
     <string name="safeweb_vpn_state_failed">Off: could not start</string>
-    <string name="safeweb_vpn_detail">Names are resolved for every app through the same lists this browser uses. A blocked name fails at once, the way a typo does.</string>
+    <string name="safeweb_vpn_detail">Every connection from every app is checked against the same lists this browser uses, by the name it asks for. A blocked site fails at once, the way a typo does.</string>
 </resources>
