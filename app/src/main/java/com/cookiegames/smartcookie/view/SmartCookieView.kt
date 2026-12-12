@@ -4,6 +4,7 @@
 
 package com.cookiegames.smartcookie.view
 
+import com.safeweb.browser.policy.WebDarkMode
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -241,9 +242,9 @@ class SmartCookieView(
             .observeOn(mainScheduler)
             .subscribe(::setNetworkAvailable)
 
-        if(WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK) && userPreferences.darkModeExtension) {
-            WebSettingsCompat.setForceDark(webView!!.getSettings(), WebSettingsCompat.FORCE_DARK_ON)
-        }
+        // Dark on web content: algorithmic darkening where the phone's WebView has it, which
+        // leaves a site's own dark theme alone, and the older force-dark call only as fallback.
+        WebDarkMode.apply(webView!!, userPreferences.darkModeExtension)
     }
 
     fun setWhitelistIntent(a: Boolean) {

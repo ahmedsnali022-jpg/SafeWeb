@@ -63,7 +63,11 @@ class ThemeSettingsFragment : AbstractSettingsFragment() {
         switchPreference(
             preference = SETTINGS_DARK_MODE,
             isChecked = userPreferences.darkModeExtension,
-            onCheckChange = { userPreferences.darkModeExtension = it; Toast.makeText(activity, R.string.please_restart, Toast.LENGTH_LONG).show()}
+            onCheckChange = {
+                userPreferences.darkModeExtension = it
+                // Applies to the pages already open, not only the next one.
+                com.safeweb.browser.policy.WebDarkMode.applyToOpenPages(it)
+            }
         )
 
         switchPreference(

@@ -425,8 +425,15 @@ class SmartCookieWebClient(
         if (smartCookieView.invertPage) {
             view.evaluateJavascript(invertPageJs.provideJs(activity), null)
         }
-        if (userPreferences.darkModeExtension && !WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-            view.evaluateJavascript(darkMode.provideJs(activity), null)
+        // The JavaScript fallback is only for a WebView that cannot darken a page itself, and
+        // it refuses a page that already asks for a dark theme, so a site with its own dark
+        // colours is not inverted twice.
+        if (userPreferences.darkModeExtension && !com.safeweb.browser.policy.WebDarkMode.platformHandlesIt()) {
+            view.evaluateJavascript(
+                "if (!window.matchMedia || !matchMedia('(prefers-color-scheme: dark)').matches) {" +
+                    darkMode.provideJs(activity) + "}",
+                null,
+            )
         }
 
         if (userPreferences.blockMalwareEnabled) {

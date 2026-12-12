@@ -135,3 +135,17 @@ one, and the picker is out of Protection. What remains is the password route, wh
 remembered, and the check button, which only appears where it can pass.
 
 <!-- ci probe 2026-12-12T09:08:33Z -->
+
+
+## Speed, and the one speed feature we refuse
+
+The speculative loading APIs (preconnect, QUIC hints, prefetch, prerender) are allowed only
+behind the same decision the navigation would make: a page is never fetched or rendered
+speculatively unless the tables already allow that host, the decision is taken before the fetch,
+and the guess is cancelled when he opens something else. Speculation is not run on a metered
+connection.
+
+The back/forward cache is refused, deliberately. It makes the back button instant, and it
+restores a page without a network request, which means a host he blocked after the page was
+cached would come back on screen. That is a hole in the block chain bought with speed, and this
+build does not make that trade. If someone revisits it later, that sentence is the answer.
