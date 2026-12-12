@@ -1,178 +1,242 @@
 {
  "table": "safe-domains",
- "built": "2026-12-12T20:28:00Z",
- "entries": 22141,
- "bytes": 177128,
- "sha256": "914b7a75cf5f3998a34e13190b4c2f02cf73008cd86cab40c8e1a8e059cf0e92",
- "categories": {
-  "education": 9686,
-  "government": 11578,
-  "health": 196,
-  "banking": 9,
-  "services": 1,
-  "religious": 1
- },
- "well_known_from_category_rankings": 670,
- "verified_additions": [
-  "nrea.gov.eg",
-  "egyptianbanks.com",
-  "cairo-airport.com",
-  "azhar.eg"
- ],
- "subtracted": {
-  "ut1_blacklists": 13,
-  "adult_tables": 4,
-  "shared_hosting": 1,
-  "similarweb_rows_dropped": {
-   "hard_block": 37,
-   "shared_hosting": 3
+ "built": "2026-12-12T20:33:00Z",
+ "entries": 1005127,
+ "bytes": 8041016,
+ "sha256": "3df2752e14210f13cb27437282750a07602af028796a3f2e236b6e080cfe9b93",
+ "split": {
+  "institutional_by_namespace": {
+   "education": 9686,
+   "government": 11578,
+   "health": 196,
+   "banking": 9
+  },
+  "institutional_hand_checked": [
+   "nrea.gov.eg",
+   "egyptianbanks.com",
+   "cairo-airport.com",
+   "azhar.eg"
+  ],
+  "popular_and_filtered": {
+   "tranco_5635N": 47977,
+   "majestic_million": 980218,
+   "similarweb_category_rankings": 1209
   }
  },
- "sources": [
-  "DNS namespaces of the previous table (edu/ac/sch/k12, gov/mil/gob/go/gouv/gv/govt/lg, health/nhs, bank)",
-  "https://dsi.ut-capitole.fr/blacklists/ subtracted (adult, redirector, strict_redirector, strong_redirector, gambling, vpn)",
-  "hand-checked: nrea.gov.eg, egyptianbanks.com, cairo-airport.com, azhar.eg",
-  "Similarweb per-category public rankings, top 50 per list, November and December 2026 editions"
- ],
+ "subtracted": {
+  "curated": {},
+  "similarweb": {
+   "hard": 40,
+   "hosting": 4,
+   "ut1": 1
+  },
+  "majestic": {}
+ },
+ "sources": {
+  "tranco": "Tranco list 5635N, 2026-12-11, via tools/build-known.py",
+  "majestic": "https://downloads.majestic.com/majestic_million.csv, fetched 2026-12-12",
+  "similarweb": "public per-category rankings, top 50 per list, November and December 2026 editions",
+  "ut1_subtract": "https://dsi.ut-capitole.fr/blacklists/ adult, redirector, strict_redirector, strong_redirector, gambling, vpn"
+ },
  "similarweb_lists": [
   {
-   "url": "h-algeria_.md",
+   "url": "https://www.similarweb.com/top-websites/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-bahrain_.md",
+   "url": "https://www.similarweb.com/top-websites/algeria/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-computers-electronics-and-technology_.md",
+   "url": "https://www.similarweb.com/top-websites/bahrain/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-health_medicine_.md",
+   "url": "https://www.similarweb.com/top-websites/business-and-consumer-services/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-health_mental-health_.md",
+   "url": "https://www.similarweb.com/top-websites/community-and-society/faith-and-beliefs/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-health_pharmacy_.md",
+   "url": "https://www.similarweb.com/top-websites/computers-electronics-and-technology/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-iraq_.md",
+   "url": "https://www.similarweb.com/top-websites/e-commerce-and-shopping/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-jordan_.md",
+   "url": "https://www.similarweb.com/top-websites/e-commerce-and-shopping/classifieds/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-kuwait_.md",
+   "url": "https://www.similarweb.com/top-websites/egypt/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/finance/banking-credit-and-lending/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/finance/banking/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/finance/financial-planning-and-management/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/finance/insurance/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/food-and-drink/",
    "date": "November 1, 2026",
    "count": 50
   },
   {
-   "url": "h-law-and-government_government_.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "h-law-and-government_legal_.md",
+   "url": "https://www.similarweb.com/top-websites/food-and-drink/groceries/",
    "date": "November 1, 2026",
    "count": 50
   },
   {
-   "url": "h-lebanon_.md",
+   "url": "https://www.similarweb.com/top-websites/health/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-morocco_.md",
+   "url": "https://www.similarweb.com/top-websites/health/medicine/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-oman_.md",
+   "url": "https://www.similarweb.com/top-websites/health/mental-health/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-qatar_.md",
+   "url": "https://www.similarweb.com/top-websites/health/pharmacy/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-saudi-arabia_.md",
+   "url": "https://www.similarweb.com/top-websites/iraq/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-tunisia_.md",
+   "url": "https://www.similarweb.com/top-websites/jobs-and-career/",
+   "date": "December 1, 2026",
+   "count": 49
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/jobs-and-career/jobs-and-employment/",
+   "date": "December 1, 2026",
+   "count": 49
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/jordan/",
    "date": "December 1, 2026",
    "count": 50
   },
   {
-   "url": "h-united-arab-emirates_.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "sw-4aa651.md",
+   "url": "https://www.similarweb.com/top-websites/kuwait/",
    "date": "November 1, 2026",
    "count": 50
   },
   {
-   "url": "sw-75fa23.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "sw-769a0f.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "sw-d5f728.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "sw-dc81cc.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "sw-index.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "wf-news-and-media.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "wf2-business-and-consumer-services.md",
-   "date": "December 1, 2026",
-   "count": 50
-  },
-  {
-   "url": "wf2-science-and-education.md",
+   "url": "https://www.similarweb.com/top-websites/law-and-government/",
    "date": "November 1, 2026",
    "count": 50
   },
   {
-   "url": "wf2-travel-and-tourism.md",
+   "url": "https://www.similarweb.com/top-websites/law-and-government/government/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/law-and-government/legal/",
    "date": "November 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/lebanon/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/morocco/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/news-and-media/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/oman/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/qatar/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/saudi-arabia/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/science-and-education/",
+   "date": "November 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/travel-and-tourism/",
+   "date": "November 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/travel-and-tourism/accommodation-and-hotels/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/travel-and-tourism/air-travel/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/travel-and-tourism/ground-transportation/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/tunisia/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/united-arab-emirates/",
+   "date": "December 1, 2026",
    "count": 50
   }
  ]

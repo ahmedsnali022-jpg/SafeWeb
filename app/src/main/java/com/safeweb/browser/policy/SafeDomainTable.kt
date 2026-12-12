@@ -2,8 +2,9 @@
 //   hard-block-h64.bin        blocked on every request, navigation or subresource:
 //                             adult content, gambling, DoH/VPN/Tor/proxy bypass, and
 //                             the adult and gambling TLDs. 824,358 entries, 6.3 MB.
-//   safe-domains-h64.bin      may open as a top-level page. 21,471 entries, 172 KB:
-//                             education, government, health and banking names, verified.
+//   safe-domains-h64.bin      may open as a top-level page. 1,005,127 entries, 8.0 MB:
+//                             21,473 verified names plus Tranco, Majestic and 40 public
+//                             category rankings, all subtracted. See MANIFEST.txt.
 //   shared-hosting-h64.bin    never a top-level page (anonymous hosting), but its
 //                             content still loads as a subresource. 4,736 class entries.
 //   essentials-h64.bin        allowed even though not popular: .gov, .gov.eg,

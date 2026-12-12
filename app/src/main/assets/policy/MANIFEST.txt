@@ -1,8 +1,8 @@
 Lockgram domain policy tables
-Version: 2026.12.12.2
+Version: 2026.12.12.3
 
 Table build times (from each table's own stats file):
-  safe-domains      2026-12-12T20:28:00Z
+  safe-domains      2026-12-12T20:33:00Z
   hard-block        2026-12-11T07:07:43Z
   essentials        2026-12-11T07:07:47Z
   shared-hosting    2026-12-11T07:07:45Z
@@ -23,9 +23,9 @@ Shipped binaries (entries = bytes / 8):
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,197 entries      15,017,576 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin         22,141 entries        177,128 B
+  safe-domains-h64.bin      1,005,127 entries     8,041,016 B
   shared-hosting-h64.bin        4,736 entries         37,888 B
-  total                                           17,675,344 B
+  total                                    25,539,232 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -100,8 +100,12 @@ FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in 
 and --check re-verifies that every entry is still live.
 
 What the allowlist is now (2026-12-12). safe-domains is no longer a popularity list. It is
-22,141 names: verified category names, four checked additions, and the merge of 27 public
-per-category rankings. The categories first:
+1,005,127 names in two clearly separated halves. The institutionally verified half is
+21,473: names in registries whose own eligibility rule makes them what they are, plus four
+checked by hand. The popular-and-filtered half is the rest: 47,977 from Tranco, 980,218 from
+the Majestic Million and 1,209 from 40 public per-category rankings, every one of them
+subtracted before it was added. The manifest keeps the two apart on purpose; the counts below
+are the whole of that split. The institutional categories first:
   education   9,686   every .edu/.ac/.sch/.k12 name in the previous table
   government 11,578   .gov/.mil/.gob/.go/.gouv/.gv/.govt/.lg, including 90 .gov.eg
   health        196   .health/.nhs
@@ -128,10 +132,8 @@ it as a curated list.
 
 Everything outside the tables is default-deny: a host in no table is NOT_LISTED, which means
 the password surface, not an automatic open. The distinct sites that can open without the
-password are 85,671: this table, the known table and essentials together. If the Tranco
-table were dropped instead of kept, that number would fall to 40,220, which is why it is
-still here: the per-category lists are a second source for the same bucket, not yet a
-replacement at this depth.
+password are 1,019,724: this table and essentials together, since the Tranco names are in this table
+now rather than in a layer beneath it.
 
 Not built, and recorded as a future option only: Google Safe Browsing and Web Risk are
 danger lists, not categories, and they answer phishing, malware and unwanted software.
@@ -140,22 +142,45 @@ matches these categories, but it classifies one domain per call under a 1,200-ca
 minutes limit, which is about 21 hours for 300,000 names and needs a Cloudflare token. No
 key of any kind ships in the app, and no classification happens at runtime.
 
-The well-known bucket now has a second source beside the Tranco table: Similarweb's public
-per-category rankings, top 50 per list, taken from 27 lists on 2026-12-12 (November and
-December 2026 editions, each list's URL, date and count in safe-domains-stats.json). The
-lists are: all categories worldwide, Algeria, Bahrain, Egypt, Iraq, Jordan, Kuwait, Lebanon,
-Morocco, Oman, Qatar, Saudi Arabia, Tunisia, the United Arab Emirates, health, health >
-medicine, health > mental health, health > pharmacy, finance > banking, law and government,
-law and government > government, law and government > legal, news and media, science and
-education, business and consumer services, computers and technology, travel and tourism.
-1,400 rows collapsed to 757 distinct domains; 40 were dropped for being on the hard block or
-shared hosting, and the rest added 670 names, 119 of them in no other table.
+The popular-and-filtered half has three sources, and none of them is a judgement about a
+site. Tranco 5635N (2026-12-11) is a research ranking built from several public popularity
+lists. The Majestic Million (https://downloads.majestic.com/majestic_million.csv, fetched
+2026-12-12) ranks by the number of referring subnets. The Similarweb category rankings are
+40 public lists, top 50 per list, November and December 2026 editions, each list's URL, date
+and count in safe-domains-stats.json: all categories worldwide, Algeria, Bahrain, Egypt,
+Iraq, Jordan, Kuwait, Lebanon, Morocco, Oman, Qatar, Saudi Arabia, Tunisia, the United Arab
+Emirates, health, health > medicine, health > mental health, health > pharmacy, finance >
+banking, finance > banking credit and lending, finance > insurance, finance > financial
+planning, law and government, law and government > government, law and government > legal,
+news and media, science and education, business and consumer services, computers and
+technology, travel and tourism, travel > air travel, travel > accommodation and hotels,
+travel > ground transportation, jobs and career, jobs and employment, e-commerce and
+shopping, e-commerce > classifieds, food and drink, food and drink > groceries, and
+community and society > faith and beliefs. 1,998 rows collapsed to 1,254 distinct domains;
+45 were dropped for being on the hard block, shared hosting or the UT1 redirector lists.
 
-Two limits on that source, stated so nobody over-reads it. Similarweb shows the top 50 per
-category publicly and then asks for an account, so this is 50 per list and not the top 1,000
-per category; deeper ranks and bulk access need a paid plan. And there is no public
-religion ranking there at all, so the religious category stays the short hand-checked set
-(azhar.eg and the portals already in the tables) rather than something invented.
+Subtractions applied to the Majestic Million before it was added: 17,470 on the hard block,
+1,258 on the UT1 adult, redirector and gambling lists, 847 on the platform and free-DNS
+families, 207 on shared hosting. It contributes 934,028 names that no other source had.
+
+Limits, stated so nobody over-reads any of it. Similarweb shows the top 50 per category
+publicly and then asks for an account, so this is 50 per list and not the top 1,000 per
+category; deeper ranks and bulk access need a paid plan. No public ranking was found for
+weather, maps, utilities or electricity and water top-ups, so those categories are absent
+rather than padded.
+
+Why a site on this list cannot become a proxy. A site can only host a proxy if it lets a page
+run arbitrary code or fetch arbitrary addresses on the reader's behalf, so the platform,
+free-subdomain, dynamic-DNS, code-playground, paste and file-hosting families are subtracted
+before anything is added, not because they are unsafe but because they are the substrate a
+proxy needs. AllowlistSubstrateTest asserts that no entry in this table is in the shared
+hosting table or in ProxyPlatformRule's families, so a later rebuild that adds one fails the
+test instead of shipping. The second half of the answer does not depend on the list at all:
+if a name on it were abused, the framework shapes, the globals rule and the platform rule
+catch the mechanism rather than the name, and the page closes when it runs. One category is
+named here rather than left to ride in: online document viewers and web-based file
+converters do fetch an address on the reader's behalf, so they are treated as proxy shapes
+by path and host and are never admitted as a category of their own.
 
 The 942,000 names that left the allowlist in this change are recoverable from git tag
 safeweb-pre-million, which carries the table they were in.
@@ -191,8 +216,8 @@ sha256:
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  914b7a75cf5f3998a34e13190b4c2f02cf73008cd86cab40c8e1a8e059cf0e92    177128  tables/safe-domains-h64.bin
-  d182ca50e0d9fe811e0cab1b57880e505d6d2a1e5ab9a5c4945e3331336f839a        3537  tables/safe-domains-stats.json
+  3df2752e14210f13cb27437282750a07602af028796a3f2e236b6e080cfe9b93    8041016  tables/safe-domains-h64.bin
+  75c31cc6c28efbd3b7e30e79c750cffe8ba289a4a34ba01d8cdc0c026be7ef76      6269  tables/safe-domains-stats.json
   811d7b389abba989c6bd0373641fa84e87cee8c2bf74f9c7ef9dbbaeb72a8d81       37888  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt

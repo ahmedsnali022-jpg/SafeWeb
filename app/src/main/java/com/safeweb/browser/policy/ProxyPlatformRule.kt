@@ -57,6 +57,12 @@ object ProxyPlatformRule {
         "myddns.me", "ddo.jp", "remote.it", "giize.com", "prose.com", "field.cftc-devoteam.one.pl",
     )
 
+    /**
+     * Every family this rule refuses, read by AllowlistSubstrateTest: a name in one of these
+     * is the substrate a proxy needs, so it must never reach the allowlist either.
+     */
+    val families: Set<String> = PLATFORMS.toSet()
+
     /** The platform this host is built on, or null when it is on none of them. */
     fun hit(host: String): String? {
         var h = host.lowercase(Locale.US).trimEnd('.')
