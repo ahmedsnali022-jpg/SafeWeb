@@ -1123,6 +1123,7 @@ class SmartCookieWebClient(
             is PolicyGate.Command.Unlock -> when (command.kind) {
                 PolicyGate.Command.Unlock.Kind.PASSWORD -> promptForPassword(command.host)
                 PolicyGate.Command.Unlock.Kind.PASS -> promptForSuspectPass(command.host)
+                PolicyGate.Command.Unlock.Kind.REVIEW -> reviewSite(command.host, command.url)
                 PolicyGate.Command.Unlock.Kind.CANCEL -> cancelWaitEntry(command.host)
                 PolicyGate.Command.Unlock.Kind.ALLOW -> confirmAllowForGood(command.host)
                 PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
@@ -1142,6 +1143,34 @@ class SmartCookieWebClient(
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
+    }
+
+    /**
+     * "Check this site again": the address check, run here, with nothing sent anywhere. It
+     * passes on facts about the address only, so a page cannot talk its way open. A pass
+     * opens the site and records it as opened by the check; a fail says, in one plain
+     * sentence, which test it did not meet.
+     */
+    private fun reviewSite(host: String, url: String) {
+        val state = DomainPolicy.state(activity)
+        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy
+        if (policy == null) {
+            activity.snackbar(R.string.safeweb_review_not_ready)
+            return
+        }
+        when (val verdict = ReviewVetting.check(
+            activity, host, url, policy, gate.lock().isAllowed(host)
+        )) {
+            is ReviewVetting.Verdict.Pass -> {
+                gate.lock().openByReview(host)
+                smartCookieView.reload()
+            }
+            is ReviewVetting.Verdict.Fail -> MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.safeweb_review_title))
+                .setMessage(activity.getString(verdict.message))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
     }
 
     private fun promptForPassword(host: String) = askPassword(null) { lockState ->

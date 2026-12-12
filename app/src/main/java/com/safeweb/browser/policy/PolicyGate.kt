@@ -45,7 +45,7 @@ class PolicyGate(context: Context) {
         /** Show the full block page for a URL a notice was about. */
         class Details(val url: String) : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
-            enum class Kind { PASSWORD, PASS, CANCEL, ALLOW, BLOCK }
+            enum class Kind { PASSWORD, PASS, REVIEW, CANCEL, ALLOW, BLOCK }
         }
     }
 
@@ -296,6 +296,7 @@ class PolicyGate(context: Context) {
         val kind = when (uri.getQueryParameter("cmd")?.lowercase()) {
             "password" -> Command.Unlock.Kind.PASSWORD
             "pass" -> Command.Unlock.Kind.PASS
+            "review" -> Command.Unlock.Kind.REVIEW
             "cancel" -> Command.Unlock.Kind.CANCEL
             "allow" -> Command.Unlock.Kind.ALLOW
             "block" -> Command.Unlock.Kind.BLOCK

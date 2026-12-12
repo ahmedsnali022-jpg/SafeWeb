@@ -219,9 +219,16 @@ class ProtectionActivity : AppCompatActivity() {
         if (hosts.isEmpty()) {
             card.addView(label(getString(R.string.prot_allowed_empty), 13, false, Gravity.END))
         }
+        val byReview = lock.reviewOpenedHosts()
         for (host in hosts) {
             card.addView(
-                row(host, getString(R.string.prot_allowed_detail)) {
+                row(
+                    host,
+                    getString(
+                        if (host in byReview) R.string.prot_allowed_review_detail
+                        else R.string.prot_allowed_detail
+                    )
+                ) {
                     AlertDialog.Builder(this)
                         .setMessage(getString(R.string.prot_allowed_remove_confirm, host))
                         .setPositiveButton(R.string.prot_remove) { _, _ ->

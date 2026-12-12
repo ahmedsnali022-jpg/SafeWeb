@@ -231,6 +231,18 @@ object BlockPage {
                 )
             )
         }
+        // The one way out of a page that a mistake can explain: the app checks the address
+        // itself, against namespaces whose registry vets who gets a name and against the
+        // allowlist it ships. The page's own words are not evidence, so they are not asked.
+        // Only the two pages where that check can pass get the button.
+        if (reason == NavBlockReason.NOT_LISTED || reason == NavBlockReason.WORD) {
+            actions.append(
+                link(
+                    "safeweb://unlock?cmd=review&host=$encodedHost&u=$encodedUrl",
+                    t("Check this site again", "افحص الموقع ده تاني")
+                )
+            )
+        }
         actions.append(link("safeweb://back", t("Go back", "رجوع")))
 
         // The wait is the one thing on this page that changes on its own, so it ticks. The

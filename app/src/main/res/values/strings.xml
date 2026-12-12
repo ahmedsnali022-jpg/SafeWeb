@@ -647,6 +647,10 @@
     <!-- SafeWeb -->
     <string name="safeweb_password_hint">Password</string>
     <string name="safeweb_enter_password">Enter password</string>
+    <string name="safeweb_review_title">Checked again</string>
+    <string name="safeweb_review_not_ready">The block list is still loading. Try again in a moment.</string>
+    <string name="safeweb_review_fail_generic">This is not a government, military or education address, and it is not a site SafeWeb already knows, so it stays closed.</string>
+    <string name="safeweb_review_fail_blocked">This site is on a block list, so it stays closed.</string>
     <string name="safeweb_suspect_pass_message">The password opens this site for %1$d minutes and remembers nothing. When the time is up, or when SafeWeb is closed, it is blocked again.</string>
     <string name="safeweb_pending_cancel">Cancel the entry (it stays blocked)</string>
     <string name="safeweb_pending_cancelled">Taken off the waiting list. The site stays blocked.</string>
@@ -777,6 +781,7 @@
     <string name="prot_allowed_title">Sites you allowed yourself</string>
     <string name="prot_allowed_empty">You have not allowed a site yourself</string>
     <string name="prot_allowed_detail">allowed by you</string>
+    <string name="prot_allowed_review_detail">opened by the check</string>
     <string name="prot_allowed_remove_confirm">Stop allowing %1$s? It goes back to being blocked.</string>
     <!-- About: the crash log, kept in release so a crash can be sent -->
     <string name="about_share_crash">Share the crash log</string>

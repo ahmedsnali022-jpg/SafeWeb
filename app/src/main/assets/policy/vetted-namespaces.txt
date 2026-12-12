@@ -1,0 +1,29 @@
+# Namespaces where the registry checks who it gives a name to.
+#
+# This is the positive half of the "check this site again" button. A page cannot choose its
+# own namespace, so this is a fact about the address and not about the page.
+#
+# Deliberately short: only namespaces whose registry publishes an eligibility rule, with the
+# rule written down here and the page it came from. A namespace we have not checked is not on
+# the list, and an address outside this list is a no.
+#
+# NOT on the list, and why:
+#   .ac   Ascension Island, sold to anyone with no restrictions. Amazon's own docs say
+#         ".ac (Ascension Island) ... Open to the public, with no restrictions". Academic
+#         sites use it by habit, which is exactly what makes it look like a signal.
+#   .sch  not a top level domain at all; the school namespaces are second levels (.sch.uk).
+#   .io .ai .me .tv .co and the other country codes that sell to everyone: open to anyone.
+#   .gov.xx, .edu.xx in countries we have not checked: left out until the rule is read.
+#
+# Checked 2026-12-12. Format: namespace <TAB> what the registry requires <TAB> source
+gov	US government bodies only: federal, state, local and tribal, each verified by the .gov registry	https://get.gov/
+mil	US Department of Defense only; a name is issued inside the DoD, no public registration	registry: DoD Network Information Center (no public eligibility page found 2026-12-12)
+edu	US postsecondary institutions accredited by an agency recognised by the US Department of Education	https://net.educause.edu/faq.htm
+gov.uk	UK public sector bodies; eligibility is checked before a name is issued	https://community.jisc.ac.uk/library/janet-services-documentation/dns-faqs
+ac.uk	UK universities, colleges and research bodies; Jisc checks eligibility	https://community.jisc.ac.uk/library/janet-services-documentation/dns-faqs
+sch.uk	UK schools only, in the form school.area.sch.uk	https://nominet.uk/wp-content/uploads/2025/03/School-domain-name-rules.pdf
+edu.au	Australian education and training providers; eligibility checked against the .au rules	https://domainname.edu.au/eligibility.htm
+gov.eg	Egyptian government entities: a letter from the entity stamped with the eagle seal	https://domain.eg/registration-requirements
+edu.eg	Egyptian universities, institutes and schools: the establishment decree, or the Supreme Council of Universities approval	https://domain.eg/registration-requirements
+ac.eg	Same rule as edu.eg: universities and institutes with an establishment decree	https://domain.eg/registration-requirements
+sci.eg	Egyptian bodies under the Ministry of Higher Education and Scientific Research	https://domain.eg/registration-requirements

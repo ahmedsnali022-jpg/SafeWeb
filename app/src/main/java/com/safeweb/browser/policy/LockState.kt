@@ -42,6 +42,11 @@ class LockState private constructor(private val context: Context) {
         val blocked: MutableSet<String> = mutableSetOf(),
         /** Hosts the user allowed for good from the decision list. A permanent block wins. */
         val allowed: MutableSet<String> = mutableSetOf(),
+        /**
+         * The subset of allowed that the address check opened rather than him, so Protection
+         * can say which is which and he can take one back the same way.
+         */
+        val reviewOpened: MutableSet<String> = mutableSetOf(),
         val passes: MutableMap<String, Long> = mutableMapOf(),
         var salt: String = "",
         var hash: String = "",
@@ -356,6 +361,12 @@ class LockState private constructor(private val context: Context) {
         }
     }
 
+    /** The hosts the address check opened, for the line under them in Protection. */
+    fun reviewOpenedHosts(): Set<String> = synchronized(lock) {
+        ensureLoaded()
+        snapshot.reviewOpened.toSet()
+    }
+
     /** The sites he allowed himself, for the Protection screen. */
     fun allowedHosts(): List<String> = synchronized(lock) {
         ensureLoaded()
@@ -363,10 +374,28 @@ class LockState private constructor(private val context: Context) {
     }
 
     /** Take back one of his own allows. The site goes back to the ordinary rules. */
+    /**
+     * Open a site because the address check passed: an allow like any other, with a note of
+     * how it was decided. The hard block, the adult lists and the name rule still win.
+     */
+    fun openByReview(host: String) {
+        synchronized(lock) {
+            ensureLoaded()
+            val key = host.lowercase().trimEnd('.')
+            if (key.isEmpty() || key in snapshot.blocked) return
+            snapshot.allowed.add(key)
+            snapshot.reviewOpened.add(key)
+            persist()
+        }
+    }
+
     fun removeAllowed(host: String) {
         synchronized(lock) {
             ensureLoaded()
-            if (snapshot.allowed.remove(host.lowercase().trimEnd('.'))) persist()
+            val key = host.lowercase().trimEnd('.')
+            val gone = snapshot.allowed.remove(key)
+            snapshot.reviewOpened.remove(key)
+            if (gone) persist()
         }
     }
 
@@ -424,8 +453,10 @@ class LockState private constructor(private val context: Context) {
             // A longer wait is the stricter value, so the merge keeps it.
             merged.unlistedWaitMinutes = maxOf(merged.unlistedWaitMinutes, parsed.unlistedWaitMinutes)
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
+            merged.reviewOpened.addAll(parsed.reviewOpened)
         }
         merged.allowed.removeAll(merged.blocked)
+        merged.reviewOpened.retainAll(merged.allowed)
         // Ten minutes was the old default and is no longer one of the choices: anything shorter
         // than the shortest choice is raised to the default when the state loads.
         merged.unlistedWaitMinutes = if (merged.unlistedWaitMinutes < MIN_UNLISTED_WAIT_MINUTES)
@@ -491,6 +522,7 @@ class LockState private constructor(private val context: Context) {
             put("passes", jsonOf(snapshot.passes))
             put("blocked", org.json.JSONArray(snapshot.blocked.toList()))
             put("allowed", org.json.JSONArray(snapshot.allowed.toList()))
+            put("reviewOpened", org.json.JSONArray(snapshot.reviewOpened.toList()))
             put("salt", snapshot.salt)
             put("hash", snapshot.hash)
             put("passMinutes", snapshot.passMinutes)
@@ -539,6 +571,12 @@ class LockState private constructor(private val context: Context) {
             }
             json.optJSONObject("passes")?.let { obj ->
                 for (key in obj.keys()) snap.passes[key.lowercase()] = obj.optLong(key)
+            }
+            json.optJSONArray("reviewOpened")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val value = arr.optString(i, "").lowercase().trimEnd('.')
+                    if (value.isNotEmpty()) snap.reviewOpened.add(value)
+                }
             }
             json.optJSONArray("allowed")?.let { arr ->
                 for (i in 0 until arr.length()) {

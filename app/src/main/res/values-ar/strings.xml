@@ -532,6 +532,10 @@
     <!-- finish pages -->
     <string name="safeweb_password_hint">كلمة السر</string>
     <string name="safeweb_enter_password">اكتب كلمة السر</string>
+    <string name="safeweb_review_title">اتفحص تاني</string>
+    <string name="safeweb_review_not_ready">قائمة الحجب لسه بتتحمل. جرب تاني بعد لحظة.</string>
+    <string name="safeweb_review_fail_generic">العنوان ده مش حكومي ولا عسكري ولا تعليمي، ومش موقع SafeWeb عارفه، فبيفضل مقفول.</string>
+    <string name="safeweb_review_fail_blocked">الموقع ده في قائمة حجب، فبيفضل مقفول.</string>
     <string name="safeweb_suspect_pass_message">كلمة السر بتفتح الموقع ده %1$d دقيقة ومفيش حاجة بتتسجل. لما الوقت يخلص، أو لما تقفل SafeWeb، يرجع محجوب تاني.</string>
     <string name="safeweb_pending_cancel">ألغي الطلب (الموقع يفضل محجوب)</string>
     <string name="safeweb_pending_cancelled">اتشال من قائمة الانتظار. الموقع فضل محجوب.</string>
@@ -665,6 +669,7 @@
     <string name="prot_allowed_title">المواقع التي سمحت بها بنفسك</string>
     <string name="prot_allowed_empty">لم تسمح بأي موقع بنفسك</string>
     <string name="prot_allowed_detail">مسموح بقرارك</string>
+    <string name="prot_allowed_review_detail">اتفتح بعد الفحص</string>
     <string name="prot_allowed_remove_confirm">هل تريد إيقاف السماح لـ %1$s؟ سيعود محجوباً.</string>
     <string name="about_share_crash">إرسال سجل الأعطال</string>
     <string name="about_share_crash_detail">آخر عطل، مع الإصدار والهاتف الذي حدث عليه</string>
