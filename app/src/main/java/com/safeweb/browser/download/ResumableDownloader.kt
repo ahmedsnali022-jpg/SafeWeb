@@ -117,16 +117,30 @@ class ResumableDownloader : Service() {
         val total = probe.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
         probe.disconnect()
 
-        if (!acceptsRanges) {
-            // No Range on this server: one stream from the beginning, and the UI says so.
-            record = store.update(record.copy(acceptRanges = false, total = total, etag = etag, lastModified = lastModified))
-            streamWhole(record, target)
-            return
-        }
-        if (!DownloadRecord.sameFile(record.etag, etag, record.total, total)) {
-            record = store.reset(record.id, total, etag, lastModified)
-        } else if (record.total <= 0) {
-            record = store.update(record.copy(total = total, etag = etag, lastModified = lastModified, acceptRanges = true))
+        when (val step = DownloadPlan.plan(record, total, etag, acceptsRanges)) {
+            is DownloadPlan.Step.SingleStream -> {
+                // No Range on this server: one stream from the beginning, and the UI says so.
+                record = store.update(
+                    record.copy(acceptRanges = false, total = total, etag = etag, lastModified = lastModified)
+                )
+                streamWhole(record, target)
+                return
+            }
+            is DownloadPlan.Step.Restart -> {
+                record = store.reset(record.id, total, etag, lastModified)
+                record = store.update(record.copy(acceptRanges = true))
+            }
+            is DownloadPlan.Step.Merge -> {
+                merge(record, target)
+                return
+            }
+            is DownloadPlan.Step.Resume -> {
+                if (record.total <= 0 || record.etag != etag) {
+                    record = store.update(
+                        record.copy(total = total, etag = etag, lastModified = lastModified, acceptRanges = true)
+                    )
+                }
+            }
         }
         record = store.segment(record.id, segmentSize(record.total))
         segmented(record, target)
