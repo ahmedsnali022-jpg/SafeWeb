@@ -261,6 +261,17 @@ class PolicyTest {
         )
     }
 
+    /**
+     * A public library in Zeeland was being closed by a four-letter term in the adult name list.
+     * The term is gone, and the place it was closing is not.
+     */
+    @Test
+    fun theZeelandLibraryIsNotAnAdultName() {
+        val p = policy()
+        assertFalse("zebi.nl is closed as an adult name", p.nameMatched("zebi.nl"))
+        assertFalse("zeeland.zebi.nl is closed as an adult name", p.nameMatched("zeeland.zebi.nl"))
+    }
+
 }
 
 /** Pulls "964,303" style counts out of the shipped MANIFEST. */
