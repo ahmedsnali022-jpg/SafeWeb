@@ -114,12 +114,30 @@ class SafeWebVpnService : VpnService() {
     @Volatile
     private var stopping = false
 
+    @Volatile
+    private var starting = false
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Nothing in this path may throw out of the service: an exception here kills the process
         // while he is trying to protect the phone, which reads to him as the app being broken.
         return try {
             startForeground(NOTIFICATION_ID, notification())
-            if (tun == null) establish()
+            // establish() talks to the platform and can block while the interface comes up. On
+            // the service's main thread that is a start that appears to hang; here the service
+            // returns at once and the work happens beside it.
+            if (tun == null && !starting) {
+                starting = true
+                Thread({
+                    try {
+                        establish()
+                    } catch (t: Throwable) {
+                        runCatching { recordFailure(this, "establish: ${t.javaClass.simpleName}: ${t.message}") }
+                        runCatching { stopSelf() }
+                    } finally {
+                        starting = false
+                    }
+                }, "safeweb-tunnel").apply { isDaemon = true }.start()
+            }
             START_STICKY
         } catch (t: Throwable) {
             android.util.Log.w(TAG, "tunnel did not start: ${t.javaClass.simpleName}: ${t.message}")
@@ -165,7 +183,11 @@ class SafeWebVpnService : VpnService() {
 
     private fun establish() {
         // The endpoint the tunnel forwards to has to be listening before the tunnel starts.
+        // Port 0: the OS picks a free loopback port. A fixed 1080 fails with "address already in
+        // use" whenever a previous instance still holds it, which on a phone he restarts
+        // repeatedly is exactly what happens, and it looks identical to every other refusal.
         val endpoint = LocalSocks5(
+            port = 0,
             blocked = { host -> isBlocked(host) },
             protect = { socket ->
                 try {
@@ -212,7 +234,7 @@ class SafeWebVpnService : VpnService() {
         }
         tun = established
 
-        val config = writeConfig()
+        val config = writeConfig(endpoint.boundPort)
         val started = try {
             TProxyService.TProxyStartService(config.absolutePath, established.fd)
         } catch (e: Throwable) {
@@ -235,7 +257,7 @@ class SafeWebVpnService : VpnService() {
     }
 
     /** The native side reads this file. Loopback only, and it is written fresh every start. */
-    private fun writeConfig(): File {
+    private fun writeConfig(socksPort: Int): File {
         val file = File(filesDir, "hev-socks5-tunnel.yml")
         file.writeText(
             """
@@ -245,7 +267,7 @@ class SafeWebVpnService : VpnService() {
               ipv6: '$TUN_ADDRESS_V6'
               icmp: 'off'
             socks5:
-              port: 1080
+              port: $socksPort
               address: 127.0.0.1
               udp: 'udp'
             misc:
