@@ -469,6 +469,21 @@ class LockState private constructor(private val context: Context) {
     private fun ensureLoaded() {
         if (loaded) return
         loaded = true
+        // The vault is the copy that outlives a data clear. When the private file is gone, which
+        // is exactly what Clear storage does, the vault is read first and written back where the
+        // rest of this method expects it. A vault that will not open leaves the app with nothing,
+        // which the caller treats as a locked start.
+        val primary = stateFiles().first()
+        if (!primary.isFile) {
+            RestoreVault.load(context)?.let { bytes ->
+                try {
+                    primary.parentFile?.mkdirs()
+                    primary.writeBytes(bytes)
+                } catch (e: Exception) {
+                    Log.w(TAG, "cannot restore from the vault: ${e.javaClass.simpleName}")
+                }
+            }
+        }
         val merged = Snapshot()
         // The two wait lengths are read from the files, not from the defaults: a default that
         // starts at the longest value would silently undo every shorter choice he makes.
@@ -594,6 +609,9 @@ class LockState private constructor(private val context: Context) {
             put("lastSeen", snapshot.lastSeen)
         }.toString()
         val signed = sign(payload) + "\n" + payload
+        // The copy that survives Clear storage. Its failure is not fatal: the app still has the
+        // files, it just has no copy for after a clear, and the state load knows that.
+        RestoreVault.save(context, signed.toByteArray(Charsets.UTF_8))
         for (file in stateFiles()) {
             try {
                 file.parentFile?.mkdirs()
