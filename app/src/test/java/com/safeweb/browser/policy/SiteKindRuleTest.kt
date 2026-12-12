@@ -1,0 +1,91 @@
+package com.safeweb.browser.policy
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The detector needs two independent signals. A type alone is what any page can write, so it
+ * must never be enough, and the cases below pin that down in both directions.
+ */
+class SiteKindRuleTest {
+
+    private fun verdict(
+        types: List<String>,
+        links: List<String> = emptyList(),
+        siteName: String = "",
+        title: String = "",
+    ) = PageInspector.Verdict(
+        url = "https://example.org/",
+        textLength = 900,
+        scriptHosts = emptyList(),
+        frameHosts = emptyList(),
+        canvasCount = 0,
+        paintedRatio = 0.0,
+        formCount = 1,
+        title = title,
+        siteName = siteName,
+        schemaTypes = types,
+        vettedLinks = links,
+    )
+
+    @Test
+    fun aHospitalThatLinksToAGovernmentHostQualifies() {
+        assertTrue(
+            SiteKindRule.publicService(
+                verdict(listOf("https://schema.org/Hospital"), listOf("www.mohp.gov.eg")),
+                "magdi-hospital.org",
+            ),
+        )
+    }
+
+    @Test
+    fun aUniversityThatNamesItselfQualifies() {
+        assertTrue(
+            SiteKindRule.publicService(
+                verdict(listOf("CollegeOrUniversity"), siteName = "Delta University"),
+                "deltauniversity.edu.eg.example.org",
+            ),
+        )
+    }
+
+    @Test
+    fun aTypeAloneIsNeverEnough() {
+        assertFalse(
+            SiteKindRule.publicService(
+                verdict(listOf("Hospital", "MedicalOrganization"), siteName = "Welcome", title = "Sign in"),
+                "thin.example",
+            ),
+        )
+    }
+
+    @Test
+    fun aGovernmentLinkWithoutATypeIsNeverEnough() {
+        assertFalse(
+            SiteKindRule.publicService(verdict(emptyList(), listOf("www.mohp.gov.eg")), "thin.example"),
+        )
+    }
+
+    @Test
+    fun anOrdinarySiteIsNotAPublicService() {
+        assertFalse(
+            SiteKindRule.publicService(
+                verdict(listOf("WebSite", "Organization"), listOf("www.google.com"), siteName = "Example"),
+                "example.com",
+            ),
+        )
+    }
+
+    @Test
+    fun aForgerIsCaughtOnlyByTheOtherRules() {
+        // Documented on purpose: the detector can be satisfied by a forger. The shape, globals
+        // and object-storage rules are what stand between him and this page, and the allow is
+        // written down where he can remove it.
+        assertTrue(
+            SiteKindRule.publicService(
+                verdict(listOf("School"), siteName = "Lotossutra School"),
+                "education.lotossutra.at",
+            ),
+        )
+    }
+}

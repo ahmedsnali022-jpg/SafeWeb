@@ -111,6 +111,12 @@ object PageInspector {
         val contentType: String = "",
         /** A proxy library's own global, when the page defined one. Survives renames. */
         val proxyGlobal: String = "",
+        /** schema.org types the page declares, JSON-LD and microdata, as written. */
+        val schemaTypes: List<String> = emptyList(),
+        /** Same-page links to a vetted namespace: what a public body links to. */
+        val vettedLinks: List<String> = emptyList(),
+        /** og:site_name, the name the page gives itself. */
+        val siteName: String = "",
     ) {
         val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() && frameHosts.isEmpty()
 
@@ -187,6 +193,53 @@ object PageInspector {
       else if (window.__proc${'$'}Script) { proxyGlobal = '__proc${'$'}Script'; }
       else if (window.__bareMux) { proxyGlobal = '__bareMux'; }
     } catch (e) {}
+    // What kind of site says it is. Anyone can write this, which is why a type alone is
+    // never enough: the caller requires a second signal beside it.
+    var ld = [];
+    try {
+      var lds = d.querySelectorAll('script[type="application/ld+json"]');
+      for (var i = 0; i < lds.length && i < 8; i++) {
+        try {
+          var j = JSON.parse(lds[i].textContent || '{}');
+          var stack = [j];
+          var guard = 0;
+          while (stack.length && guard++ < 300) {
+            var node = stack.pop();
+            if (!node || typeof node !== 'object') { continue; }
+            if (Object.prototype.toString.call(node) === '[object Array]') {
+              for (var k = 0; k < node.length; k++) { stack.push(node[k]); }
+              continue;
+            }
+            var t = node['@type'];
+            if (typeof t === 'string') { ld.push(t); }
+            else if (t && t.length) { for (var k2 = 0; k2 < t.length; k2++) { ld.push(String(t[k2])); } }
+            if (node['@graph']) { stack.push(node['@graph']); }
+          }
+        } catch (e) {}
+      }
+    } catch (e) {}
+    var md = [];
+    try {
+      var its = d.querySelectorAll('[itemtype]');
+      for (var i = 0; i < its.length && i < 60; i++) {
+        md.push(its[i].getAttribute('itemtype') || '');
+      }
+    } catch (e) {}
+    var vl = [];
+    try {
+      var as = d.querySelectorAll('a[href]');
+      for (var i = 0; i < as.length && i < 400; i++) {
+        try {
+          var hh = new URL(as[i].href, d.baseURI).hostname.toLowerCase();
+          if (/(^|\.)(gov|edu)$/.test(hh) || /\.(gov|edu|ac|sci|mil)\.eg$/.test(hh)) { vl.push(hh); }
+        } catch (e) {}
+      }
+    } catch (e) {}
+    var siteName = '';
+    try {
+      var snm = d.querySelector('meta[property="og:site_name"]');
+      if (snm) { siteName = snm.content || ''; }
+    } catch (e) {}
     var title = d.title || '';
     var meta = '';
     var ms = d.querySelectorAll('meta[name=description],meta[name=keywords],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:description"]');
@@ -197,6 +250,10 @@ object PageInspector {
       tx: text.length > 40000 ? text.substring(0, 40000) : text,
       ct: contentType,
       px: proxyGlobal,
+      ld: ld.slice(0, 40),
+      md: md,
+      vl: vl.slice(0, 40),
+      sn: siteName.substring(0, 200),
       ti: title.substring(0, 500),
       me: meta.substring(0, 2000),
       s: hostsOf('script[src]'),
@@ -232,6 +289,9 @@ object PageInspector {
                 meta = json.optString("me", ""),
                 contentType = json.optString("ct", ""),
                 proxyGlobal = json.optString("px", ""),
+                schemaTypes = strings(json, "ld") + strings(json, "md"),
+                vettedLinks = strings(json, "vl"),
+                siteName = json.optString("sn", ""),
             )
         } catch (e: Exception) {
             emptyVerdict(url)

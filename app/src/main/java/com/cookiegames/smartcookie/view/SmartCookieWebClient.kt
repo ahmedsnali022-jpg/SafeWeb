@@ -54,6 +54,7 @@ import com.safeweb.browser.policy.SafeSearch
 import com.safeweb.browser.policy.DomainPolicy
 import com.safeweb.browser.policy.LockState
 import com.safeweb.browser.policy.ObjectStorageRule
+import com.safeweb.browser.policy.SiteKindRule
 import com.safeweb.browser.policy.PageInspector
 import com.safeweb.browser.policy.InspectionCost
 import com.safeweb.browser.policy.SafeWebBridge
@@ -1609,6 +1610,15 @@ class SmartCookieWebClient(
             // the cover existed. The kind rule is what turns this line into a reveal.
             if (gate.isProvisional(host)) {
                 gate.endProvisional(host)
+                // The one case default deny leaves open: a hospital, a school or a government
+                // body on a domain nobody knows. Two independent signals are required, the
+                // page has already survived the shape, globals and object-storage rules, and
+                // the verdict is written down where he can see it and remove it.
+                if (host != null && SiteKindRule.publicService(verdict, host)) {
+                    gate.lock().allowHost(host)
+                    hideDecisionCover()
+                    return@evaluateJavascript
+                }
                 showPolicyPage(view, url, NavBlockReason.NOT_LISTED)
                 return@evaluateJavascript
             }
