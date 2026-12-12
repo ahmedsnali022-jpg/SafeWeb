@@ -197,46 +197,6 @@ class LockState private constructor(private val context: Context) {
         if (deadline > now) deadline - now else 0L
     }
 
-    /**
-     * True when a wait this phone was actually shown has run out, for this site or one of its
-     * parents. Read-only, for the question "would this open now" without opening it.
-     */
-    fun waitExpired(host: String): Boolean = synchronized(lock) {
-        ensureLoaded()
-        val now = System.currentTimeMillis()
-        val key = host.lowercase().trimEnd('.')
-        val waitDeadline = snapshot.waits[key] ?: 0L
-        if (waitDeadline in 1..now) return@synchronized true
-        for (suffix in suffixes(host)) {
-            val deadline = snapshot.countdowns[suffix] ?: continue
-            if (deadline <= now) return@synchronized true
-        }
-        false
-    }
-
-    /**
-     * A wait that has run out opens the site: the entry goes, so the next visit starts a fresh
-     * wait instead of opening on the strength of the old one, and the site opens for the same
-     * short window a wait buys anywhere else, not for good. Returns true when it opened it.
-     */
-    fun takeExpiredWait(host: String): Boolean = synchronized(lock) {
-        ensureLoaded()
-        if (!waitExpired(host)) return@synchronized false
-        val now = System.currentTimeMillis()
-        val key = host.lowercase().trimEnd('.')
-        snapshot.waits.remove(key)
-        snapshot.waitStarts.remove(key)
-        for (suffix in suffixes(host)) {
-            val deadline = snapshot.countdowns[suffix] ?: continue
-            if (deadline <= now) snapshot.countdowns.remove(suffix)
-        }
-        val expiry = now + snapshot.passMinutes * 60_000L
-        for (suffix in suffixes(host)) snapshot.passes[suffix] = expiry
-        snapshot.lastSeen = now
-        persist()
-        true
-    }
-
     /** The sites waiting to open, nearest first, as host, start and deadline. */
     fun unlistedWaits(): List<Triple<String, Long, Long>> = synchronized(lock) {
         ensureLoaded()
@@ -263,7 +223,7 @@ class LockState private constructor(private val context: Context) {
     fun unlistedWaitMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.unlistedWaitMinutes }
     fun setUnlistedWaitMinutes(minutes: Int) = synchronized(lock) {
         ensureLoaded()
-        snapshot.unlistedWaitMinutes = minutes.coerceIn(1, MAX_UNLISTED_WAIT_MINUTES)
+        snapshot.unlistedWaitMinutes = minutes.coerceIn(MIN_UNLISTED_WAIT_MINUTES, MAX_UNLISTED_WAIT_MINUTES)
         persist()
     }
 
@@ -446,6 +406,10 @@ class LockState private constructor(private val context: Context) {
         if (loaded) return
         loaded = true
         val merged = Snapshot()
+        // The two wait lengths are read from the files, not from the defaults: a default that
+        // starts at the longest value would silently undo every shorter choice he makes.
+        merged.countdownMinutes = 0
+        merged.unlistedWaitMinutes = 0
         var any = false
         for (file in stateFiles()) {
             val parsed = readFile(file) ?: continue
@@ -473,10 +437,7 @@ class LockState private constructor(private val context: Context) {
                 merged.salt = parsed.salt
                 merged.hash = parsed.hash
             }
-            merged.countdownMinutes = maxOf(
-                merged.countdownMinutes,
-                parsed.countdownMinutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
-            )
+            merged.countdownMinutes = maxOf(merged.countdownMinutes, parsed.countdownMinutes)
             merged.passMinutes = minOf(merged.passMinutes, parsed.passMinutes)
             merged.failures = maxOf(merged.failures, parsed.failures)
             merged.lockedUntil = maxOf(merged.lockedUntil, parsed.lockedUntil)
@@ -485,6 +446,13 @@ class LockState private constructor(private val context: Context) {
             merged.lastSeen = maxOf(merged.lastSeen, parsed.lastSeen)
         }
         merged.allowed.removeAll(merged.blocked)
+        merged.countdownMinutes = if (merged.countdownMinutes <= 0) DEFAULT_COUNTDOWN_MINUTES
+        else merged.countdownMinutes.coerceIn(MIN_COUNTDOWN_MINUTES, MAX_COUNTDOWN_MINUTES)
+        // Ten minutes was the old default and is no longer one of the choices: anything shorter
+        // than the shortest choice is raised to the default when the state loads.
+        merged.unlistedWaitMinutes = if (merged.unlistedWaitMinutes < MIN_UNLISTED_WAIT_MINUTES)
+            DEFAULT_UNLISTED_WAIT_MINUTES
+        else merged.unlistedWaitMinutes.coerceAtMost(MAX_UNLISTED_WAIT_MINUTES)
         snapshot = merged
         if (!any) return
         // A clock set backwards must not shorten a wait: shift every deadline forward.
@@ -641,8 +609,10 @@ class LockState private constructor(private val context: Context) {
         const val TRIES_PER_LOCK = 5
         const val BASE_LOCK_MINUTES = 5L
         const val MAX_LOCK_MINUTES = 24L * 60L
-        const val DEFAULT_UNLISTED_WAIT_MINUTES = 10
-        const val MAX_UNLISTED_WAIT_MINUTES = 24 * 60
+        /** The wait on a site on no list: an hour at the shortest, a week at the longest. */
+        const val MIN_UNLISTED_WAIT_MINUTES = 60
+        const val DEFAULT_UNLISTED_WAIT_MINUTES = 6 * 60
+        const val MAX_UNLISTED_WAIT_MINUTES = 7 * 24 * 60
         /** The one-list pass: one visit's worth, fixed, and it dies with the process. */
         const val SUSPECT_PASS_MINUTES = 15
 

@@ -159,15 +159,15 @@ class ProtectionActivity : AppCompatActivity() {
                 }
             }
         )
-        // The ten-minute unlisted wait, so he can change it without anyone's help.
+        // The wait on a site that is on no list at all. A short list of choices in hours and
+        // days, never a free field: a field is a way to type one minute. Behind the password
+        // like the row above it, because shortening this wait is the same trick.
         card.addView(
             row(
                 getString(R.string.prot_unlisted_wait),
-                getString(R.string.prot_minutes, lock.unlistedWaitMinutes()),
+                humanWait(lock.unlistedWaitMinutes()),
             ) {
-                askPassword {
-                    pickMinutes(R.string.prot_unlisted_wait, lock.unlistedWaitMinutes(), 1, 1440) { minutes -> lock.setUnlistedWaitMinutes(minutes) }
-                }
+                askPassword { pickUnlistedWait() }
             }
         )
         root.addView(card)
@@ -183,7 +183,7 @@ class ProtectionActivity : AppCompatActivity() {
         card.addView(
             row(
                 getString(R.string.prot_waiting_row, waiting.size),
-                getString(R.string.prot_waiting_nearest, left),
+                getString(R.string.prot_waiting_nearest, humanWait(left.toInt())),
             ) {
                 startActivity(Intent(this, WaitingActivity::class.java))
             }
@@ -353,6 +353,34 @@ class ProtectionActivity : AppCompatActivity() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /**
+     * The unlisted wait is a choice from a fixed list, an hour to a week. The default is six
+     * hours: long enough that a link somebody sends cannot open a page in the moment he taps
+     * it, short enough that a site he actually wants opens the same day.
+     */
+    private fun pickUnlistedWait() {
+        val values = listOf(60, 360, 1440, 4320, 10080)
+        val labels = values.map { humanWait(it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.prot_unlisted_wait)
+            .setItems(labels) { _, which ->
+                lock.setUnlistedWaitMinutes(values[which])
+                build()
+            }
+            .setMessage(getString(R.string.prot_current, humanWait(lock.unlistedWaitMinutes())))
+            .show()
+    }
+
+    /** A wait length in the unit a person would say it in. */
+    private fun humanWait(minutes: Int): String = when {
+        minutes == 60 -> getString(R.string.prot_hour_one)
+        minutes == 1440 -> getString(R.string.prot_day_one)
+        minutes == 10080 -> getString(R.string.prot_week)
+        minutes >= 1440 -> getString(R.string.prot_days, Math.ceil(minutes / 1440.0).toInt())
+        minutes > 60 -> getString(R.string.prot_hours, Math.ceil(minutes / 60.0).toInt())
+        else -> getString(R.string.prot_minutes, minutes)
     }
 
     private fun pickMinutes(titleRes: Int, current: Int, min: Int, max: Int, apply: (Int) -> Unit) {

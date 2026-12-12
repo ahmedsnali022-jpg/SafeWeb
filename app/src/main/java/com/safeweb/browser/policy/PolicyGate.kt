@@ -184,17 +184,15 @@ class PolicyGate(context: Context) {
 
                 if (lock.hasPass(host)) return null
                 // A site he allowed from the decision list opens without asking again, except
-                // a host flagged by one adult list: that one never opens on a stored allow.
-                if (userAllowed && !policy.isSuspect(host)) return null
+                // a host flagged by one adult list or one whose address names adult content:
+                // neither ever opens on a stored allow.
+                if (userAllowed && !policy.isSuspect(host) && !policy.nameMatched(host)) return null
                 val reason = policy.navigationDecision(host)
                 // A site the user blocked for good is final, whatever the allowlist says.
                 if (reason != NavBlockReason.NONE && lock.isPermanentlyBlocked(host)) {
                     return htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
                 }
                 if (reason == NavBlockReason.NONE) return null
-                // A wait that has run out opens the site, for the short window a wait buys.
-                // A reason with no way past the page is never opened by a stored wait.
-                if (!noWayPast(reason) && lock.takeExpiredWait(host)) return null
                 // A site on no list does not open on the first ask: it enters a short wait,
                 // and the page says how long is left. Nothing of the site loads meanwhile.
                 if (reason == NavBlockReason.NOT_LISTED) {
@@ -242,28 +240,13 @@ class PolicyGate(context: Context) {
         if (lock.isPermanentlyBlocked(host)) return NavBlockReason.HARD_BLOCKED
         val userAllowed = lock.isAllowed(host)
         if (lock.hasPass(host)) return null
-        if (userAllowed && !policy.isSuspect(host)) return null
+        if (userAllowed && !policy.isSuspect(host) && !policy.nameMatched(host)) return null
         val proxy = ProxyClass.classify(url, userAllowed) { target ->
             policy.navigationDecision(target) == NavBlockReason.NONE
         }
         if (proxy != null) return NavBlockReason.PROXY
         val reason = policy.navigationDecision(host)
-        if (!noWayPast(reason) && lock.waitExpired(host)) return null
         return if (reason == NavBlockReason.NONE) null else reason
-    }
-
-    /**
-     * The reasons that have no way past the page at all, so a stored wait cannot open them.
-     */
-    private fun noWayPast(reason: NavBlockReason): Boolean = when (reason) {
-        NavBlockReason.HARD_BLOCKED,
-        NavBlockReason.ADULT_NAME,
-        NavBlockReason.ADULT_SUSPECT,
-        NavBlockReason.PROXY,
-        NavBlockReason.WORD,
-        NavBlockReason.SHELL,
-        NavBlockReason.SHARED_HOSTING -> true
-        else -> false
     }
 
     private fun page(
@@ -278,7 +261,6 @@ class PolicyGate(context: Context) {
         countdownMs = maxOf(lock.countdownRemaining(host), lock.unlistedWaitRemaining(host)),
         hasPassword = lock.hasPassword(),
         countdownMinutes = lock.countdownMinutes(),
-        passMinutes = lock.passMinutes(),
         tampered = lock.tampered(),
         detail = detail,
     )

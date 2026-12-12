@@ -656,7 +656,7 @@
     <string name="safeweb_lockout_message">The password is locked for %1$s. The wait doubles each time.</string>
     <string name="safeweb_wrong_password">Wrong password</string>
     <string name="safeweb_wait_block_title">Wait before opening?</string>
-    <string name="safeweb_wait_message">The wait is %1$d minutes. When it ends the site opens for %2$d minutes. The wait keeps running if the app is closed, and clearing the app data does not reset it.</string>
+    <string name="safeweb_wait_message">The wait is %1$s. When it ends the site opens for good. The wait keeps running if the app is closed, and clearing the app data does not reset it.</string>
     <string name="safeweb_set_password">Set the unlock password</string>
     <string name="safeweb_change_password">Change the unlock password</string>
     <string name="safeweb_password_set">Password set</string>
@@ -751,10 +751,14 @@
     <string name="prot_wait_length">Wait before a blocked site opens</string>
     <string name="prot_unlisted_wait">Wait before a site on no list opens</string>
     <string name="prot_days">%1$d days</string>
+    <string name="prot_hours">%1$d hours</string>
+    <string name="prot_hour_one">an hour</string>
+    <string name="prot_day_one">a day</string>
+    <string name="prot_week">a week</string>
     <string name="prot_minutes">%1$d minutes</string>
     <string name="prot_current">Currently %1$s</string>
     <string name="prot_waiting_row">%1$d sites waiting</string>
-    <string name="prot_waiting_nearest">The nearest opens in %1$d minutes</string>
+    <string name="prot_waiting_nearest">The nearest opens in %1$s</string>
     <string name="prot_blocked_title">Sites you blocked yourself</string>
     <string name="prot_blocked_empty">You have not blocked a site yourself</string>
     <string name="prot_added">blocked on %1$s</string>

@@ -42,7 +42,6 @@ object BlockPage {
         countdownMs: Long,
         hasPassword: Boolean,
         countdownMinutes: Int,
-        passMinutes: Int = 10,
         tampered: Boolean,
         policyError: String? = null,
         detail: String? = null,
@@ -177,7 +176,7 @@ object BlockPage {
             )
         } else if (policyError == null && !blockedHard) {
             // SafeWeb: two ways out, the password and the wait he picked. When the wait ends
-            // the site opens for the short window a wait buys, and the next visit asks again.
+            // the site opens for good.
             if (countdownMs > 0) {
                 actions.append(
                     "<div class=\"wait\" id=\"sw-wait\" data-ms=\"$countdownMs\">" +
@@ -198,10 +197,8 @@ object BlockPage {
                     link(
                         "safeweb://unlock?cmd=countdown&host=$encodedHost&u=$encodedUrl",
                         t(
-                            "Wait ${humanMinutes(countdownMinutes)}, then open it for " +
-                                    humanMinutes(passMinutes),
-                            "استنى ${humanMinutes(countdownMinutes)} وبعدين يفتح " +
-                                    humanMinutes(passMinutes)
+                            "Wait ${humanMinutes(countdownMinutes)}, then open it for good",
+                            "استنى ${humanMinutes(countdownMinutes)} وبعدين يفتح نهائي"
                         )
                     )
                 )

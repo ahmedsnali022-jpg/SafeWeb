@@ -541,7 +541,7 @@
     <string name="safeweb_lockout_message">كلمة السر مقفولة لمدة %1$s. مدة الانتظار بتتضاعف كل مرة.</string>
     <string name="safeweb_wrong_password">كلمة السر غلط</string>
     <string name="safeweb_wait_block_title">تستنى قبل ما يفتح؟</string>
-    <string name="safeweb_wait_message">مدة الانتظار %1$d دقيقة. لما تخلص، الموقع يفتح لمدة %2$d دقيقة. الانتظار بيكمل لو التطبيق اتقفل، ومسح بيانات التطبيق مش بيرجعه.</string>
+    <string name="safeweb_wait_message">مدة الانتظار %1$s. لما تخلص، الموقع يفتح نهائي. الانتظار بيكمل لو التطبيق اتقفل، ومسح بيانات التطبيق مش بيرجعه.</string>
     <string name="safeweb_set_password">حدد كلمة سر الفتح</string>
     <string name="safeweb_change_password">غيّر كلمة سر الفتح</string>
     <string name="safeweb_password_set">كلمة السر اتحددت</string>
@@ -619,10 +619,14 @@
     <string name="prot_wait_length">الانتظار قبل فتح موقع محجوب</string>
     <string name="prot_unlisted_wait">الانتظار قبل فتح موقع غير مدرج</string>
     <string name="prot_days">%1$d يوماً</string>
+    <string name="prot_hours">%1$d ساعات</string>
+    <string name="prot_hour_one">ساعة</string>
+    <string name="prot_day_one">يوم</string>
+    <string name="prot_week">أسبوع</string>
     <string name="prot_minutes">%1$d دقيقة</string>
     <string name="prot_current">الحالي: %1$s</string>
     <string name="prot_waiting_row">%1$d مواقع في الانتظار</string>
-    <string name="prot_waiting_nearest">أقربها يفتح بعد %1$d دقيقة</string>
+    <string name="prot_waiting_nearest">أقربها يفتح بعد %1$s</string>
     <string name="prot_blocked_title">المواقع التي حجبتها بنفسك</string>
     <string name="prot_blocked_empty">لم تحجب أي موقع بنفسك</string>
     <string name="prot_added">حُجب في %1$s</string>

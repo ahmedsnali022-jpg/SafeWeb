@@ -1229,6 +1229,15 @@ class SmartCookieWebClient(
         timer.start()
     }
 
+    /** A wait length in the unit a person would say it in. */
+    private fun humanWait(minutes: Int): String = when {
+        minutes == 1440 -> activity.getString(R.string.prot_day_one)
+        minutes >= 1440 -> activity.getString(R.string.prot_days, minutes / 1440)
+        minutes == 60 -> activity.getString(R.string.prot_hour_one)
+        minutes >= 60 -> activity.getString(R.string.prot_hours, minutes / 60)
+        else -> activity.getString(R.string.prot_minutes, minutes)
+    }
+
     private fun clock(ms: Long): String {
         val total = (ms + 999L) / 1000L
         val minutes = total / 60L
@@ -1239,10 +1248,9 @@ class SmartCookieWebClient(
 
     private fun confirmCountdown(host: String) {
         val waitMinutes = gate.lock().countdownMinutes()
-        val passMinutes = gate.lock().passMinutes()
         MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.getString(R.string.safeweb_wait_block_title))
-                .setMessage(activity.getString(R.string.safeweb_wait_message, waitMinutes, passMinutes))
+                .setMessage(activity.getString(R.string.safeweb_wait_message, humanWait(waitMinutes)))
                 .setPositiveButton(android.R.string.ok) { _, _ ->
                     gate.lock().startCountdown(host)
                     smartCookieView.reload()
