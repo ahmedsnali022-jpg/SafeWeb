@@ -10,6 +10,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import com.cookiegames.smartcookie.R
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
