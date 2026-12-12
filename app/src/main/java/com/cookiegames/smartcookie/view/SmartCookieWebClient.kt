@@ -1311,7 +1311,7 @@ class SmartCookieWebClient(
                     countdownMinutes = 0,
                     tampered = false,
                 )
-                view.loadDataWithBaseURL(ASSET_BASE, page, "text/html", "utf-8", null)
+                view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
             }
         }
     }
@@ -1483,8 +1483,10 @@ class SmartCookieWebClient(
             val state = DomainPolicy.state(activity)
             if (state is DomainPolicy.PolicyState.Ready) {
                 val policy = state.policy
-                val reason = PageInspector.shellReason(verdict, pageHost()) { host ->
-                    policy.explicitlyAllowed(host, gate.lock().isAllowed(host))
+                val host = pageHost()
+                val pageAllowed = host != null && policy.explicitlyAllowed(host, gate.lock().isAllowed(host))
+                val reason = PageInspector.shellReason(verdict, host, pageAllowed) { h ->
+                    policy.explicitlyAllowed(h, gate.lock().isAllowed(h))
                 }
                 if (reason != null) {
                     showPolicyPage(view, url, reason)
@@ -1530,7 +1532,7 @@ class SmartCookieWebClient(
             tampered = gate.lock().tampered(),
             detail = detail,
         )
-        view.loadDataWithBaseURL(ASSET_BASE, page, "text/html", "utf-8", null)
+        view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
     }
 
     private fun showPolicyPage(view: WebView, url: String, reason: NavBlockReason) {
@@ -1544,7 +1546,7 @@ class SmartCookieWebClient(
             countdownMinutes = 0,
             tampered = gate.lock().tampered(),
         )
-        view.loadDataWithBaseURL(ASSET_BASE, page, "text/html", "utf-8", null)
+        view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
     }
 
     /**

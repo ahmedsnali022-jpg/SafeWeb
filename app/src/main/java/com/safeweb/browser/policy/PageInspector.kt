@@ -18,6 +18,10 @@ import org.json.JSONObject
  *    and the same off-allowlist scripts or frames. The page draws its content instead of
  *    writing it, so there is no text to read and the shape is all that is left.
  *
+ * A page the allowlist or the essentials carry is never closed by either rule, whatever it
+ * looks like: the tables are the decision, and shape is only for pages that got in another
+ * way (a password, the wait).
+ *
  * The unlisted-scripts condition is what keeps galleries, comic readers and maps alive:
  * those are picture-heavy with little text, but their scripts and frames come from their
  * own host or from a CDN the allowlist already carries.
@@ -219,22 +223,38 @@ object PageInspector {
     fun shellReason(
         verdict: Verdict,
         pageHost: String?,
+        pageAllowed: Boolean,
         allowed: (String) -> Boolean,
     ): NavBlockReason? {
+        // A page the tables allow is never closed for its shape. This is the whole narrowing:
+        // a bank, a government portal or any other allowed site renders from JavaScript, writes
+        // little text at first paint and pulls its scripts from CDNs, which is exactly the
+        // shape this rule was built to catch. It closed the National Bank of Egypt's page on
+        // his phone, and that is a worse failure than the leak it was meant to stop.
+        if (pageAllowed) return null
         if (verdict.textLength >= SHELL_TEXT_MAX) return null
+        // A page with a form on it is asking him for something, so it is the destination, not
+        // a frame drawn around content fetched somewhere else.
+        if (verdict.formCount > 0) return null
+
         val ownHost = pageHost?.lowercase()?.trimEnd('.')
         fun foreign(host: String): Boolean =
             !(ownHost != null && (host == ownHost || host.endsWith(".$ownHost"))) && !allowed(host)
 
         val offScripts = verdict.scriptHosts.filter(::foreign)
         val offFrames = verdict.frameHosts.filter(::foreign)
-        if (offScripts.isEmpty() && offFrames.isEmpty()) return null
+        val foreignHosts = (offScripts + offFrames).distinct().size
+        if (foreignHosts == 0) return null
 
-        // Pictures instead of words: the page paints its content, so there is no text to
-        // read and the shape is the only signal there is.
-        if (verdict.paintedRatio >= PAINTED_AREA_MIN) return NavBlockReason.SHELL
-        // Little text and somebody else's code: a shell around content fetched elsewhere.
-        return NavBlockReason.SHELL
+        // Pictures instead of words, with code from somewhere else: one foreign host is enough,
+        // because a page that paints its content has no text to read at all.
+        if (verdict.paintedRatio >= PAINTED_AREA_MIN && foreignHosts >= 1) return NavBlockReason.SHELL
+
+        // Little text and nothing of its own running: at least two foreign hosts and no script
+        // from the page's own host. A single CDN script on an otherwise quiet page is a normal
+        // page and is left alone.
+        if (foreignHosts >= 2 && verdict.scriptHosts.none { !foreign(it) }) return NavBlockReason.SHELL
+        return null
     }
 
     /**
