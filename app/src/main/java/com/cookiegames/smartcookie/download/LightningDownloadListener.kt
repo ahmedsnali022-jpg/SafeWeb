@@ -48,6 +48,18 @@ class LightningDownloadListener(context: Activity) : DownloadListener {
 
     override fun onDownloadStart(url: String, userAgent: String,
                                  contentDisposition: String, mimetype: String, contentLength: Long) {
+        // The gate runs before the first byte. A download is a way to fetch a host, so it is
+        // judged like a navigation: a host the policy closes cannot be pulled down by asking for
+        // the file instead of the page, and a host that needs the password goes through the same
+        // page rather than past it.
+        if (!downloadAllowed(url)) {
+            Toast.makeText(
+                mActivity,
+                mActivity.resources.getString(R.string.download_blocked),
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
         val fileName =
             DownloadHandler.getFileNameFromURL(url, contentDisposition, mimetype)
         val downloadSize: String = if (contentLength > 0) {
@@ -77,6 +89,24 @@ class LightningDownloadListener(context: Activity) : DownloadListener {
         }
     }
 
+    /**
+     * Whether the policy lets this host be fetched at all. It uses the same table decision the
+     * browser uses for a navigation, so every hard class and every host on no list is refused
+     * here too. The password page is not reachable from this path, which is the point: a
+     * download cannot become the way around it.
+     */
+    private fun downloadAllowed(url: String): Boolean {
+        val host = runCatching { android.net.Uri.parse(url).host }.getOrNull()
+            ?.lowercase()?.trimEnd('.') ?: return false
+        val state = com.safeweb.browser.policy.DomainPolicy.state(mActivity)
+        val policy = (state as? com.safeweb.browser.policy.DomainPolicy.PolicyState.Ready)?.policy
+            ?: return false
+        val lock = com.safeweb.browser.policy.LockState.get(mActivity)
+        if (lock.isPermanentlyBlocked(host)) return false
+        return policy.navigationDecision(host, lock.isAllowed(host)) ==
+            com.safeweb.browser.policy.NavBlockReason.NONE
+    }
+
     private fun triggerDownload(url: String, userAgent: String, contentDisposition: String, mimetype: String, downloadSize: String, fileName: String) {
         val checkBoxView = View.inflate(mActivity, R.layout.download_dialog, null)
         val checkBox = checkBoxView.findViewById<View>(R.id.checkbox) as CheckBox
@@ -88,15 +118,12 @@ class LightningDownloadListener(context: Activity) : DownloadListener {
         val dialogClickListener =
             DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int ->
                 when (which) {
-                    DialogInterface.BUTTON_POSITIVE -> downloadHandler!!.onDownloadStart(
-                        mActivity,
-                        userPreferences!!,
-                        url,
-                        userAgent,
-                        contentDisposition,
-                        mimetype,
-                        downloadSize
-                    )
+                    // Our own downloader, so the transfer can resume: the partial file and its
+                    // validators are kept on disk and the rest is asked for with a Range request.
+                    DialogInterface.BUTTON_POSITIVE ->
+                        com.safeweb.browser.download.ResumableDownloader.start(
+                            mActivity, url, userAgent, mimetype, fileName
+                        )
 
                     DialogInterface.BUTTON_NEUTRAL -> {
                         val clipboard = getSystemService(
