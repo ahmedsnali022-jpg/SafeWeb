@@ -46,6 +46,8 @@ import com.cookiegames.smartcookie.extensions.drawable
 import com.cookiegames.smartcookie.extensions.snackbar
 import com.cookiegames.smartcookie.history.HistoryActivity
 import com.cookiegames.smartcookie.preference.UserPreferences
+import com.safeweb.browser.policy.LockState
+import com.safeweb.browser.policy.UserBlockList
 import com.cookiegames.smartcookie.settings.activity.SettingsActivity
 import com.cookiegames.smartcookie.utils.IntentUtils
 import com.cookiegames.smartcookie.utils.Utils
@@ -69,6 +71,54 @@ class PopUpClass {
 
     @Inject
     lateinit var allowListModel: AllowListModel
+
+    /**
+     * "Block this site": the exact host he is looking at goes on his own block list, the one
+     * Protection shows with a remove row. Behind the password, because it is a change to the
+     * protection, and the confirmation says what it will do before it does it.
+     */
+    private fun blockCurrentSite(activity: BrowserActivity, url: String?, done: () -> Unit) {
+        if (url.isNullOrBlank() || url.isSpecialUrl()) return
+        val host = try {
+            Uri.parse(url).host?.lowercase()?.trimEnd('.')
+        } catch (e: Exception) {
+            null
+        }
+        if (host.isNullOrEmpty()) return
+        val lock = LockState.get(activity)
+        MaterialAlertDialogBuilder(activity)
+                .setTitle(activity.getString(R.string.safeweb_menu_block_site))
+                .setMessage(activity.getString(R.string.safeweb_menu_block_message, host))
+                .setPositiveButton(activity.getString(R.string.safeweb_menu_block_confirm)) { _, _ ->
+                    if (!lock.hasPassword()) {
+                        activity.snackbar(R.string.safeweb_no_password_set)
+                        return@setPositiveButton
+                    }
+                    val field = EditText(activity).apply {
+                        inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    }
+                    MaterialAlertDialogBuilder(activity)
+                            .setTitle(R.string.safeweb_enter_password)
+                            .setView(field)
+                            .setPositiveButton(android.R.string.ok) { _, _ ->
+                                when (lock.attemptPassword(field.text.toString())) {
+                                    is LockState.Attempt.Ok -> {
+                                        UserBlockList.get(activity).add(url)
+                                        activity.snackbar(
+                                            activity.getString(R.string.safeweb_menu_block_done, host)
+                                        )
+                                        done()
+                                    }
+                                    else -> activity.snackbar(R.string.safeweb_wrong_password)
+                                }
+                            }
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
 
     //PopupWindow display method
     fun showPopupWindow(view: View, activity: BrowserActivity) {
@@ -173,6 +223,7 @@ class PopUpClass {
                 MenuDividerClass(),
                 MenuItemClass("find_in_page", R.string.action_find, R.drawable.ic_search, true),
                 MenuItemClass("copy_link", R.string.dialog_copy_link, R.drawable.ic_content_copy_black, true),
+                MenuItemClass("block_site", R.string.safeweb_menu_block_site, R.drawable.ic_block, true),
                 MenuDividerClass(),
                 MenuItemClass("add_to_homepage", R.string.action_add_to_homescreen, R.drawable.ic_round_smartphone, true),
                 MenuItemClass("settings", R.string.settings, R.drawable.ic_round_settings, true)
@@ -230,6 +281,7 @@ class PopUpClass {
                         activity.snackbar(R.string.message_link_copied)
                     }
                 }
+                "block_site" -> blockCurrentSite(activity, currentUrl) { currentView?.reload() }
                 "add_to_homepage" -> {
                     if (currentView != null
                             && currentView.url.isNotBlank()

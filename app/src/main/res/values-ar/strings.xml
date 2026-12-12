@@ -538,6 +538,10 @@
     <string name="safeweb_review_fail_blocked">الموقع ده في قائمة حجب، فبيفضل مقفول.</string>
     <string name="safeweb_review_shorten">استنى ساعة بدل المدة</string>
     <string name="safeweb_review_shorten_note">كلمة السر بتقصّر انتظار الموقع ده لساعة. بتتعمل مرة واحدة للموقع، والموقع بيفضل مقفول لحد ما الساعة تخلص.</string>
+    <string name="safeweb_menu_block_site">احجب الموقع ده</string>
+    <string name="safeweb_menu_block_message">%1$s هايتسجل في قائمة الحجب بتاعتك: مش هيفتح على الموبايل ده، ومش هيتحمّل جوه صفحات تانية كمان. تقدر تشيله بعدين من شاشة الحماية. صفحة الحجب نفسها مش بتلغي الحجب.</string>
+    <string name="safeweb_menu_block_confirm">احجبه</string>
+    <string name="safeweb_menu_block_done">%1$s اتحجب.</string>
     <string name="safeweb_suspect_pass_message">كلمة السر بتفتح الموقع ده %1$d دقيقة ومفيش حاجة بتتسجل. لما الوقت يخلص، أو لما تقفل SafeWeb، يرجع محجوب تاني.</string>
     <string name="safeweb_pending_cancel">ألغي الطلب (الموقع يفضل محجوب)</string>
     <string name="safeweb_pending_cancelled">اتشال من قائمة الانتظار. الموقع فضل محجوب.</string>

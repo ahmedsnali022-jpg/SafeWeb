@@ -653,6 +653,10 @@
     <string name="safeweb_review_fail_blocked">This site is on a block list, so it stays closed.</string>
     <string name="safeweb_review_shorten">Wait one hour instead</string>
     <string name="safeweb_review_shorten_note">The password shortens this site's wait to one hour. It can be done once for a site, and the site stays closed until the hour is up.</string>
+    <string name="safeweb_menu_block_site">Block this site</string>
+    <string name="safeweb_menu_block_message">%1$s goes on your own block list: it will not open on this phone, and it will not load inside other pages either. You can remove it later from Protection. The block page itself cannot undo it.</string>
+    <string name="safeweb_menu_block_confirm">Block it</string>
+    <string name="safeweb_menu_block_done">%1$s is blocked.</string>
     <string name="safeweb_suspect_pass_message">The password opens this site for %1$d minutes and remembers nothing. When the time is up, or when SafeWeb is closed, it is blocked again.</string>
     <string name="safeweb_pending_cancel">Cancel the entry (it stays blocked)</string>
     <string name="safeweb_pending_cancelled">Taken off the waiting list. The site stays blocked.</string>
