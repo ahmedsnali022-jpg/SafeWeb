@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.MailTo
 import android.net.Uri
-import com.safeweb.browser.policy.CrashLog
 import com.safeweb.browser.policy.BlockPage
 import com.safeweb.browser.policy.NavBlockReason
 import com.safeweb.browser.words.WordFilterStore
@@ -1020,7 +1019,7 @@ class SmartCookieWebClient(
      */
     override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
         runCatching {
-            CrashLog.record(
+            com.safeweb.browser.CrashLog.record(
                 activity.applicationContext,
                 RuntimeException("WebView renderer gone, crashed=${detail.didCrash()}"),
             )
