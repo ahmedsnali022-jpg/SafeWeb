@@ -1282,7 +1282,10 @@ class SmartCookieWebClient(
     private fun confirmAllowForGood(host: String) {
         val lockState = gate.lock()
         if (!lockState.hasPassword()) {
-            allowHostForGood(host)
+            // No password is not permission. A permanent allow made while there is nobody to
+            // ask is the door that opens the moment the app data is cleared, so it refuses
+            // here and points at the screen where a password is set.
+            activity.snackbar(R.string.safeweb_no_password_set)
             return
         }
         MaterialAlertDialogBuilder(activity)
@@ -1296,11 +1299,6 @@ class SmartCookieWebClient(
     }
 
     /** His own allow decision from the decision list: remembered, not a one-time pass. */
-    private fun allowHostForGood(host: String) {
-        gate.lock().allowHost(host)
-        smartCookieView.reload()
-    }
-
     companion object {
 
         private const val TAG = "SmartCookieWebClient"

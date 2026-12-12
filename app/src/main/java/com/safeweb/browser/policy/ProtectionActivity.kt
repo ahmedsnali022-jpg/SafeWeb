@@ -327,10 +327,15 @@ class ProtectionActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Runs [onOk] when the password is accepted, or straight away when there is none. */
+    /**
+     * Runs [onOk] when the password is accepted. With no password set it refuses instead: the
+     * screen still opens, because that is how the first password gets set, but every row that
+     * weakens the lock stays shut until one exists. Setting or changing the password does not
+     * come through here, so that row keeps working.
+     */
     private fun askPassword(onOk: () -> Unit) {
         if (!lock.hasPassword()) {
-            onOk()
+            toast(getString(R.string.safeweb_no_password_set))
             return
         }
         val field = EditText(this).apply {

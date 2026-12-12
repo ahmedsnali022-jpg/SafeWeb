@@ -106,7 +106,9 @@ class WaitingActivity : AppCompatActivity() {
      */
     private fun openWithPassword(host: String) {
         if (!lock.hasPassword()) {
-            grantAndClose(host)
+            // No password is not permission: opening from here without one would be the same
+            // free pass the block page refuses.
+            toast(getString(R.string.safeweb_no_password_set))
             return
         }
         val input = android.widget.EditText(this).apply {
