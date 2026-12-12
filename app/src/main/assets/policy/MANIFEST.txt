@@ -46,10 +46,10 @@ product path in the CSV's notes, and that column is where a path rule would star
 exists. The domains that are known dead or unreachable are kept out of every table and recorded
 in docs/egypt-domains-known-dead.csv instead.
 
-The vetted-namespace list (vetted-namespaces.txt) carries 262 suffixes across 185 countries and
+The vetted-namespace list (vetted-namespaces.txt) carries 256 suffixes across 185 countries and
 territories, each with the registry's own eligibility rule and the evidence for it. It is read
-once per process at startup; the file is 60 KB of text, so its cost is a single read and a set
-build next to the tables, and it is not on the per-page path. The namespaces the researcher
+once per process at startup; the file is 61,186 bytes of text, so its cost is a single read and a
+set build next to the tables, and it is not on the per-page path. The namespaces the researcher
 refused, with the reason for each, are in docs/vetted-namespaces-excluded.csv.
 
 Essentials is checked before ads, which is what keeps the 4 government analytics hosts

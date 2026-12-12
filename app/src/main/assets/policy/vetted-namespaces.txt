@@ -1,4 +1,40 @@
 # Namespaces where the registry checks who it gives a name to.
+#
+# The positive half of the "check this site again" button. A page cannot choose its own
+# namespace, so a match here is a fact about the address, not about the page.
+#
+# Built from a verified list of 251 suffixes across 185 countries and territories, each row
+# carrying the registry's own eligibility rule and the evidence it rests on, plus the eleven
+# suffixes this file already shipped. Confidence tiers are in the source list: a row marked
+# zone-evidence was confirmed from the zone's delegation and the registry's site, a row marked
+# registry-rule from the registry's published rule.
+#
+# Why five rows are here that the worldwide sweep did not return, so a later run does not
+# lose them again. A sweep that tests label + country code cannot find a bare label, and it
+# missed two namespaces that do exist:
+#   gov, edu, mil  US top-level domains, not second levels. A label+ccTLD sweep could only
+#                  come back empty for them, and one excluded file read that emptiness as
+#                  "no DNS record in the root zone", which is a category error. All three are
+#                  delegated and all three are restricted: gov from a.ns.gov to d.ns.gov, edu
+#                  from the edu-servers.net set, mil from PAC2.NIPR.mil and the NIPR servers
+#                  (DoD Network Information Center).
+#   gov.uk         Delegated to the nic.uk nameservers, apex serves GOV.UK, administered for
+#                  UK government bodies. It is in neither the included nor the excluded file,
+#                  so the union of the two lists is the only reason it survives.
+#   sci.eg         The researcher's own files contradict each other: excluded.csv says no DNS
+#                  record, README.md lists it as confirmed by the IANA manager record. Resolved
+#                  in favour of inclusion: delegated to frcu.eun.eg and rip.psg.com, the same
+#                  two EUN nameservers that carry gov.eg, edu.eg and ac.eg, no apex A record,
+#                  which is the namespace-only shape already accepted for ac.eg.
+#
+# NOT on the list, and why (the full set with reasons is docs/vetted-namespaces-excluded.csv):
+#   .ac   Ascension Island, sold to anyone with no restrictions. Academic sites use it by
+#         habit, which is exactly what makes it look like a signal.
+#   .de   every short label there is an ordinary registration, so gov.de is one registration
+#         away from becoming a commercial site.
+#   .io .ai .me .tv .co and the other country codes that sell to everyone: open to anyone.
+#
+# Checked 2026-12-12. Format: namespace <TAB> what the registry requires <TAB> source
 gov	US government bodies only: federal, state, local and tribal, each verified by the .gov registry	https://get.gov/
 mil	US Department of Defense only; a name is issued inside the DoD, no public registration	registry: DoD Network Information Center (no public eligibility page found 2026-12-12)
 edu	US postsecondary institutions accredited by an agency recognised by the US Department of Education	https://net.educause.edu/faq.htm
@@ -54,7 +90,6 @@ gouv.dj	National government namespace: state bodies publish under *.gouv.dj; lab
 gov.dm	National government namespace: state bodies publish under *.gov.dm; label is the registry-convention government space for .dm	registry evidence 2026-12-12: zone delegated (ns01.trs-dns.com., ns01.trs-dns.net.) with no apex web site - namespace exists only for subdomain alloca
 gob.do	National government namespace: state bodies publish under *.gob.do; label is the registry-convention government space for .do	registry evidence 2026-12-12: zone delegated (a.lactld.org., phloem.uoregon.edu.); apex does not answer HTTP from our network; IANA ccTLD manager: Pon
 gob.ec	National government namespace: state bodies publish under *.gob.ec; label is the registry-convention government space for .ec	registry evidence 2026-12-12: zone delegated (n2.nic.ec., a.lactld.org.); apex does not answer HTTP from our network; IANA ccTLD manager: ECUADORDOMAI
-gov.eg	Egyptian Universities Network allocates gov.eg to government bodies; the zone is registered and namespace-only.	registry evidence 2026-12-12: zone delegated (rip.psg.com., frcu.eun.eg.) with no apex web site - namespace exists only for subdomain allocation; IANA
 gob.gq	National government namespace: state bodies publish under *.gob.gq; label is the registry-convention government space for .gq	https://gob.gq/owa/auth/logon.aspx?url=https%3a%2f%2fgob.gq%2fowa%2f&reason=0)
 gov.er	National government namespace: state bodies publish under *.gov.er; label is the registry-convention government space for .er	registry evidence 2026-12-12: zone delegated (zaranew.noc.net.er., sawanew.noc.net.er.) with no apex web site - namespace exists only for subdomain al
 gov.ee	National government namespace: state bodies publish under *.gov.ee; label is the registry-convention government space for .ee	https://valitsus.ee/en)
@@ -179,11 +214,6 @@ gov.vi	National government namespace: state bodies publish under *.gov.vi; label
 gov.mp	National government namespace: state bodies publish under *.gov.mp; label is the registry-convention government space for .mp	https://gov.mp/)
 gov.gs	National government namespace: state bodies publish under *.gov.gs; label is the registry-convention government space for .gs	https://gov.gs/)
 gov.nf	National government namespace: state bodies publish under *.gov.nf; label is the registry-convention government space for .nf	registry evidence 2026-12-12: zone delegated (ns2.ninet.nf., ns4.netgate.net.nz.) with no apex web site - namespace exists only for subdomain allocati
-edu.eg	Egyptian Universities Network allocates edu.eg to schools and education bodies.	registry evidence 2026-12-12: zone delegated (rip.psg.com., frcu.eun.eg.) with no apex web site - namespace exists only for subdomain allocation; IANA
-ac.eg	Egyptian Universities Network allocates ac.eg to universities; not open to public registration.	registry evidence 2026-12-12: zone delegated (FRCU.EUN.eg.) with no apex web site - namespace exists only for subdomain allocation; IANA ccTLD manager
-ac.uk	Restricted academic namespace operated by Jisc; only UK further/higher education bodies may register.	registry evidence 2026-12-12: zone delegated (ns0.ja.net., ns4.ja.net.) with no apex web site - namespace exists only for subdomain allocation; IANA c
-sch.uk	Restricted schools namespace under Nominet/Jisc rules; only UK schools may register.	registry evidence 2026-12-12: zone delegated (dns4.nic.uk., nsd.nic.uk.) with no apex web site - namespace exists only for subdomain allocation; IANA 
-edu.au	Restricted education namespace administered under auDA rules; only Australian education providers may register under edu.au.	registry evidence 2026-12-12: zone delegated (q.au., s.au.) with no apex web site - namespace exists only for subdomain allocation; IANA ccTLD manager
 ac.nz	Restricted academic namespace in New Zealand; universities and polytechnics register under ac.nz.	registry evidence 2026-12-12: zone delegated (ns4.dns.net.nz., ns7.dns.net.nz.) with no apex web site - namespace exists only for subdomain allocation
 edu.ie	Restricted education namespace in Ireland; schools register under edu.ie.	registry evidence 2026-12-12: zone delegated (auth-ns2.heanet.ie., ns.heanet.ie.) with no apex web site - namespace exists only for subdomain allocati
 ac.za	Restricted academic namespace in South Africa; universities register under ac.za.	registry evidence 2026-12-12: zone delegated (ns2.dns.net.za., disa.tenet.ac.za.); apex does not answer HTTP from our network; IANA ccTLD manager: ZA 
