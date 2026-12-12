@@ -68,6 +68,13 @@ object SiteKindRule {
         "moneytransfer",
         "currencyconversionservice",
         "automatedtellermachine",
+        // Travel: an airline sells a seat for money, and a false block there costs a trip.
+        "airline",
+        "flight",
+        "airport",
+        "trainstation",
+        "busstation",
+        "taxistand",
     )
 
     private val VETTED_SUFFIXES = listOf(".gov", ".edu", ".gov.eg", ".edu.eg", ".ac.eg", ".sci.eg", ".mil.eg")

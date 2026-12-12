@@ -1202,7 +1202,7 @@ class SmartCookieWebClient(
             .setMessage(activity.getString(message))
         if (lockState.hasPassword() && lockState.waitCanBeShortened(host)) {
             builder.setPositiveButton(activity.getString(R.string.safeweb_review_shorten)) { _, _ ->
-                askPassword(activity.getString(R.string.safeweb_review_shorten_note)) { state ->
+                askPassword(activity.getString(R.string.safeweb_review_shorten_note)) { state, _ ->
                     state.shortenWait(host)
                     smartCookieView.reload()
                 }
@@ -1214,9 +1214,9 @@ class SmartCookieWebClient(
         builder.show()
     }
 
-    private fun promptForPassword(host: String) = askPassword(null) { lockState ->
+    private fun promptForPassword(host: String) = askPassword(null) { lockState, proof ->
         // SafeWeb: the password opens the site and records it as allowed. No timer, no expiry.
-        lockState.allowHost(host)
+        lockState.allowHost(host, proof)
         smartCookieView.reload()
     }
 
@@ -1228,12 +1228,12 @@ class SmartCookieWebClient(
      */
     private fun promptForSuspectPass(host: String) = askPassword(
         activity.getString(R.string.safeweb_suspect_pass_message, LockState.SUSPECT_PASS_MINUTES)
-    ) { lockState ->
-        lockState.grantSessionPass(host)
+    ) { lockState, proof ->
+        lockState.grantSessionPass(host, proof)
         smartCookieView.reload()
     }
 
-    private fun askPassword(note: String?, onOk: (LockState) -> Unit) {
+    private fun askPassword(note: String?, onOk: (LockState, LockState.PasswordProof) -> Unit) {
         val lockState = gate.lock()
         if (!lockState.hasPassword()) {
             activity.snackbar(R.string.safeweb_no_password_set)
@@ -1261,7 +1261,7 @@ class SmartCookieWebClient(
                 when (val attempt = lockState.attemptPassword(input.text.toString())) {
                     is LockState.Attempt.Ok -> {
                         dialog.dismiss()
-                        onOk(lockState)
+                        onOk(lockState, attempt.proof)
                     }
                     is LockState.Attempt.Wrong -> {
                         input.setText("")
@@ -1629,7 +1629,7 @@ class SmartCookieWebClient(
                 // page has already survived the shape, globals and object-storage rules, and
                 // the verdict is written down where he can see it and remove it.
                 if (decidedHost != null && SiteKindRule.publicService(verdict, decidedHost)) {
-                    gate.lock().allowHost(decidedHost)
+                    gate.lock().allowHostByKindRule(decidedHost)
                     hideDecisionCover()
                     return@evaluateJavascript
                 }

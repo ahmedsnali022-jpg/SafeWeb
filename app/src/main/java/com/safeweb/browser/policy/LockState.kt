@@ -128,7 +128,8 @@ class LockState private constructor(private val context: Context) {
 
     fun hasPass(host: String): Boolean = passRemaining(host) > 0
 
-    fun grantPass(host: String, minutes: Int = -1) = synchronized(lock) {
+    fun grantPass(host: String, proof: PasswordProof, minutes: Int = -1) = synchronized(lock) {
+        require(proof.action == GateRule.Action.OPEN_WITH_PASSWORD || proof.action == GateRule.Action.REMOVE_OWN_BLOCK)
         ensureLoaded()
         val now = System.currentTimeMillis()
         val length = if (minutes > 0) minutes else snapshot.passMinutes
@@ -147,7 +148,8 @@ class LockState private constructor(private val context: Context) {
      * remembered: this pass is held in memory, it is not an allow, and it is gone when the
      * window ends or SafeWeb is closed.
      */
-    fun grantSessionPass(host: String) = synchronized(lock) {
+    fun grantSessionPass(host: String, proof: PasswordProof) = synchronized(lock) {
+        require(proof.action == GateRule.Action.OPEN_WITH_PASSWORD || proof.action == GateRule.Action.REMOVE_OWN_BLOCK)
         ensureLoaded()
         val expiry = System.currentTimeMillis() + SUSPECT_PASS_MINUTES * 60_000L
         for (suffix in suffixes(host)) sessionPasses[suffix] = expiry
@@ -335,8 +337,25 @@ class LockState private constructor(private val context: Context) {
     }
 
     /** What a password attempt did. */
+    /**
+     * Proof that the password was entered correctly for an action that opens something.
+     *
+     * The constructor is internal and the only producer is [attemptPassword], so the calls that
+     * open a site cannot be made without a correct password: a screen that wants to open one has
+     * to come through here, and a screen that merely closes something never has to. A proof for
+     * a free action cannot be built at all, because the check below refuses it, which is what
+     * stops a later row from putting the password back on blocking.
+     */
+    class PasswordProof internal constructor(val action: GateRule.Action) {
+        init {
+            require(GateRule.requiresPassword(action)) {
+                "a free action opens nothing and needs no proof: $action"
+            }
+        }
+    }
+
     sealed class Attempt {
-        object Ok : Attempt()
+        class Ok(val proof: PasswordProof) : Attempt()
         /** Wrong, with how many tries are left before the wait. */
         class Wrong(val triesLeft: Int) : Attempt()
         /** Refused without checking, because the last five wrong tries are still counting down. */
@@ -357,7 +376,10 @@ class LockState private constructor(private val context: Context) {
      * Checks a password and counts the failure. Five wrong tries cost five minutes, and
      * every five after that doubles it, up to a day. A good password clears the count.
      */
-    fun attemptPassword(password: String): Attempt = synchronized(lock) {
+    fun attemptPassword(
+        password: String,
+        action: GateRule.Action = GateRule.Action.OPEN_WITH_PASSWORD,
+    ): Attempt = synchronized(lock) {
         ensureLoaded()
         if (snapshot.hash.isEmpty()) return@synchronized Attempt.Wrong(TRIES_PER_LOCK)
         val remaining = snapshot.lockedUntil - System.currentTimeMillis()
@@ -366,7 +388,7 @@ class LockState private constructor(private val context: Context) {
             snapshot.failures = 0
             snapshot.lockedUntil = 0L
             persist()
-            return@synchronized Attempt.Ok
+            return@synchronized Attempt.Ok(PasswordProof(action))
         }
         snapshot.failures += 1
         if (snapshot.failures % TRIES_PER_LOCK == 0) {
@@ -416,7 +438,26 @@ class LockState private constructor(private val context: Context) {
     }
 
     /** Remember "open this site" from the decision list, for good. */
-    fun allowHost(host: String) {
+    fun allowHost(host: String, proof: PasswordProof) {
+        require(proof.action == GateRule.Action.OPEN_WITH_PASSWORD || proof.action == GateRule.Action.REMOVE_OWN_BLOCK)
+        allowHostNow(host)
+    }
+
+    /**
+     * The one opening with no password behind it: a countdown he set has run out. It is
+     * internal so no screen is offered it, and it is named for its only caller. This is the
+     * seam a future row could abuse, and it is written here rather than hidden.
+     */
+    internal fun allowHostOnWaitExpiry(host: String) = allowHostNow(host)
+
+    /**
+     * The other opening with no password behind it: the kind rule judged the page a hospital, a
+     * school, a government body or a bank and let it through. That is the app's own decision, not
+     * his, and the verdict is written down in Protection where he can take it back.
+     */
+    internal fun allowHostByKindRule(host: String) = allowHostNow(host)
+
+    private fun allowHostNow(host: String) {
         synchronized(lock) {
             ensureLoaded()
             val key = host.lowercase().trimEnd('.')

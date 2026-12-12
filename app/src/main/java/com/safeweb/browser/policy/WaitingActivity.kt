@@ -121,7 +121,7 @@ class WaitingActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 when (val attempt = lock.attemptPassword(input.text.toString())) {
-                    is LockState.Attempt.Ok -> grantAndClose(host)
+                    is LockState.Attempt.Ok -> grantAndClose(host, attempt.proof)
                     is LockState.Attempt.Wrong -> toast(getString(R.string.waiting_wrong_password, attempt.triesLeft))
                     is LockState.Attempt.Locked -> toast(getString(R.string.waiting_locked))
                 }
@@ -130,8 +130,8 @@ class WaitingActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun grantAndClose(host: String) {
-        lock.grantPass(host)
+    private fun grantAndClose(host: String, proof: LockState.PasswordProof) {
+        lock.grantPass(host, proof)
         lock.cancelEntry(host)
         refresh()
     }

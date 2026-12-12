@@ -228,7 +228,7 @@ class PolicyGate(context: Context) {
                     // good, because the wait is a decision he made once, not a pass.
                     if (lock.isWaiting(host) && lock.unlistedWaitRemaining(host) <= 0L) {
                         lock.cancelEntry(host)
-                        lock.allowHost(host)
+                        lock.allowHostOnWaitExpiry(host)
                         return null
                     }
                     // Provisional: the page loads so the inspector can judge what kind of site
