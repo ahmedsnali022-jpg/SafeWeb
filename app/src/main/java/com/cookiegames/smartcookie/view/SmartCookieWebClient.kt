@@ -53,6 +53,7 @@ import com.safeweb.browser.policy.ReviewVetting
 import com.safeweb.browser.policy.SafeSearch
 import com.safeweb.browser.policy.DomainPolicy
 import com.safeweb.browser.policy.LockState
+import com.safeweb.browser.policy.ObjectStorageRule
 import com.safeweb.browser.policy.PageInspector
 import com.safeweb.browser.policy.InspectionCost
 import com.safeweb.browser.policy.SafeWebBridge
@@ -1544,6 +1545,17 @@ class SmartCookieWebClient(
                 }
                 if (reason != null) {
                     showPolicyPage(view, url, reason)
+                    return@evaluateJavascript
+                }
+                // A page served out of a bucket is a page nobody vetted: the proxy in his
+                // corpus was a static site in S3. The decision is on what actually arrived,
+                // not on the address, so an asset or a download from the same bucket is
+                // untouched and only a web page is closed. A page the tables allow is never
+                // closed here, and the hard classes were asked long before this point.
+                if (!pageAllowed && verdict.html && host != null &&
+                    ObjectStorageRule.hit(host) != null
+                ) {
+                    showPolicyPage(view, url, NavBlockReason.OBJECT_STORAGE)
                     return@evaluateJavascript
                 }
             }

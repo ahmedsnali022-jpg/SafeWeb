@@ -93,8 +93,13 @@ object PageInspector {
         /** Title, metadata and the address' own words: a page names itself in these. */
         val title: String = "",
         val meta: String = "",
+        /** What the browser says it rendered: text/html for a page, anything else for a file. */
+        val contentType: String = "",
     ) {
         val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() && frameHosts.isEmpty()
+
+        /** True when what arrived is a web page, which is what a bucket should never be. */
+        val html: Boolean get() = contentType.contains("html", ignoreCase = true)
     }
 
     /**
@@ -153,6 +158,7 @@ object PageInspector {
     try { delete window.webkitRTCPeerConnection; } catch (e) {}
     try { window.RTCPeerConnection = undefined; window.webkitRTCPeerConnection = undefined; } catch (e) {}
     try { delete window.RTCDataChannel; } catch (e) {}
+    var contentType = d.contentType || '';
     var title = d.title || '';
     var meta = '';
     var ms = d.querySelectorAll('meta[name=description],meta[name=keywords],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:description"]');
@@ -161,6 +167,7 @@ object PageInspector {
       u: location.href,
       t: text.length,
       tx: text.length > 40000 ? text.substring(0, 40000) : text,
+      ct: contentType,
       ti: title.substring(0, 500),
       me: meta.substring(0, 2000),
       s: hostsOf('script[src]'),
@@ -194,6 +201,7 @@ object PageInspector {
                 text = json.optString("tx", ""),
                 title = json.optString("ti", ""),
                 meta = json.optString("me", ""),
+                contentType = json.optString("ct", ""),
             )
         } catch (e: Exception) {
             emptyVerdict(url)

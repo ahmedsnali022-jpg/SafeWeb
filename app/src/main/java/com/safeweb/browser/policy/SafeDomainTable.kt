@@ -106,6 +106,13 @@ enum class NavBlockReason {
     WORD,
 
     /**
+     * A web page served from object storage: a static site in a bucket, which is what the
+     * proxy in his corpus was. Permanent, like the other proxy classes, because a bucket that
+     * serves a page is a page nobody vetted. Decided after load, on the response content type.
+     */
+    OBJECT_STORAGE,
+
+    /**
      * The page wrote almost nothing of its own and pulls its scripts or frames from a host
      * nobody vetted: a shell around content fetched elsewhere, or a page that paints its
      * text instead of writing it. Decided after load, from the rendered page.
