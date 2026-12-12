@@ -147,7 +147,7 @@ class LocalSocks5(
             val upstream = Socket()
             try {
                 protect(upstream)
-                upstream.connect(InetSocketAddress(name, targetPort), DIAL_TIMEOUT_MS)
+                connectBounded(upstream, name, targetPort, DIAL_TIMEOUT_MS)
             } catch (e: Exception) {
                 Log.w(TAG, "dial $name:$targetPort failed: ${e.javaClass.simpleName}")
                 reply(output, 0x05)
@@ -284,6 +284,14 @@ class LocalSocks5(
             }
         }
         return null
+    }
+
+    /**
+     * The dial, with the bound that makes a dead upstream a failure instead of a wait. Public
+     * inside the module so a test can point it at a black hole and measure the answer.
+     */
+    internal fun connectBounded(socket: Socket, host: String, port: Int, timeoutMs: Int) {
+        socket.connect(InetSocketAddress(host, port), timeoutMs)
     }
 
     /** Copies both ways until either end closes. */
