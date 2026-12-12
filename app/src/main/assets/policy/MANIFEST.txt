@@ -240,6 +240,19 @@ Thin categories filled from their own sources, 2026-12-12, and what is still mis
   one request a minute during an outage on 2026-12-12, so its official-website records are the
   next session's work rather than something to fight.
 
+Facebook, Instagram, TikTok and LinkedIn are closed by his decision, taken 2026-12-12. They sit
+in hard-block-h64.bin, not in a class of their own, so they are blocked on every request with
+no override and no password route: opening one shows the refusal page and there is no way past
+it in the app. That is the intended state, and it is recorded here as a decision rather than as
+a side effect of a table, so a later session does not undo it by accident.
+
+What it would take to reopen one, if he ever wants it, without rebuilding anything from a tag:
+the four names would move out of the hard block into a class table of their own, and that class
+would be asked after the stored-allow check instead of before it, so his password could open a
+name he chose. That is a table edit plus a one-line move in BrowserPolicy.decide and
+navigationDecision, which ships in the next ordinary build; no data is lost either way, and the
+names are recoverable from the hard block's source list at any time.
+
 The education and government namespaces are granted as bare entries (gov, mil, edu, ac, sch,
 k12, nhs, health, and the second-level government and education namespaces of Egypt and the
 Gulf), which is how a registry's own eligibility rule does the verifying: nobody can register
