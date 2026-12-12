@@ -836,4 +836,7 @@
     <string name="safeweb_vpn_state_replaced">Off: another app took the VPN slot</string>
     <string name="safeweb_vpn_state_failed">Off: could not start</string>
     <string name="safeweb_vpn_detail">Every connection from every app is checked against the same lists this browser uses, by the name it asks for. A blocked site fails at once, the way a typo does.</string>
+    <string name="prot_countdown">Countdown for an unlisted site</string>
+    <string name="prot_countdown_value">%1$d days</string>
+    <string name="prot_countdown_detail">A site on no list can be opened now with the password, or by itself after this many days. One week to one month.</string>
 </resources>

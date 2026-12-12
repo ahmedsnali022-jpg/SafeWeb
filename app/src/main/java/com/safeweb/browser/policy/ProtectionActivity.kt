@@ -201,10 +201,16 @@ class ProtectionActivity : AppCompatActivity() {
         card.addView(row(getString(R.string.prot_change_password), getString(R.string.prot_password_detail)) {
             changePassword()
         })
-        // The unlisted wait used to live here. It is gone: with default deny a wait is a door
-        // that opens itself after a chosen number of hours with no password, and the password
-        // is now the only way in. The picker, its strings and LockState's wait bookkeeping are
-        // dead until the next pass removes them outright.
+        // The countdown period, one setting for every site, one week to one month. It is not
+        // a per-site picker: he decides the length once, and each site he waits for uses it.
+        card.addView(
+            row(
+                getString(R.string.prot_countdown),
+                getString(R.string.prot_countdown_value, lock.countdownDays()),
+            ) {
+                askPassword { pickCountdownDays() }
+            }
+        )
         root.addView(card)
     }
 
@@ -470,6 +476,26 @@ class ProtectionActivity : AppCompatActivity() {
         textSize = sizeSp.toFloat()
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
         this.gravity = gravity
+    }
+
+    /** A plain number field, clamped to the range, because the range is the point. */
+    private fun pickCountdownDays() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(lock.countdownDays().toString())
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.prot_countdown)
+            .setMessage(R.string.prot_countdown_detail)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                lock.setCountdownDays(input.text.toString().toIntOrNull() ?: lock.countdownDays())
+                toast(getString(R.string.prot_countdown_value, lock.countdownDays()))
+                recreate()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun now(): String = SimpleDateFormat("HH:mm", Locale.US).format(Date())
