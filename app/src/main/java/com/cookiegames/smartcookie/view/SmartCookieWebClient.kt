@@ -1604,7 +1604,14 @@ class SmartCookieWebClient(
 
             // Late content is the common case on a page that loads itself in pieces, so the
             // watcher goes in after the first clean look.
-            // Clean: the page is revealed, and the provisional entry dies with the navigation.
+            // A provisional page is never revealed on the strength of being clean. Until a rule
+            // says this is a kind of site that opens, it stays closed, exactly as it was before
+            // the cover existed. The kind rule is what turns this line into a reveal.
+            if (gate.isProvisional(host)) {
+                gate.endProvisional(host)
+                showPolicyPage(view, url, NavBlockReason.NOT_LISTED)
+                return@evaluateJavascript
+            }
             gate.endProvisional(host)
             hideDecisionCover()
             view.evaluateJavascript(PageInspector.watchScript(), null)
