@@ -31,6 +31,22 @@ change is wrong.
    refused URL when he tapped "Why" on the card was deleted with it. Nothing in the app loads a
    URL because a page the app drew asked it to.
 
+### Redirectors are not proxies, and the difference is the address
+
+A host that sends the browser to a new address is a redirector, and a redirector is not a
+proxy: the destination becomes a navigation of its own, so the gate checks it there and he
+cannot land on a blocked page through one. The bing and youtube result redirectors are
+deliberately not treated as proxies for exactly this reason.
+
+A host that fetches the destination itself and renders it is a proxy, because the destination
+never gets an address of its own for the gate to check. The translate, cache and archive shapes
+are that second kind, and they are caught by host and path: `.translate.goog`, the translator
+hosts, `translate.google.com` carrying an address in `u=`, the cache hosts, and a Wayback
+playback path.
+
+This is why no list of redirect endpoints is shipped. Closing them would close working sites
+and buy nothing, and the class that has to be closed is already closed.
+
 ### The acceptance test for every automatic route
 
 Before any route that opens a page without a password is added, ask whether allowing that
