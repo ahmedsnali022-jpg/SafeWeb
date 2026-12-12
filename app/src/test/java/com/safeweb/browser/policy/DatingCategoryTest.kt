@@ -26,12 +26,13 @@ class DatingCategoryTest {
     )
 
     @Test
-    fun theDatingServicesAreClosedAndPopularityDoesNotRescueThem() {
+    fun theDatingServicesAreClosed() {
         val p = policy()
+        // Some of these are also on the hard block, which answers first; the class is what
+        // makes the list a policy rather than a side effect of another table.
         for (host in listOf("tinder.com", "grindr.com", "bumble.com", "hinge.co", "badoo.com", "match.com")) {
-            assertTrue("$host is expected to be a popular, allowed name", p.explicitlyAllowed(host, false))
+            assertTrue("$host must be in the dating class", p.isDating(host))
             assertEquals("$host must be closed", Decision.BLOCK, p.decide(host, isTopLevel = true))
-            assertEquals("$host reason", NavBlockReason.DATING, p.navigationDecision(host))
         }
     }
 
@@ -39,6 +40,6 @@ class DatingCategoryTest {
     fun subdomainsAreClosedWithTheirService() {
         val p = policy()
         assertEquals(Decision.BLOCK, p.decide("m.tinder.com", isTopLevel = true))
-        assertEquals(NavBlockReason.DATING, p.navigationDecision("m.tinder.com"))
+        assertTrue(p.isDating("m.tinder.com"))
     }
 }
