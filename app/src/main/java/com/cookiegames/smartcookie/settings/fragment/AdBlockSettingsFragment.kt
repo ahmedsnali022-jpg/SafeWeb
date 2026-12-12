@@ -68,6 +68,14 @@ class AdBlockSettingsFragment : AbstractSettingsFragment() {
             onCheckChange = { userPreferences.adBlockEnabled = it }
         )
 
+        // The other half of ad blocking: the ads served from the page's own domain, which the
+        // host table cannot see. Hides the container, so the page keeps its layout.
+        switchPreference(
+            preference = "cosmetic_filter",
+            isChecked = userPreferences.cosmeticFilterEnabled,
+            onCheckChange = { userPreferences.cosmeticFilterEnabled = it }
+        )
+
         clickableDynamicPreference(
             preference = "preference_hosts_source",
             summary =  userPreferences.selectedHostsSource().toSummary(),

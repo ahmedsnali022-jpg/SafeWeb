@@ -20,6 +20,12 @@
             android:key="cb_block_ads"
             android:singleLineTitle="false"
             android:title="@string/block_ads"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="cosmetic_filter"
+            android:singleLineTitle="false"
+            android:summary="@string/block_ads_cosmetic_summary"
+            android:title="@string/block_ads_cosmetic"/>
         <androidx.preference.Preference
             android:key="preference_hosts_source"
             android:summary="@string/block_source_default"

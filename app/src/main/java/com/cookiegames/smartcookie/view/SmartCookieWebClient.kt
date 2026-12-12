@@ -368,6 +368,9 @@ class SmartCookieWebClient(
     }
 
     override fun onPageFinished(view: WebView, url: String) {
+        // Again once the page settles: a page that builds itself in pieces has no head to
+        // append to at the first call, and the script refuses to add a second copy.
+        injectCosmetic(view)
         // SafeWeb: the word filter. The visible text is read once the page has loaded, matched
         // against the bundled list and the user's own words, and a hit closes the page with the
         // final block page. The site itself is not blacklisted.
@@ -612,6 +615,7 @@ class SmartCookieWebClient(
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+        injectCosmetic(view)
         errored = true
         if(isPackageInstalled(activity.resources.getString(R.string.ytdl_package_name), activity.packageManager) && stringContainsItemFromList(url, knownUndetectedVideoUrls)){
             activity.findViewById<FrameLayout>(R.id.download_button).visibility = View.VISIBLE
@@ -1219,6 +1223,18 @@ class SmartCookieWebClient(
             builder.setPositiveButton(android.R.string.ok, null)
         }
         builder.show()
+    }
+
+    /**
+     * Hides the in-page ad containers, once per document. The stylesheet is built in Kotlin from
+     * the shipped selector list and handed to the page as one string; the matching is the CSS
+     * engine's work, not ours.
+     */
+    private fun injectCosmetic(view: WebView) {
+        if (!userPreferences.cosmeticFilterEnabled) return
+        val script = com.safeweb.browser.policy.CosmeticFilter.styleScript()
+        if (script.isEmpty()) return
+        view.evaluateJavascript(script, null)
     }
 
     private fun promptForPassword(host: String) = askPassword(null) { lockState, proof ->

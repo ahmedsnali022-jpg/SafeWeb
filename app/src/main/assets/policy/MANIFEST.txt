@@ -54,9 +54,20 @@ does not always have five roles to fill: Germany registers citizens municipally,
 Liechtenstein keep tax, registry and education as pages of one domain, so a gap there is the
 truth rather than a missing row.
 
-The vetted-namespace list (vetted-namespaces.txt) carries 368 suffixes across 185 countries and
+The cosmetic filter list (cosmetic-hide.txt) is the generic element-hiding half of EasyList,
+compacted: 3,106 selectors were reduced to 300 attribute-substring rules, 4,973 bytes in the APK
+and 4,973 bytes of CSS per page, which is 89 percent smaller than shipping the selectors
+themselves. It hides, never removes, so a site keeps the layout it measured itself against. What
+it misses is stated plainly: rules keyed on a site's own domain, rules that depend on element
+structure rather than a class or id name, and any rule whose selector is not a class or id token.
+The full extracted list is kept as a build input in tools/cosmetic-easylist-general-hide.txt so a
+later pass can widen the compaction without refetching. Source: EasyList general hide list,
+GPL-3.0, fetched 2026-12-12; the fetch was truncated at 50 KB, so this is 3,106 of its rules
+rather than all of them.
+
+The vetted-namespace list (vetted-namespaces.txt) carries 372 suffixes across 185 countries and
 territories, each with the registry's own eligibility rule and the evidence for it. It is read
-once per process at startup; the file is 88,788 bytes of text, so its cost is a single read and a
+once per process at startup; the file is 89,585 bytes of text, so its cost is a single read and a
 set build next to the tables, and it is not on the per-page path. The namespaces the researcher
 refused, with the reason for each, are in docs/vetted-namespaces-excluded.csv.
 

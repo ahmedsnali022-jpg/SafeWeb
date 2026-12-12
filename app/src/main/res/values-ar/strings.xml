@@ -728,4 +728,6 @@
     <string name="prot_countdown_value">%1$d يوم</string>
     <string name="prot_countdown_detail">الموقع اللي مش في أي قايمة ينفع يفتح دلوقتي بكلمة السر، أو لوحده بعد العدد ده من الأيام. من أسبوع لشهر.</string>
     <string name="start_menu_waiting">مستني تفتح</string>
+    <string name="block_ads_cosmetic">إخفاء إعلانات الصفحة</string>
+    <string name="block_ads_cosmetic_summary">بيخفي مساحات الإعلانات اللي بتيجي من نفس الموقع. اقفله لو موقع اتلخبط.</string>
 </resources>

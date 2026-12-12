@@ -76,6 +76,7 @@ object DomainPolicy {
     fun load(context: Context): PolicyState {
         // The vetted-namespace list is read here so the kind rule has it before the first page.
         SiteKindRule.load(context)
+        CosmeticFilter.load(context)
         val existing = current
         if (existing is PolicyState.Ready) return existing
         if (existing is PolicyState.Failed) return existing

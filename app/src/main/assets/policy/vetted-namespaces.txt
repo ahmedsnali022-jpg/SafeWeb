@@ -403,3 +403,7 @@ mil.no	Norway, military: Apex serves ""Norwegian Armed Forces"".	researcher per-
 mil.sv	El Salvador, military: Apex serves ""Ministerio de la Defensa Nacional""."	researcher per-row check 2026-12-12: Ministry of Defence
 mil.am	Armenia, military: Apex serves ""HH PN - Hayastani Hanrapetutyan pashtpanutyan nakhararutyun"" - the Armenian Ministry of Defence.	researcher per-row check 2026-12-12: Ministry of Defence
 mil.tg	Togo, military: Apex serves ""L'armee de terre togolaise - Ministere de la Defense et des anciens combattants""."	researcher per-row check 2026-12-12: Army / Ministry of Defence
+ac.pa	Panama: every host under the zone is a public university or the national library (up.ac.pa, unachi.ac.pa, utp.ac.pa, binal.ac.pa)	researcher per-row check 2026-12-12: zone in public-university and national-library use
+edu.dm	Dominica: dsc.edu.dm is Dominica State College, acsom.edu.dm All Saints University School of Medicine; registrar is the .dm registry	researcher per-row check 2026-12-12: zone in college and medical-school use
+mil.gt	Guatemala: cie.mil.gt is the army's engineering corps; .gt publishes no WHOIS and no RDAP, so the holder is unpublished but the zone is in army use	researcher per-row check 2026-12-12: zone in army use
+mil.np	Nepal: nepalarmy.mil.np is the Nepali Army, on the .np registry operator's nameservers	researcher per-row check 2026-12-12: zone in army use

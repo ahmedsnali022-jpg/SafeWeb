@@ -56,6 +56,12 @@ class UserPreferences @Inject constructor(
      */
     var adBlockEnabled by preferences.booleanPreference(BLOCK_ADS, true)
 
+    /**
+     * Hiding the ad containers that load from a page's own domain. On by default: he asked for
+     * the ads gone rather than for an option, and the switch is for the site that breaks.
+     */
+    var cosmeticFilterEnabled by preferences.booleanPreference(COSMETIC_FILTER, true)
+
     /** SafeWeb: close a page whose visible text contains a blocked word. */
     var wordFilterEnabled by preferences.booleanPreference(WORD_FILTER_ENABLED, true)
 
@@ -418,6 +424,7 @@ private const val FIRST_LAUNCH111 = "firstLaunch111"
 private const val WEB_RTC = "webRtc"
 private const val FORCE = "force"
 private const val BLOCK_ADS = "AdBlock"
+private const val COSMETIC_FILTER = "cosmetic_filter"
 private const val WORD_FILTER_ENABLED = "wordFilterEnabled"
 private const val WORD_FILTER_MEDIUM = "wordFilterMedium"
 private const val WORD_FILTER_CUSTOM = "wordFilterCustom"
