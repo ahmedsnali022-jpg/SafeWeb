@@ -39,7 +39,9 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-    <application
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+<application
         android:supportsRtl="true"
         android:name=".BrowserApp"
         android:allowBackup="true"
@@ -247,6 +249,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/filepaths" />
         </provider>
-    </application>
+            <!-- The phone-wide DNS filter. Route A of the VPN: it carries DNS only. -->
+        <service
+            android:name="com.safeweb.browser.policy.SafeWebVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="systemExempted"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+</application>
 
 </manifest>

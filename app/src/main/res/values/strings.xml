@@ -822,4 +822,15 @@
     <string name="text_size_value">%1$d of 7</string>
     <string name="prot_failed_detail">This screen could not draw. The reason is below.</string>
     <string name="safeweb_checking">Checking this site</string>
+    <string name="safeweb_vpn_channel">Phone filter</string>
+    <string name="safeweb_vpn_channel_detail">Resolves the names of every app through the SafeWeb lists</string>
+    <string name="safeweb_vpn_notification">Phone filter is on</string>
+    <string name="safeweb_vpn_notification_detail">Blocked names fail in every app on the phone</string>
+    <string name="safeweb_vpn_session">SafeWeb filter</string>
+    <string name="safeweb_vpn_row">Filter the whole phone</string>
+    <string name="safeweb_vpn_state_on">On</string>
+    <string name="safeweb_vpn_state_off">Off</string>
+    <string name="safeweb_vpn_state_replaced">Off: another app took the VPN slot</string>
+    <string name="safeweb_vpn_state_failed">Off: could not start</string>
+    <string name="safeweb_vpn_detail">Names are resolved for every app through the same lists this browser uses. A blocked name fails at once, the way a typo does.</string>
 </resources>

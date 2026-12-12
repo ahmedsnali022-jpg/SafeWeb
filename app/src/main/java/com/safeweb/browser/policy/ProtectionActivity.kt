@@ -78,6 +78,7 @@ class ProtectionActivity : AppCompatActivity() {
         title()
         tableCard()
         passwordSection()
+        vpnSection()
         waitingRow()
         blockedSection()
         allowedSection()
@@ -140,6 +141,51 @@ class ProtectionActivity : AppCompatActivity() {
         column.addView(label(String.format(Locale.US, "%,d", value), 16, true, Gravity.CENTER))
         column.addView(label(caption, 12, false, Gravity.CENTER))
         return column
+    }
+
+    /**
+     * The phone-wide filter, first thing on the screen: if it is off he should not have to go
+     * looking for the reason.
+     */
+    private fun vpnSection() {
+        val card = card()
+        val state = SafeWebVpnService.state(this)
+        val stateText = when (state) {
+            SafeWebVpnService.STATE_ON -> getString(R.string.safeweb_vpn_state_on)
+            SafeWebVpnService.STATE_REPLACED -> getString(R.string.safeweb_vpn_state_replaced)
+            SafeWebVpnService.STATE_FAILED -> getString(R.string.safeweb_vpn_state_failed)
+            else -> getString(R.string.safeweb_vpn_state_off)
+        }
+        card.addView(
+            row(getString(R.string.safeweb_vpn_row), stateText) {
+                val prepare = android.net.VpnService.prepare(this)
+                if (prepare != null) {
+                    startActivityForResult(prepare, VPN_REQUEST)
+                } else {
+                    SafeWebVpnService.start(this)
+                    recreate()
+                }
+            }
+        )
+        card.addView(
+            TextView(this).apply {
+                text = getString(R.string.safeweb_vpn_detail)
+                setPadding(0, 0, 0, 24)
+            }
+        )
+        root.addView(card)
+    }
+
+    private companion object {
+        const val VPN_REQUEST = 4201
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == VPN_REQUEST && resultCode == RESULT_OK) {
+            SafeWebVpnService.start(this)
+            recreate()
+        }
     }
 
     private fun passwordSection() {
