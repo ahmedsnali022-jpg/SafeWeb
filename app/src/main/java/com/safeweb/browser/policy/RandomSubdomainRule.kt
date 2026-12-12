@@ -61,6 +61,12 @@ object RandomSubdomainRule {
         val digits = label.count { it.isDigit() }
         val letters = label.count { it.isLetter() }
         if (digits < MIN_DIGITS || letters < MIN_LETTERS) return null
+        // A person puts the number at the end: shop2024, account123. A generated token mixes
+        // them, so a digit has to appear before the last letter, which is what keeps
+        // "myaccount2024" out of this rule.
+        val lastLetter = label.indexOfLast { it.isLetter() }
+        if (lastLetter <= 0) return null
+        if (label.substring(0, lastLetter).none { it.isDigit() }) return null
         // A word has vowels in it. A generated token usually does not.
         val vowels = label.count { it == 'a' || it == 'e' || it == 'i' || it == 'o' || it == 'u' }
         if (vowels.toDouble() / letters > MAX_VOWEL_RATIO) return null
