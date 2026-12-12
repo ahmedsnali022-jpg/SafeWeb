@@ -113,6 +113,13 @@ enum class NavBlockReason {
     OBJECT_STORAGE,
 
     /**
+     * A bait word in front of a domain that has nothing to do with it: the shape of a proxy
+     * front. Permanent, with the other proxy classes, because a password he holds himself is
+     * only a speed bump at the moment he is least able to refuse it.
+     */
+    BAIT_WORD,
+
+    /**
      * The page wrote almost nothing of its own and pulls its scripts or frames from a host
      * nobody vetted: a shell around content fetched elsewhere, or a page that paints its
      * text instead of writing it. Decided after load, from the rendered page.
@@ -200,6 +207,9 @@ class BrowserPolicy(
         // The generated-label rule is asked only about a host nothing else knows, so a service
         // that hands out random subdomains under its own listed domain is never touched.
         if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) return Decision.BLOCK
+        // A bait word in front of a stranger's domain. Asked about a host nothing else knows,
+        // so a real service on its own listed domain is never touched.
+        if (!explicitlyAllowed(host, false) && BaitWordRule.hit(host) != null) return Decision.BLOCK
         // One adult list flagging a site is a decision, not a setting: a stored allow does
         // not open it, and nothing on the block page can make one. The password gives a
         // short pass that is never written down.
@@ -247,6 +257,9 @@ class BrowserPolicy(
         if (nameMatched(host)) return NavBlockReason.ADULT_NAME
         if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) {
             return NavBlockReason.RANDOM_SUBDOMAIN
+        }
+        if (!explicitlyAllowed(host, false) && BaitWordRule.hit(host) != null) {
+            return NavBlockReason.BAIT_WORD
         }
         if (essentials.matches(host)) return NavBlockReason.NONE
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING

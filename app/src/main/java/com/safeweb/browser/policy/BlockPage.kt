@@ -119,6 +119,14 @@ object BlockPage {
                     "دي استضافة مشتركة مفتوحة، أي حد يقدر ينشر صفحة تحت دومين حد تاني. الصفحات " +
                             "على الاستضافة المشتركة مش بتفتح في المتصفح ده أبدا."
                 )
+            reason == NavBlockReason.BAIT_WORD ->
+                t(
+                    "This address puts a word in front of a domain that has nothing to do with " +
+                            "it, which is how these lists dress up a link. There is no way past " +
+                            "this page.",
+                    "العنوان ده بيحط كلمة قدام دومين ملهاش علاقة بيها، ودي طريقة القوايم دي في " +
+                            "تزيين اللينكات. مفيش طريق يتعدى الصفحة دي."
+                )
             reason == NavBlockReason.OBJECT_STORAGE ->
                 t(
                     "This page is served from file storage, not from a website. A bucket hands " +
@@ -155,6 +163,7 @@ object BlockPage {
             reason == NavBlockReason.WORD ||
             reason == NavBlockReason.SHELL ||
             reason == NavBlockReason.OBJECT_STORAGE ||
+            reason == NavBlockReason.BAIT_WORD ||
             reason == NavBlockReason.SHARED_HOSTING
 
         val actions = StringBuilder()
@@ -425,8 +434,8 @@ $timer
 
     private fun noticeHtml(host: String, url: String, reason: NavBlockReason): String {
         val title = when (reason) {
-            NavBlockReason.HARD_BLOCKED, NavBlockReason.ADULT_NAME, NavBlockReason.RANDOM_SUBDOMAIN ->
-                t("Blocked for good", "محجوب نهائي")
+            NavBlockReason.HARD_BLOCKED, NavBlockReason.ADULT_NAME, NavBlockReason.RANDOM_SUBDOMAIN,
+            NavBlockReason.BAIT_WORD -> t("Blocked for good", "محجوب نهائي")
             NavBlockReason.PROXY, NavBlockReason.SHELL, NavBlockReason.OBJECT_STORAGE ->
                 t("Closed", "اتقفل")
             NavBlockReason.SHARED_HOSTING -> t("Shared hosting", "استضافة مشتركة")
@@ -440,6 +449,7 @@ $timer
             NavBlockReason.PROXY -> t("This address fetches pages from somewhere else.", "العنوان ده بيجيب الصفحات من مكان تاني.")
             NavBlockReason.SHELL -> t("This page was made somewhere else.", "الصفحة دي اتعملت في مكان تاني.")
             NavBlockReason.OBJECT_STORAGE -> t("This page is served from file storage.", "الصفحة دي بتتحمّل من تخزين ملفات.")
+            NavBlockReason.BAIT_WORD -> t("This address has a bait word in front of an unknown domain.", "العنوان ده فيه كلمة طعم قدام دومين مش معروف.")
             NavBlockReason.SHARED_HOSTING -> t("Anyone can publish under this domain.", "أي حد يقدر ينشر تحت الدومين ده.")
             NavBlockReason.SCHEME -> t("This link does not open a web page, and SafeWeb does not hand it to another app.", "الرابط ده مش صفحة ويب، و SafeWeb مش بيسلمه لتطبيق تاني.")
             NavBlockReason.WORD -> t("The page contains a blocked word.", "الصفحة فيها كلمة ممنوعة.")

@@ -20,15 +20,27 @@ Asked in this order. The first line that answers decides the page.
    asks for (`/uv/uv.config.js`, `/bare/v3/`, and the rest), on the page and on its files.
    Permanent.
 7. **Blocked words** (`KeywordFilter`). The page text contained a blocked word.
-8. **Shared hosting** (`shared-hosting-h64.bin`). A host where anyone can publish, so the
+8. **The bait-word rule** (`BaitWordRule`). A bait word (education, help, games, unblocked,
+   exams, portal and the rest of the vocabulary) as the leftmost label of a domain that has
+   nothing to do with it. Permanent, with the proxy classes, and the reason it is not one of
+   the soft rules is the reason the hard classes exist: he holds the password himself, so a
+   password route is only a speed bump at the exact moment he is least able to refuse it. A
+   legitimate site that trips this goes on the allowlist in the next build. That trade was
+   made deliberately. The allowlist, the essentials and the vetted namespaces are asked first,
+   so classroom.google.com, help.github.com, learn.microsoft.com and education.gov.eg are
+   never touched.
+9. **The object-storage class** (`ObjectStorageRule`). Decided after load, on the response
+   content type: a bucket that serves a web page is closed for good, an object download or an
+   asset on the same bucket is not touched. Main frame only.
+10. **Shared hosting** (`shared-hosting-h64.bin`). A host where anyone can publish, so the
    address alone proves nothing.
-9. **The allowlist** (`safe-domains-h64.bin`) and **the essentials** (`essentials-h64.bin`):
+11. **The allowlist** (`safe-domains-h64.bin`) and **the essentials** (`essentials-h64.bin`):
    open. The essentials also carry the government and university namespaces in
    `vetted-namespaces.txt`.
-10. **The known-sites table** (`known-h64.bin`, built by `tools/build-known.py`): open. This is
+12. **The known-sites table** (`known-h64.bin`, built by `tools/build-known.py`): open. This is
     the popularity layer and it decides only the default. It sits below every class above and
     can never reopen one.
-11. **Everything else**: blocked at the password page. Opening it with the password writes it
+13. **Everything else**: blocked at the password page. Opening it with the password writes it
     to the allowlist, so it stays open.
 
 ## Rules that cross the chain
