@@ -203,7 +203,8 @@ class PolicyGate(context: Context) {
                 // A site on no list does not open on the first ask: it enters a short wait,
                 // and the page says how long is left. Nothing of the site loads meanwhile.
                 if (reason == NavBlockReason.NOT_LISTED) {
-                    lock.startUnlistedWait(host)
+                    // Default deny: a site on no list does not open itself after a wait any
+                    // more. The password is the way in, and it is remembered.
                     return htmlResponse(page(host, uri, reason))
                 }
                 // Flagged by one adult list: the password opens it for one short window and
@@ -264,7 +265,7 @@ class PolicyGate(context: Context) {
         host = host,
         url = uri.toString(),
         reason = reason,
-        countdownMs = maxOf(lock.countdownRemaining(host), lock.unlistedWaitRemaining(host)),
+        countdownMs = lock.countdownRemaining(host),
         hasPassword = lock.hasPassword(),
         tampered = lock.tampered(),
         detail = detail,

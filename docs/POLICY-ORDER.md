@@ -57,8 +57,10 @@ encrypted file outside app data whose name is derived from the device identifier
 Clear storage the app finds it, checks the tag and restores before the first screen. Any
 failure comes up locked rather than open.
 
-## Waiting is being removed
+## Waiting is gone
 
-The unlisted wait and the shorten-the-wait lever are going, because with default deny a wait
-is a door that opens itself after a chosen number of hours without a password. The password
-route and the check button are what remain.
+The unlisted wait and the shorten-the-wait lever are out, because with default deny a wait is a
+door that opens itself after a chosen number of hours without a password. `PolicyGate` no
+longer starts a wait and no longer honours a stored one, the block page no longer promises
+one, and the picker is out of Protection. What remains is the password route, which is
+remembered, and the check button, which only appears where it can pass.

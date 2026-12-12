@@ -140,6 +140,8 @@ class BrowserPolicy(
     adultNameTerms: List<String>,
     /** The ad list: subresources only, asked after essentials and the allowlist. */
     adsFile: File? = null,
+    /** The known-sites table: the popularity layer. Below every class, above the password. */
+    knownFile: File? = null,
 ) {
     private val hardBlock = noExceptionFiles.map { HashTable(it) }
     private val allow = HashTable(allowFile)
@@ -158,6 +160,7 @@ class BrowserPolicy(
     val arabCctlCount: Int = (arabCctlFile.length() / 8).toInt()
     val nameRuleAllowCount: Int = (nameRuleAllowFile.length() / 8).toInt()
     val adsCount: Int = (adsFile?.length() ?: 0L).let { (it / 8).toInt() }
+    val knownCount: Int = (knownFile?.length() ?: 0L).let { (it / 8).toInt() }
 
     /** The no-exception tables, checked on every single request. */
     fun hardBlocked(host: String): Boolean = hardBlock.any { it.matches(host) }
@@ -200,6 +203,10 @@ class BrowserPolicy(
         if (sharedHosting.matches(host)) return Decision.BLOCK
         if (arabCctl.matches(host)) return Decision.ALLOW
         if (allow.matches(host)) return Decision.ALLOW
+        // The popularity layer: it decides only the default, and it sits below every class
+        // above. Shared hosting has already answered BLOCK by the time this runs, so a
+        // known site on a platform that hands out subdomains does not open the space.
+        if (known.matches(host)) return Decision.ALLOW
         return Decision.BLOCK
     }
 
@@ -209,6 +216,7 @@ class BrowserPolicy(
      * everywhere: this is the question the subresource rule and the page inspector ask.
      */
     private val ads: HashTable? = adsFile?.let { HashTable(it) }
+    private val known = knownFile?.let { HashTable(it) }
 
     /**
      * True when this host is on the ad list. Only ever asked about a subresource: a host that
@@ -237,6 +245,7 @@ class BrowserPolicy(
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
         if (arabCctl.matches(host)) return NavBlockReason.NONE
         if (allow.matches(host)) return NavBlockReason.NONE
+        if (known.matches(host)) return NavBlockReason.NONE
         return NavBlockReason.NOT_LISTED
     }
 }

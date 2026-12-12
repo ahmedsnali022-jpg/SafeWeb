@@ -35,6 +35,8 @@ object DomainPolicy {
     const val ALLOWLIST = "safe-domains-h64.bin"
     const val SHARED_HOSTING = "shared-hosting-h64.bin"
     const val ESSENTIALS = "essentials-h64.bin"
+    /** The known-sites table: what opens by default. Built by tools/build-known.py. */
+    const val KNOWN = "known-h64.bin"
     const val ARAB_CCTL = "arab-cctl-h64.bin"
     const val NAME_RULE_ALLOW = "name-rule-allow-h64.bin"
     const val ADULT_NAME_TERMS = "adult-name-terms.txt"
@@ -45,6 +47,7 @@ object DomainPolicy {
         val noException: List<String>,
         val allow: String,
         val essentials: String,
+        val known: String,
         val sharedHosting: String,
         val arabCctl: String,
         val nameRuleAllow: String,
@@ -53,7 +56,7 @@ object DomainPolicy {
         val version: String,
     ) {
         fun all(): List<String> =
-            (noException + allow + essentials + sharedHosting + arabCctl + nameRuleAllow + adultSuspect)
+            (noException + allow + essentials + known + sharedHosting + arabCctl + nameRuleAllow + adultSuspect)
                 .distinct()
     }
 
@@ -93,6 +96,7 @@ object DomainPolicy {
                 allowFile = File(dir, classes.allow),
                 sharedHostingFile = File(dir, classes.sharedHosting),
                 essentialsFile = File(dir, classes.essentials),
+                knownFile = File(dir, classes.known),
                 arabCctlFile = File(dir, classes.arabCctl),
                 nameRuleAllowFile = File(dir, classes.nameRuleAllow),
                 adultSuspectFile = classes.adultSuspect.firstOrNull()?.let { File(dir, it) },
@@ -132,6 +136,7 @@ object DomainPolicy {
             noException = list("noException", HARD_BLOCK),
             allow = list("allow", ALLOWLIST).first(),
             essentials = list("essentials", ESSENTIALS).first(),
+            known = list("known", KNOWN).first(),
             sharedHosting = list("sharedHosting", SHARED_HOSTING).first(),
             arabCctl = list("arabCctl", ARAB_CCTL).first(),
             nameRuleAllow = list("nameRuleAllow", NAME_RULE_ALLOW).first(),

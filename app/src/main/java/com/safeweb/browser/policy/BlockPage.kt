@@ -130,10 +130,10 @@ object BlockPage {
                             "في مكان تاني، فاتقفلت. مفيش طريق يتعدى الصفحة دي."
                 )
             else -> t(
-                "This site is on no list yet, so it does not open on the first ask. The wait is " +
-                        "running: when it ends the site opens. Nothing has loaded meanwhile.",
-                "الموقع ده لسه مش في أي قائمة، فمش بيفتح من أول طلب. العد شغال، ولما يخلص " +
-                        "الموقع هيفتح. مفيش حاجة اتحملت في الوقت ده."
+                "This site is not on the known list, so it does not open by itself. Enter the " +
+                        "password once and it opens, and stays open after that.",
+                "الموقع ده مش في قايمة المعروف، فمش بيفتح لوحده. ادخل كلمة السر مرة واحدة " +
+                        "وهيفتح، وهيفضل مفتوح بعد كده."
             )
         }
 

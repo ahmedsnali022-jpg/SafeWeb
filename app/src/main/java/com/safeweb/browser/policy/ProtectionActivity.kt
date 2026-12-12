@@ -147,17 +147,10 @@ class ProtectionActivity : AppCompatActivity() {
         card.addView(row(getString(R.string.prot_change_password), getString(R.string.prot_password_detail)) {
             changePassword()
         })
-        // The wait on a site that is on no list at all. A short list of choices in hours and
-        // days, never a free field: a field is a way to type one minute. Behind the password,
-        // because shortening this wait is the whole trick the wait exists to prevent.
-        card.addView(
-            row(
-                getString(R.string.prot_unlisted_wait),
-                humanWait(lock.unlistedWaitMinutes()),
-            ) {
-                askPassword { pickUnlistedWait() }
-            }
-        )
+        // The unlisted wait used to live here. It is gone: with default deny a wait is a door
+        // that opens itself after a chosen number of hours with no password, and the password
+        // is now the only way in. The picker, its strings and LockState's wait bookkeeping are
+        // dead until the next pass removes them outright.
         root.addView(card)
     }
 

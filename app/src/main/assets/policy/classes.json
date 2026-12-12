@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.11.6",
+  "version": "2026.12.12.1",
   "noException": [
     "hard-block-h64.bin"
   ],
@@ -23,5 +23,8 @@
   ],
   "ads": [
     "ads-h64.bin"
+  ],
+  "known": [
+    "known-h64.bin"
   ]
 }
