@@ -138,11 +138,14 @@ object BlockPage {
             )
         }
 
+        // Shared hosting is in this set because its own notice already says pages there never
+        // open, and it was the only page still being offered the wait and the password.
         val blockedHard = reason == NavBlockReason.HARD_BLOCKED ||
             reason == NavBlockReason.ADULT_NAME ||
             reason == NavBlockReason.PROXY ||
             reason == NavBlockReason.WORD ||
-            reason == NavBlockReason.SHELL
+            reason == NavBlockReason.SHELL ||
+            reason == NavBlockReason.SHARED_HOSTING
 
         val actions = StringBuilder()
         if (decision || suspect) {

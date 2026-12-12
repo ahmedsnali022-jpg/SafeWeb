@@ -151,14 +151,24 @@ class ProtectionActivity : AppCompatActivity() {
             row(
                 getString(R.string.prot_wait_length),
                 getString(R.string.prot_days, lock.countdownMinutes() / (24 * 60)),
-            ) { pickMinutes(R.string.prot_wait_length, lock.countdownMinutes(), 7 * 24 * 60, 30 * 24 * 60) { minutes -> lock.setCountdownMinutes(minutes) } }
+            ) {
+                // Behind the password: this row is the length of the wait, and shortening it
+                // is the whole trick the wait exists to prevent.
+                askPassword {
+                    pickMinutes(R.string.prot_wait_length, lock.countdownMinutes(), 7 * 24 * 60, 30 * 24 * 60) { minutes -> lock.setCountdownMinutes(minutes) }
+                }
+            }
         )
         // The ten-minute unlisted wait, so he can change it without anyone's help.
         card.addView(
             row(
                 getString(R.string.prot_unlisted_wait),
                 getString(R.string.prot_minutes, lock.unlistedWaitMinutes()),
-            ) { pickMinutes(R.string.prot_unlisted_wait, lock.unlistedWaitMinutes(), 1, 1440) { minutes -> lock.setUnlistedWaitMinutes(minutes) } }
+            ) {
+                askPassword {
+                    pickMinutes(R.string.prot_unlisted_wait, lock.unlistedWaitMinutes(), 1, 1440) { minutes -> lock.setUnlistedWaitMinutes(minutes) }
+                }
+            }
         )
         root.addView(card)
     }
@@ -193,14 +203,17 @@ class ProtectionActivity : AppCompatActivity() {
         for (entry in entries) {
             card.addView(
                 row(entry.domain, getString(R.string.prot_added, entry.added)) {
-                    AlertDialog.Builder(this)
-                        .setMessage(getString(R.string.prot_remove_confirm, entry.domain))
-                        .setPositiveButton(R.string.prot_remove) { _, _ ->
-                            blocks.remove(entry.domain)
-                            build()
-                        }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
+                    // Behind the password: removing his own block is opening a site he closed.
+                    askPassword {
+                        AlertDialog.Builder(this)
+                            .setMessage(getString(R.string.prot_remove_confirm, entry.domain))
+                            .setPositiveButton(R.string.prot_remove) { _, _ ->
+                                blocks.remove(entry.domain)
+                                build()
+                            }
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                    }
                 }
             )
         }
