@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-12T20:35:00Z",
- "entries": 67997,
- "bytes": 543976,
- "sha256": "8230675cc6c68855a01bcfb52e1c82cf0ed1b137019f92505127d992ac068461",
+ "entries": 67839,
+ "bytes": 542712,
+ "sha256": "983c41414fcc1295ed8ba58d05edd124ff3271d097a2f5e0e55203804c738693",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -29,7 +29,8 @@
    "hard": 41,
    "hosting": 7,
    "ut1": 1
-  }
+  },
+  "shared_hosting_overlap_removed": 158
  },
  "not_included": {
   "majestic_million": {

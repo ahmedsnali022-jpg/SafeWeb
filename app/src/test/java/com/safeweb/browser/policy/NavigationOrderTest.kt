@@ -19,7 +19,10 @@ class NavigationOrderTest {
     private fun table(vararg hosts: String): File {
         val file = File.createTempFile("policy-order", ".bin")
         file.deleteOnExit()
-        val values = hosts.map { DomainHash.of(it) }.distinct().sorted()
+        // The table is sorted as unsigned 64-bit, so the test data has to be too: a plain
+        // sorted() puts the negative Longs first and the lookup then misses half the table.
+        val values = hosts.map { DomainHash.of(it) }.distinct()
+            .sortedWith(compareBy { it xor Long.MIN_VALUE })
         val buffer = ByteBuffer.allocate(values.size * 8).order(ByteOrder.LITTLE_ENDIAN)
         values.forEach { buffer.putLong(it) }
         file.writeBytes(buffer.array())
