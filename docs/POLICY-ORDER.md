@@ -1,5 +1,49 @@
 # The policy order, in one place
 
+## The five rules, and the order they are applied in
+
+These come from him in his own words and they outrank any convenience below. The rest of this
+document is how they are implemented; if a change cannot be squared with one of these, the
+change is wrong.
+
+1. **Nothing opens without the password unless its parsed host is already trusted, and the URL
+   has passed the proxy checks first.** The vetted namespaces and the essentials are the only
+   automatic routes, the proxy checks run before either of them, and the host is parsed from
+   the URL rather than taken from the page.
+2. **Nothing the page says about itself can open it.** The schema type, the title, a link to a
+   vetted domain and any other self-declared kind are hints for the UI only. `SiteKindRule`
+   reads them to label a page, never to open one: automatic opening depends on
+   `SiteKindRule.hostIsVetted` alone.
+3. **A trusted host does not make a trusted URL.** A URL that carries another URL in a
+   parameter, a scheme inside a path segment, a known redirect shape, a translate shape, or a
+   known proxy path is a proxy whatever the host is, including our own and including Google's.
+   The proxy checks are therefore never relaxed for an allowed host: the carrier allowance that
+   used to skip the URL-box test for an allowed host was removed on 2026-12-12, because it let
+   an allowed domain fetch anything through `?u=`, `?url=`, `?_proxurl=` or `?quest=`.
+4. **Only a verified password writes the allow list.** `LockState.allowHost` takes a
+   `PasswordProof` and refuses to write without one. Dismissing a card writes nothing. Opening
+   something for the session (`revealForThisSession`) writes nothing and does not survive a
+   restart. No rule, no page and no inspector verdict may write an allow.
+5. **The same refusal always produces the same surface.** One refusal, one surface, and it is
+   the options page. Two surfaces for one decision is how a card came to be shown over a site
+   that opened anyway on 2026-12-12.
+
+### The acceptance test for every automatic route
+
+Before any route that opens a page without a password is added, ask whether allowing that
+domain could be a proxy door. If it could, the route is wrong, however trusted the name is.
+Google Translate is the standing example: `translate.goog` is a real Google service that
+renders an arbitrary page, so "the host is vetted" was never the whole rule.
+
+| Rule | Enforced in | State |
+| --- | --- | --- |
+| 1 | `PolicyGate.navigationVerdict`, `SmartCookieWebClient` vetted auto-open | enforced |
+| 2 | `SiteKindRule.hostIsVetted`, `SiteKindRule.publicService` | enforced |
+| 3 | `ProxySignatureRule`, `ProxyClass.classify` | enforced for named parameters, scheme-in-path, translate and known proxy paths |
+| 4 | `LockState.allowHost(proof)`, `revealForThisSession` | enforced |
+| 5 | `BlockPage.noticeJs` versus `BlockPage.html` | **not yet**: a refused link shows the bottom card, a refused navigation shows the full page |
+
+
 This is the decision chain as it runs, in the order it runs, written down so the next change
 does not have to be reconstructed from the code. `SafeDomainTable.navigationDecision` is the
 function that implements it; `PolicyGate.navigationVerdict` is what calls it for a top-level
