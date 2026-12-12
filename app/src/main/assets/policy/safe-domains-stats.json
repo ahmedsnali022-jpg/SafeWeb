@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-12T20:34:00Z",
- "entries": 67994,
- "bytes": 543952,
- "sha256": "745b350a386254ec13722d4c5a99a90d447029b68aef44f4a9e3c73d806bd6e1",
+ "built": "2026-12-12T20:35:00Z",
+ "entries": 67997,
+ "bytes": 543976,
+ "sha256": "8230675cc6c68855a01bcfb52e1c82cf0ed1b137019f92505127d992ac068461",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -13,36 +13,34 @@
    "services": 1,
    "religious": 1
   },
-  "institutional_hand_checked": [
-   "nrea.gov.eg",
-   "egyptianbanks.com",
-   "cairo-airport.com",
-   "azhar.eg"
-  ],
+  "institutional_total": 21471,
   "popular_and_filtered": {
    "tranco_5635N": 47977,
-   "similarweb_category_rankings": 1209
+   "similarweb_category_rankings": 1246
   },
-  "institutional_total": 21471
+  "release_download_chain": [
+   "objects.githubusercontent.com",
+   "release-assets.githubusercontent.com"
+  ]
  },
  "subtracted": {
   "curated": {},
   "similarweb": {
-   "hard": 40,
-   "hosting": 4,
+   "hard": 41,
+   "hosting": 7,
    "ut1": 1
   }
  },
  "not_included": {
   "majestic_million": {
-   "reason": "popularity list; adds 934,028 names no other source had, which would take the allowlist to 1,005,127. Left out by the owner's decision that the list is every genuinely safe site, not a million popular ones.",
+   "reason": "popularity list; would take the allowlist to 1,005,127. Left out by the owner's decision that the list is every genuinely safe site.",
    "would_add": 934028
   }
  },
  "sources": {
-  "tranco": "Tranco list 5635N, 2026-12-11, via tools/build-known.py",
-  "similarweb": "public per-category rankings, top 50 per list, 40 lists, November and December 2026 editions",
-  "ut1_subtract": "https://dsi.ut-capitole.fr/blacklists/ adult, redirector, strict_redirector, strong_redirector, gambling, vpn"
+  "tranco": "Tranco list 5635N, 2026-12-11",
+  "similarweb": "public per-category rankings, top 50 per list, 41 lists, November and December 2026 editions",
+  "ut1_subtract": "https://dsi.ut-capitole.fr/blacklists/"
  },
  "similarweb_lists": [
   {
@@ -72,6 +70,11 @@
   },
   {
    "url": "https://www.similarweb.com/top-websites/computers-electronics-and-technology/",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "https://www.similarweb.com/top-websites/computers-electronics-and-technology/programming-and-developer-software/",
    "date": "December 1, 2026",
    "count": 50
   },
