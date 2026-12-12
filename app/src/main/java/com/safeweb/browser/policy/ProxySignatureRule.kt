@@ -36,6 +36,13 @@ object ProxySignatureRule {
         "/uv/service/",
         "/scramjet/scramjet.js",
         "/scramjet/scramjet.wasm",
+        "/scramjet/controller.sw.js",
+        "/scramjet.all.js",
+        // Rammerhead and hammerhead ship these names in their own bundle; none is a word an
+        // ordinary site puts in a path.
+        "/hammerhead.js",
+        "/worker-hammerhead.js",
+        "/transport-worker.js",
         "/controller/controller.inject.js",
         "/controller/controller.api.js",
         "/~/sj/",
@@ -55,6 +62,8 @@ object ProxySignatureRule {
         "/bare/v2/",
         "/bare/v3/",
         "/wisp/",
+        // Womginx sets its own cookie from this path.
+        "/womginxaddcookie/",
     )
 
     /** Named parameters that carry a proxied target. Each still has to hold an absolute URL. */

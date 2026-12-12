@@ -38,6 +38,12 @@ class ProxySignatureRuleTest {
         // CGIProxy: the target is in the path with no scheme, which is why it needs its own rule.
         "https://thin.example/nph-proxy.cgi/0000/http/example.com/",
         "https://thin.example/nph-proxy.pl/0000/http/example.com/",
+        // Framework internals that no ordinary site puts in a path.
+        "https://thin.example/scramjet/controller.sw.js",
+        "https://thin.example/hammerhead.js",
+        "https://thin.example/worker-hammerhead.js",
+        "https://thin.example/transport-worker.js",
+        "https://thin.example/womginxaddcookie/123/https%3A%2F%2Fexample.com",
     )
 
     private val ordinary = listOf(

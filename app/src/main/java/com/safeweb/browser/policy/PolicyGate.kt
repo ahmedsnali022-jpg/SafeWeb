@@ -274,6 +274,9 @@ class PolicyGate(context: Context) {
         if (userBlocks.blocks(host)) return NavBlockReason.HARD_BLOCKED
         if (policy.hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
         if (lock.isPermanentlyBlocked(host)) return NavBlockReason.HARD_BLOCKED
+        // The platform a proxy is built on, refused as a page. Asked here and nowhere else, so
+        // a script or an image a real site loads from the same host is untouched.
+        if (ProxyPlatformRule.hit(host) != null) return NavBlockReason.PROXY
         // The proxy signature shapes: a scheme in a path, a stock asset path, a control or
         // transport endpoint, or a named parameter holding an absolute URL. Asked before any
         // allowance, because a proxied page is not the site it claims to be.

@@ -1,0 +1,60 @@
+package com.safeweb.browser.policy
+
+import java.util.Locale
+
+/**
+ * The platforms a proxy is built on, and the free-subdomain providers the lists rotate through.
+ *
+ * His decision, 2026-12-12: close the site the proxy is built on, not only the proxy. A proxy
+ * served as a static file from a developer platform needs no stock path and defines nothing
+ * until it runs, so the address of the platform is the only thing left that can be refused
+ * before it loads.
+ *
+ * This blocks pages, not assets. A script, font or image that a real site loads from one of
+ * these hosts still loads, because closing the asset would break ordinary pages and buy nothing
+ * against a proxy: what has to be refused is the document. The rule is asked on the navigation
+ * and nowhere else, which is what keeps those two apart.
+ */
+object ProxyPlatformRule {
+
+    /**
+     * Platforms that host a proxy as a file: a single HTML page, an SVG, a bundle. Each was
+     * seen serving one in the 2026-12-12 sweep.
+     */
+    private val PLATFORMS = listOf(
+        // developer playgrounds and static hosts
+        "codepen.io", "playcode.io", "codesandbox.io", "codehs.me", "jsdelivr.net",
+        "statically.io", "esm.sh", "unpkg.com", "githack.com", "bitbucket.io", "fleek.co",
+        "edgeone.app", "canva.site", "supabase.co", "b-cdn.net", "cloudflare.net", "fastly.net",
+        "netlify.app", "vercel.app", "pages.dev", "github.io", "gitlab.io", "surge.sh",
+        "repl.co", "glitch.me", "onrender.com", "neocities.org", "wixsite.com", "weebly.com",
+        "web.app", "firebaseapp.com", "byethost33.com",
+        // free subdomain and dynamic-DNS providers the proxy lists rotate through
+        "ipv64.net", "ipv64.de", "wan64.de", "nas64.de", "ooguy.com", "free.nf", "us.to",
+        "dedyn.io", "dns.navy", "dyndns.berlin", "eu.org", "info.gf", "qzz.io", "segso.net",
+        "nip.io", "ipq.co", "local-ip.co", "local-ip.sh", "traefik.me", "devns.me", "qip.sh",
+        "hop.sh", "buglloc.com", "nar0.com", "tcadmin.net", "cprapid.com", "sslip.io",
+        "xip.io", "lvh.me", "vcap.me", "localtest.me", "srv.us",
+        // The same providers under their own second-level names, all of them seen in the sweep
+        // with a proxy on a random subdomain: one company runs the whole 64.de family.
+        "home64.de", "vpn64.de", "lan64.de", "iot64.de", "any64.de", "root64.de", "route64.de",
+        "api64.de", "dns64.de", "dynipv6.de", "udp64.de", "tcp64.de",
+        "camdvr.org", "laviewddns.com", "uk.to", "bsfa.info", "stormkit.dev",
+        // The last free-subdomain providers the sweep still found serving a proxy front end.
+        "srv64.de", "megasrv.de", "ix.tc", "f5.si", "k.vu", "com.de",
+        // A developer platform that hosted a whole proxy app as a public repl.
+        "replit.com", "repl.it",
+    )
+
+    /** The platform this host is built on, or null when it is on none of them. */
+    fun hit(host: String): String? {
+        var h = host.lowercase(Locale.US).trimEnd('.')
+        if (h.isEmpty()) return null
+        while (true) {
+            if (h in PLATFORMS) return h
+            val dot = h.indexOf('.')
+            if (dot < 0) return null
+            h = h.substring(dot + 1)
+        }
+    }
+}
