@@ -17,7 +17,7 @@ The tables above are from the build times listed, not from this commit.
 
 Shipped binaries (entries = bytes / 8):
   ads-h64.bin                 234,638 entries      1,877,104 B
-  adult-confirmed-h64.bin    881 entries      7,048 B
+  adult-confirmed-h64.bin    906 entries      7,248 B
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
@@ -25,7 +25,7 @@ Shipped binaries (entries = bytes / 8):
   name-rule-allow-h64.bin          17 entries            136 B
   safe-domains-h64.bin        959,439 entries      7,675,512 B
   shared-hosting-h64.bin        4,736 entries         37,888 B
-  total                                           25,173,528 B
+  total                                           25,173,728 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -112,7 +112,7 @@ sha256:
   9d1123872ee0e46c62fa7d2d8a3eb73e1e6f430cc49c4b69c8849668e95882c0     1877104  tables/ads-h64.bin
   ce9a69a3be54e8e21f243222a26fdc93b59cc10d6d58ba4e3ac03fa742e7365a     2386191  tables/ads-stats.json
   2a7fa11f4fa208f6a24566513f824f2bdefde087204a6de292a1eaa9ea41d9c3     4716276  tables/ads.txt
-  e9340b9bc8aa75cf68b4c04a611dbd6233bf0aec5c4e56162741fcb4520ac3ae   7048  tables/adult-confirmed-h64.bin
+  1a5824f8609671733159e0b69115f7679d44b7776ffbd867350214661d997dcd   7248  tables/adult-confirmed-h64.bin
   dbf3ab4e7e619beadddc932d2924afc15a28014fdf18456b06396d253af77563         540  tables/adult-confirmed-stats.json
   1d82d3bcdf60960b3d8dcc46054355bdea2fe1cdf9909c6fc11b998a8cb4ad7b       12279  tables/adult-confirmed.txt
   99b4b2420a50f6a7399ee0037fc21a79d3af9a7cb8830147e6de193e192aed88       29200  tables/adult-suspect-h64.bin
