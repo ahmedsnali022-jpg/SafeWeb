@@ -29,9 +29,9 @@ Shipped binaries (entries = bytes / 8):
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,195 entries      15,017,560 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin        68,043 entries       544,344 B
+  safe-domains-h64.bin        68,044 entries       544,352 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   18,041,096 B
+  total                                   18,040,736 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -106,7 +106,7 @@ FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in 
 and --check re-verifies that every entry is still live.
 
 What the allowlist is now (2026-12-12). safe-domains is no longer a popularity list. It is
-68,043 names in two clearly separated halves. The institutionally verified half is
+68,044 names in two clearly separated halves. The institutionally verified half is
 21,471: names in registries whose own eligibility rule makes them what they are, plus four
 checked by hand. The popular-and-filtered half is 47,977 from Tranco and 1,209 from 40 public
 per-category rankings, every one of them subtracted before it was added, including the 158 Tranco names that are shared-hosting platforms and the 38 that are proxy platform families and were removed from this table on 2026-12-12. The two halves are
@@ -227,6 +227,19 @@ closed outright - the opposite of what he asked for on Pinterest and on messenge
 out of that table as of 2026-12-12; Pinterest, messenger.com and whatsapp.com are on the allowlist, so Messenger and
 WhatsApp Web open as ordinary navigations.
 
+Thin categories filled from their own sources, 2026-12-12, and what is still missing:
+- libraries: bibalex.org and darelkotob.gov.eg, from the Wikipedia articles on the Bibliotheca
+  Alexandrina and the Egyptian National Library and Archives, fetched that day.
+- weather and maps: openstreetmap.org, waze.com, accuweather.com, timeanddate.com, weather.com,
+  yr.no, admitted by name because no public per-category ranking exists for either.
+- payments and fintech: NOT filled. The source is the Central Bank of Egypt's licensed
+  payment-service-provider register, which has to be transcribed by hand the way the
+  essentials CSV was, and that is a sitting rather than a fetch. The 62 verified Egyptian banks
+  and wallets already in essentials are what covers it tonight.
+- utilities and reference beyond the two libraries: not filled. Wikidata was rate-limiting to
+  one request a minute during an outage on 2026-12-12, so its official-website records are the
+  next session's work rather than something to fight.
+
 The education and government namespaces are granted as bare entries (gov, mil, edu, ac, sch,
 k12, nhs, health, and the second-level government and education namespaces of Egypt and the
 Gulf), which is how a registry's own eligibility rule does the verifying: nobody can register
@@ -299,8 +312,8 @@ sha256:
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  1f58c6735f3982c4b55ab6a4a7debb9a526a25d1fa2357086a56d8700c3607aa    544344  tables/safe-domains-h64.bin
-  070bd136aad3cf33e094037d60dd42c81b4a517f78cd92eab9b4861e58d0b198      8467  tables/safe-domains-stats.json
+  7dc3a50fc14e081d668624bfc6f5d2089ee4777fbbaaab93e2518bf670669728    544352  tables/safe-domains-h64.bin
+  efc315c978796f7061f4f7e66c81a7c151c48000cb69edec551936e90dffbfaf      8700  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
