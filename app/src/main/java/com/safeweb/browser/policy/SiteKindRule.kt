@@ -55,6 +55,19 @@ object SiteKindRule {
         "hindutemple",
         "religiousorganization",
         "religiousplace",
+        // Money and telecom. A false block here costs him money, so the types are explicit
+        // rather than left inside "services". schema.org has no telecom type at all: those
+        // hosts are carried by the essentials table and the seed, not by this rule.
+        "bankorcreditunion",
+        "financialservice",
+        "financialproduct",
+        "paymentservice",
+        "depositaccount",
+        "loanorcredit",
+        "creditcard",
+        "moneytransfer",
+        "currencyconversionservice",
+        "automatedtellermachine",
     )
 
     private val VETTED_SUFFIXES = listOf(".gov", ".edu", ".gov.eg", ".edu.eg", ".ac.eg", ".sci.eg", ".mil.eg")
