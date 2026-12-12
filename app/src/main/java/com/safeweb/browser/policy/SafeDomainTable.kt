@@ -223,7 +223,7 @@ class BrowserPolicy(
         // The popularity layer: it decides only the default, and it sits below every class
         // above. Shared hosting has already answered BLOCK by the time this runs, so a
         // known site on a platform that hands out subdomains does not open the space.
-        if (known.matches(host)) return Decision.ALLOW
+        if (known?.matches(host) == true) return Decision.ALLOW
         return Decision.BLOCK
     }
 
@@ -265,7 +265,7 @@ class BrowserPolicy(
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
         if (arabCctl.matches(host)) return NavBlockReason.NONE
         if (allow.matches(host)) return NavBlockReason.NONE
-        if (known.matches(host)) return NavBlockReason.NONE
+        if (known?.matches(host) == true) return NavBlockReason.NONE
         return NavBlockReason.NOT_LISTED
     }
 }
