@@ -844,4 +844,9 @@
     <string name="block_ads_cosmetic_summary">Hides ad containers served from the site itself. Turn it off on a site that breaks.</string>
     <string name="prot_timing_title">Page timing</string>
     <string name="prot_timing_empty">No page measured yet. Open a page, then come back here.</string>
+    <string name="download_done">Download complete</string>
+    <string name="download_paused">Paused</string>
+    <string name="download_pause">Pause</string>
+    <string name="download_resume">Resume</string>
+    <string name="download_cancel">Cancel</string>
 </resources>

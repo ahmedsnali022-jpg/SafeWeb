@@ -732,4 +732,9 @@
     <string name="block_ads_cosmetic_summary">بيخفي مساحات الإعلانات اللي بتيجي من نفس الموقع. اقفله لو موقع اتلخبط.</string>
     <string name="prot_timing_title">وقت تحميل الصفحة</string>
     <string name="prot_timing_empty">مفيش صفحة اتقاست لسه. افتح صفحة وارجع هنا.</string>
+    <string name="download_done">التحميل خلص</string>
+    <string name="download_paused">متوقف مؤقتاً</string>
+    <string name="download_pause">إيقاف مؤقت</string>
+    <string name="download_resume">استكمال</string>
+    <string name="download_cancel">إلغاء</string>
 </resources>
