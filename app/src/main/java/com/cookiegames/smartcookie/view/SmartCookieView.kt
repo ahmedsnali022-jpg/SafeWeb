@@ -245,6 +245,14 @@ class SmartCookieView(
         // Dark on web content: algorithmic darkening where the phone's WebView has it, which
         // leaves a site's own dark theme alone, and the older force-dark call only as fallback.
         WebDarkMode.apply(webView!!, userPreferences.darkModeExtension)
+
+        // One warm connection, for the last site he was on: the cheapest of the speed techniques
+        // and the only one that costs nothing when it is wrong. It needs a WebView, which is why
+        // it lives here and not on the start page, and it is a no-op on a metered connection or a
+        // host the policy closes.
+        runCatching {
+            com.safeweb.browser.policy.Speculative.warmLastSite(webView!!, activity)
+        }
     }
 
     fun setWhitelistIntent(a: Boolean) {

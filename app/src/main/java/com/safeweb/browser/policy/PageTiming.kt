@@ -53,6 +53,10 @@ object PageTiming {
             .apply()
     }
 
+    /** The host of the last measured page, which is the one to warm next time the app opens. */
+    fun lastHost(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(HOST, null)
+
     /** A short block of lines for the hidden readout, or null when nothing was measured yet. */
     fun last(context: Context): String? {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
