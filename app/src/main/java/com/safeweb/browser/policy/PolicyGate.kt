@@ -212,8 +212,10 @@ class PolicyGate(context: Context) {
                 // A site he allowed from the decision list opens without asking again, except
                 // a host flagged by one adult list or one whose address names adult content:
                 // neither ever opens on a stored allow.
-                if (userAllowed && !policy.isSuspect(host) && !policy.nameMatched(host)) return null
-                val reason = policy.navigationDecision(host)
+                // A stored allow is no longer a short circuit here: it is passed into the
+                // table below, which asks it after shared hosting and the hard classes, so a
+                // host he allowed (or the detector allowed) still loses to those.
+                val reason = policy.navigationDecision(host, userAllowed)
                 // A site the user blocked for good is final, whatever the allowlist says.
                 if (reason != NavBlockReason.NONE && lock.isPermanentlyBlocked(host)) {
                     return htmlResponse(page(host, uri, NavBlockReason.HARD_BLOCKED))
@@ -272,12 +274,11 @@ class PolicyGate(context: Context) {
         if (ProxySignatureRule.hit(url) != null) return NavBlockReason.PROXY
         val userAllowed = lock.isAllowed(host)
         if (lock.hasPass(host)) return null
-        if (userAllowed && !policy.isSuspect(host) && !policy.nameMatched(host)) return null
         val proxy = ProxyClass.classify(url, userAllowed) { target ->
             policy.navigationDecision(target) == NavBlockReason.NONE
         }
         if (proxy != null) return NavBlockReason.PROXY
-        val reason = policy.navigationDecision(host)
+        val reason = policy.navigationDecision(host, userAllowed)
         return if (reason == NavBlockReason.NONE) null else reason
     }
 

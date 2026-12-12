@@ -202,7 +202,7 @@ class BrowserPolicy(
     fun nameMatched(host: String): Boolean =
         !nameRuleAllow.matches(host) && AdultNameRule.hit(host, terms) != null
 
-    fun decide(host: String, isTopLevel: Boolean): Decision {
+    fun decide(host: String, isTopLevel: Boolean, userAllowed: Boolean = false): Decision {
         if (hardBlocked(host)) return Decision.BLOCK
         // The generated-label rule is asked only about a host nothing else knows, so a service
         // that hands out random subdomains under its own listed domain is never touched.
@@ -224,6 +224,10 @@ class BrowserPolicy(
         // above. Shared hosting has already answered BLOCK by the time this runs, so a
         // known site on a platform that hands out subdomains does not open the space.
         if (known?.matches(host) == true) return Decision.ALLOW
+        // His own allow, and an allow the detector wrote, are asked here and not earlier: a
+        // stored allow opens a site on no list, and it does not open a host that shared
+        // hosting or any class above has already closed.
+        if (userAllowed) return Decision.ALLOW
         return Decision.BLOCK
     }
 
@@ -251,7 +255,7 @@ class BrowserPolicy(
         essentials.matches(host) || arabCctl.matches(host) || allow.matches(host) || userAllowed
 
     /** Same order as [decide], but says why. */
-    fun navigationDecision(host: String): NavBlockReason {
+    fun navigationDecision(host: String, userAllowed: Boolean = false): NavBlockReason {
         if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
         if (isSuspect(host)) return NavBlockReason.ADULT_SUSPECT
         if (nameMatched(host)) return NavBlockReason.ADULT_NAME
@@ -266,6 +270,9 @@ class BrowserPolicy(
         if (arabCctl.matches(host)) return NavBlockReason.NONE
         if (allow.matches(host)) return NavBlockReason.NONE
         if (known?.matches(host) == true) return NavBlockReason.NONE
+        // A stored allow, asked after every class that must not yield to it. Shared hosting
+        // and the hard classes have already answered by the time this line runs.
+        if (userAllowed) return NavBlockReason.NONE
         return NavBlockReason.NOT_LISTED
     }
 }
