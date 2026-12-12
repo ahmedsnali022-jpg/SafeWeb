@@ -5,6 +5,8 @@
 //   safe-domains-h64.bin      may open as a top-level page. 67,997 entries, 531 KB:
 //                             21,473 verified names plus Tranco and 40 public category
 //                             rankings, all subtracted. See MANIFEST.txt.
+//   adult-platform-h64.bin    never a top-level page: platforms that host unmoderated adult
+//                             content. 8 entries, 64 B. Beats the allowlist.
 //   shared-hosting-h64.bin    never a top-level page (anonymous hosting), but its
 //                             content still loads as a subresource. 4,741 class entries.
 //   essentials-h64.bin        allowed even though not popular: .gov, .gov.eg,
@@ -101,6 +103,8 @@ enum class NavBlockReason {
     ADULT_SUSPECT,
     NOT_LISTED,
     SHARED_HOSTING,
+    /** Not an adult site, but a platform that hosts unmoderated adult content. Beats the allowlist. */
+    ADULT_PLATFORM,
     HARD_BLOCKED,
     PROXY,
 
@@ -158,6 +162,11 @@ class BrowserPolicy(
     adsFile: File? = null,
     /** The known-sites table: the popularity layer. Below every class, above the password. */
     knownFile: File? = null,
+    /**
+     * Platforms that are not adult sites but host unmoderated adult content. This class wins
+     * over the allowlist: being popular does not rescue a name that is in it.
+     */
+    adultPlatformFile: File? = null,
 ) {
     private val hardBlock = noExceptionFiles.map { HashTable(it) }
     private val allow = HashTable(allowFile)
@@ -177,6 +186,14 @@ class BrowserPolicy(
     val nameRuleAllowCount: Int = (nameRuleAllowFile.length() / 8).toInt()
     val adsCount: Int = (adsFile?.length() ?: 0L).let { (it / 8).toInt() }
     val knownCount: Int = (knownFile?.length() ?: 0L).let { (it / 8).toInt() }
+    val adultPlatformCount: Int = (adultPlatformFile?.length() ?: 0L).let { (it / 8).toInt() }
+
+    /**
+     * A platform that hosts unmoderated adult content without being an adult site itself:
+     * Reddit, Tumblr, X, Imgur and 9GAG. Asked on the navigation and above every allowlist,
+     * because the reason to close it is what the platform hosts, not what it is.
+     */
+    fun isAdultPlatform(host: String): Boolean = adultPlatform?.matches(host) == true
 
     /** The no-exception tables, checked on every single request. */
     fun hardBlocked(host: String): Boolean = hardBlock.any { it.matches(host) }
@@ -220,6 +237,7 @@ class BrowserPolicy(
         // allowlist or the essentials say about the domain above it. Asked about the
         // navigation only; a script, font or image from the same host still loads.
         if (isTopLevel && sharedHosting.matches(host)) return Decision.BLOCK
+        if (isTopLevel && isAdultPlatform(host)) return Decision.BLOCK
         if (isSuspect(host)) return Decision.BLOCK
         if (nameMatched(host)) return Decision.BLOCK
         if (!isTopLevel) return Decision.ALLOW
@@ -244,6 +262,7 @@ class BrowserPolicy(
      */
     private val ads: HashTable? = adsFile?.let { HashTable(it) }
     private val known = knownFile?.let { HashTable(it) }
+    private val adultPlatform = adultPlatformFile?.let { HashTable(it) }
 
     /**
      * True when this host is on the ad list. Only ever asked about a subresource: a host that
@@ -272,6 +291,7 @@ class BrowserPolicy(
         // Mechanism before every allowlist. A page host is never a page, whatever the
         // allowlist or the essentials say about the domain above it.
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
+        if (isAdultPlatform(host)) return NavBlockReason.ADULT_PLATFORM
         if (isSuspect(host)) return NavBlockReason.ADULT_SUSPECT
         if (nameMatched(host)) return NavBlockReason.ADULT_NAME
         if (essentials.matches(host)) return NavBlockReason.NONE

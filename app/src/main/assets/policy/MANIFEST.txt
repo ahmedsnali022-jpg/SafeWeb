@@ -1,5 +1,5 @@
 Lockgram domain policy tables
-Version: 2026.12.12.5
+Version: 2026.12.12.6
 
 Table build times (from each table's own stats file):
   safe-domains      2026-12-12T20:35:00Z
@@ -8,6 +8,7 @@ Table build times (from each table's own stats file):
   shared-hosting    2026-12-11T07:07:45Z
   arab-cctl         2026-12-11T07:07:48Z
   name-rule-allow   2026-12-11T07:07:50Z
+  adult-platform    2026-12-12T20:36:00Z
   adult-confirmed   2026-12-11T07:07:51Z
   adult-suspect     2026-12-11T07:07:53Z
   ads               2026-12-11T07:56:13Z
@@ -17,6 +18,7 @@ The tables above are from the build times listed, not from this commit.
 
 Shipped binaries (entries = bytes / 8):
   ads-h64.bin                 234,638 entries      1,877,104 B
+  adult-platform-h64.bin            8 entries             64 B
   adult-confirmed-h64.bin    906 entries      7,248 B
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
@@ -25,7 +27,7 @@ Shipped binaries (entries = bytes / 8):
   name-rule-allow-h64.bin          17 entries            136 B
   safe-domains-h64.bin        67,997 entries       543,976 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                    18,042,232 B
+  total                                   18,042,296 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -181,6 +183,24 @@ developer software ranking (top 50) is the 41st Similarweb list, which is what
 carries github.com, gitlab.com, stackoverflow.com, npm, pypi and the rest as a
 sourced category rather than by hand.
 
+The adult-platform class (adult-platform-h64.bin, 8 entries). Not adult sites, but platforms
+that host unmoderated adult content: reddit.com, redd.it, tumblr.com, x.com, twitter.com,
+t.co, imgur.com and 9gag.com. It is asked on the navigation and it beats the allowlist, so
+being popular cannot rescue a name in it. Pinterest is deliberately not in it.
+
+What we know about each, stated so nobody reads more certainty into the table than it has.
+Tumblr is the strongest citation: its community policy says nudity and other kinds of adult
+material are generally welcome with a content label, and only visual depictions of explicit
+acts are barred. Reddit's own help documents quarantined communities and a separate opt-in
+path for viewing NSFW communities. Imgur's policy reads restricted rather than unmoderated:
+it bars some sexually explicit content and treats partial nudity separately. X and 9GAG are
+in by the owner's decision; their policy pages did not load from the build host on
+2026-12-12, so for those two the citation is his instruction and not a page we read.
+
+Facebook, Instagram, TikTok, Discord, Telegram and VK are NOT in the class. They carry adult
+content behind an account or an age gate too, and closing them is a larger decision than the
+one he made; it was not taken by extension.
+
 The 942,000 names that left the allowlist in this change are recoverable from git tag
 safeweb-pre-million, which carries the table they were in.
 
@@ -197,6 +217,7 @@ sha256:
   9d1123872ee0e46c62fa7d2d8a3eb73e1e6f430cc49c4b69c8849668e95882c0     1877104  tables/ads-h64.bin
   ce9a69a3be54e8e21f243222a26fdc93b59cc10d6d58ba4e3ac03fa742e7365a     2386191  tables/ads-stats.json
   2a7fa11f4fa208f6a24566513f824f2bdefde087204a6de292a1eaa9ea41d9c3     4716276  tables/ads.txt
+  feeb034679897b6f0cab69a5d21b290a5d97140af3497107b2efca878feca065     64  tables/adult-platform-h64.bin
   1a5824f8609671733159e0b69115f7679d44b7776ffbd867350214661d997dcd   7248  tables/adult-confirmed-h64.bin
   dbf3ab4e7e619beadddc932d2924afc15a28014fdf18456b06396d253af77563         540  tables/adult-confirmed-stats.json
   1d82d3bcdf60960b3d8dcc46054355bdea2fe1cdf9909c6fc11b998a8cb4ad7b       12279  tables/adult-confirmed.txt
