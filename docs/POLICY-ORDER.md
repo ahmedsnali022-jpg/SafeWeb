@@ -31,6 +31,27 @@ change is wrong.
    refused URL when he tapped "Why" on the card was deleted with it. Nothing in the app loads a
    URL because a page the app drew asked it to.
 
+### The order the code runs it in
+
+`BrowserPolicy.decide` and `navigationDecision` answer in this order, and
+`NavigationOrderTest` fails if a step moves below a step it must beat:
+
+1. the hard block, on every request, navigation or subresource, with no override;
+2. the generated-label rule and the bait-word rule, asked only about a host that nothing
+   else knows, so a listed service that hands out subdomains under its own domain is never
+   touched;
+3. shared hosting, asked about the navigation only: a page host is never a page, whatever
+   the allowlist or the essentials say about the domain above it, and a script, font or
+   image from the same host still loads;
+4. the curated adult tiers, the suspect table and then the name rule;
+5. the allowlists, in the order essentials, the Arabic child-safe list, the allowlist;
+6. the known table, the popularity layer, which decides only the default;
+7. his own stored allow;
+8. default deny, which is the password surface rather than an automatic open.
+
+Steps 1 to 3 are mechanism. They outrank every list, including his own allow: a stored
+allow opens a site on no list and does not open a host that a mechanism rule has closed.
+
 ### Redirectors are not proxies, and the difference is the address
 
 A host that sends the browser to a new address is a redirector, and a redirector is not a

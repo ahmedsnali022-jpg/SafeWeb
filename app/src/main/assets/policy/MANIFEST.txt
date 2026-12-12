@@ -1,8 +1,8 @@
 Lockgram domain policy tables
-Version: 2026.12.11.6
+Version: 2026.12.12.2
 
 Table build times (from each table's own stats file):
-  safe-domains      2026-12-11T07:07:35Z
+  safe-domains      2026-12-12T20:28:00Z
   hard-block        2026-12-11T07:07:43Z
   essentials        2026-12-11T07:07:47Z
   shared-hosting    2026-12-11T07:07:45Z
@@ -23,9 +23,9 @@ Shipped binaries (entries = bytes / 8):
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,197 entries      15,017,576 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin        959,439 entries      7,675,512 B
+  safe-domains-h64.bin         22,141 entries        177,128 B
   shared-hosting-h64.bin        4,736 entries         37,888 B
-  total                                           25,173,728 B
+  total                                           17,675,344 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -99,6 +99,67 @@ header of data/shared-hosting-domains.txt. refresh_sh_class.py --apply rewrites 
 FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in use)
 and --check re-verifies that every entry is still live.
 
+What the allowlist is now (2026-12-12). safe-domains is no longer a popularity list. It is
+22,141 names: verified category names, four checked additions, and the merge of 27 public
+per-category rankings. The categories first:
+  education   9,686   every .edu/.ac/.sch/.k12 name in the previous table
+  government 11,578   .gov/.mil/.gob/.go/.gouv/.gv/.govt/.lg, including 90 .gov.eg
+  health        196   .health/.nhs
+  banking         9   the .bank namespace plus egyptianbanks.com, checked by hand
+  services        1   cairo-airport.com, the official Cairo airport site, loaded and titled
+  religious       1   azhar.eg, the Al-Azhar portal, loaded and titled
+Each name was then subtracted against the hard block, the adult tiers, shared hosting,
+ProxyPlatformRule's platform and free-DNS families, and the UT1 blacklists' adult,
+redirector, strict_redirector, strong_redirector, gambling and vpn categories
+(https://dsi.ut-capitole.fr/blacklists/, CC licence, fetched 2026-12-12). That removed 18
+names: 13 to UT1, 4 to the adult tables, 1 to shared hosting.
+
+Four candidates were refused rather than added: we.eg did not respond on two tries,
+cairoairport.com is not the airport's site (cairo-airport.com is), alazhar.gov.eg does not
+resolve (azhar.eg does), and salaf-us-saalih.com failed its TLS handshake. enterprise.news
+returned an empty page, so the news category is the hand set already in the tables and
+nothing was added for it.
+
+What the well-known category is. It is not in this table. It is known-h64.bin: the Tranco
+5635N popularity list plus its .eg entries and the Egypt seed, 47,977 names. Famous and
+filtered, not individually verified. It is the layer below the allowlist and above the
+password, so it decides the default for a site nobody classified. Nobody should later read
+it as a curated list.
+
+Everything outside the tables is default-deny: a host in no table is NOT_LISTED, which means
+the password surface, not an automatic open. The distinct sites that can open without the
+password are 85,671: this table, the known table and essentials together. If the Tranco
+table were dropped instead of kept, that number would fall to 40,220, which is why it is
+still here: the per-category lists are a second source for the same bucket, not yet a
+replacement at this depth.
+
+Not built, and recorded as a future option only: Google Safe Browsing and Web Risk are
+danger lists, not categories, and they answer phishing, malware and unwanted software.
+Cloudflare Radar is the one service that answers what a site is, with a taxonomy that
+matches these categories, but it classifies one domain per call under a 1,200-calls-per-five-
+minutes limit, which is about 21 hours for 300,000 names and needs a Cloudflare token. No
+key of any kind ships in the app, and no classification happens at runtime.
+
+The well-known bucket now has a second source beside the Tranco table: Similarweb's public
+per-category rankings, top 50 per list, taken from 27 lists on 2026-12-12 (November and
+December 2026 editions, each list's URL, date and count in safe-domains-stats.json). The
+lists are: all categories worldwide, Algeria, Bahrain, Egypt, Iraq, Jordan, Kuwait, Lebanon,
+Morocco, Oman, Qatar, Saudi Arabia, Tunisia, the United Arab Emirates, health, health >
+medicine, health > mental health, health > pharmacy, finance > banking, law and government,
+law and government > government, law and government > legal, news and media, science and
+education, business and consumer services, computers and technology, travel and tourism.
+1,400 rows collapsed to 757 distinct domains; 40 were dropped for being on the hard block or
+shared hosting, and the rest added 670 names, 119 of them in no other table.
+
+Two limits on that source, stated so nobody over-reads it. Similarweb shows the top 50 per
+category publicly and then asks for an account, so this is 50 per list and not the top 1,000
+per category; deeper ranks and bulk access need a paid plan. And there is no public
+religion ranking there at all, so the religious category stays the short hand-checked set
+(azhar.eg and the portals already in the tables) rather than something invented.
+
+The 942,000 names that left the allowlist in this change are recoverable from git tag
+safeweb-pre-million, which carries the table they were in.
+
 Not included: safe-domains.txt and hard-block.txt, the plain-text dumps of the
 two big tables (they would take the archive past 20 MB). fetch_and_build.sh
 regenerates them from the same inputs.
@@ -130,9 +191,8 @@ sha256:
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  c291eb6a60de30ffff894d5a6c5b1275395bfa7af9856eed659a60b8fa564a8d   7675512  tables/safe-domains-h64.bin
-  2a6b809380b3ece13f891fc6c0c0918eb88e05986caa37a228e513083e645300      850497  tables/safe-domains-removed.txt
-  c20bea7d806c03c6c2b896df0e9fc00660c0374b6cb4428b577d1b5b0fcb2357        8426  tables/safe-domains-stats.json
+  914b7a75cf5f3998a34e13190b4c2f02cf73008cd86cab40c8e1a8e059cf0e92    177128  tables/safe-domains-h64.bin
+  d182ca50e0d9fe811e0cab1b57880e505d6d2a1e5ab9a5c4945e3331336f839a        3537  tables/safe-domains-stats.json
   811d7b389abba989c6bd0373641fa84e87cee8c2bf74f9c7ef9dbbaeb72a8d81       37888  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt

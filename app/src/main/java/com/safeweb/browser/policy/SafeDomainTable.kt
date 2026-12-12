@@ -2,9 +2,10 @@
 //   hard-block-h64.bin        blocked on every request, navigation or subresource:
 //                             adult content, gambling, DoH/VPN/Tor/proxy bypass, and
 //                             the adult and gambling TLDs. 824,358 entries, 6.3 MB.
-//   safe-domains-h64.bin      may open as a top-level page. 964,874 entries, 7.7 MB.
+//   safe-domains-h64.bin      may open as a top-level page. 21,471 entries, 172 KB:
+//                             education, government, health and banking names, verified.
 //   shared-hosting-h64.bin    never a top-level page (anonymous hosting), but its
-//                             content still loads as a subresource. 220 entries.
+//                             content still loads as a subresource. 4,736 class entries.
 //   essentials-h64.bin        allowed even though not popular: .gov, .gov.eg,
 //                             Egyptian banks, telecom, utilities. 18,042 entries.
 //
@@ -186,11 +187,12 @@ class BrowserPolicy(
      *     cannot reach a proxy mirror. Nothing overrides it.
      *  2. Subresources that are not on the hard-block table always load. Gating them
      *     breaks pages that pull scripts, fonts or images from an unlisted CDN.
-     *  3. Navigations: essentials allow (.gov, .gov.eg, Egyptian banks and utilities,
-     *     checked before the allowlist so government domains are never shadowed);
-     *     shared hosting blocks (sites.google.com, storage.googleapis.com and the
-     *     other page hosts sit under allowlisted apexes and must lose their page);
-     *     the allowlist allows; everything else is blocked.
+     *  3. Navigations: shared hosting blocks before any allowlist, because
+     *     sites.google.com, storage.googleapis.com and the other page hosts sit under
+     *     domains that other tables allow and must still lose their page; then
+     *     essentials allow (.gov, .gov.eg, Egyptian banks and utilities); then the
+     *     allowlist; then the known table; then a stored allow; everything else is
+     *     default-deny.
      */
     fun isSuspect(host: String): Boolean = adultSuspect?.matches(host) == true
 
@@ -213,11 +215,14 @@ class BrowserPolicy(
         // One adult list flagging a site is a decision, not a setting: a stored allow does
         // not open it, and nothing on the block page can make one. The password gives a
         // short pass that is never written down.
+        // Mechanism before every allowlist: a page host is never a page, whatever the
+        // allowlist or the essentials say about the domain above it. Asked about the
+        // navigation only; a script, font or image from the same host still loads.
+        if (isTopLevel && sharedHosting.matches(host)) return Decision.BLOCK
         if (isSuspect(host)) return Decision.BLOCK
         if (nameMatched(host)) return Decision.BLOCK
         if (!isTopLevel) return Decision.ALLOW
         if (essentials.matches(host)) return Decision.ALLOW
-        if (sharedHosting.matches(host)) return Decision.BLOCK
         if (arabCctl.matches(host)) return Decision.ALLOW
         if (allow.matches(host)) return Decision.ALLOW
         // The popularity layer: it decides only the default, and it sits below every class
@@ -257,16 +262,18 @@ class BrowserPolicy(
     /** Same order as [decide], but says why. */
     fun navigationDecision(host: String, userAllowed: Boolean = false): NavBlockReason {
         if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
-        if (isSuspect(host)) return NavBlockReason.ADULT_SUSPECT
-        if (nameMatched(host)) return NavBlockReason.ADULT_NAME
         if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) {
             return NavBlockReason.RANDOM_SUBDOMAIN
         }
         if (!explicitlyAllowed(host, false) && BaitWordRule.hit(host) != null) {
             return NavBlockReason.BAIT_WORD
         }
-        if (essentials.matches(host)) return NavBlockReason.NONE
+        // Mechanism before every allowlist. A page host is never a page, whatever the
+        // allowlist or the essentials say about the domain above it.
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
+        if (isSuspect(host)) return NavBlockReason.ADULT_SUSPECT
+        if (nameMatched(host)) return NavBlockReason.ADULT_NAME
+        if (essentials.matches(host)) return NavBlockReason.NONE
         if (arabCctl.matches(host)) return NavBlockReason.NONE
         if (allow.matches(host)) return NavBlockReason.NONE
         if (known?.matches(host) == true) return NavBlockReason.NONE

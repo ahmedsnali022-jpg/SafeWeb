@@ -1,0 +1,179 @@
+{
+ "table": "safe-domains",
+ "built": "2026-12-12T20:28:00Z",
+ "entries": 22141,
+ "bytes": 177128,
+ "sha256": "914b7a75cf5f3998a34e13190b4c2f02cf73008cd86cab40c8e1a8e059cf0e92",
+ "categories": {
+  "education": 9686,
+  "government": 11578,
+  "health": 196,
+  "banking": 9,
+  "services": 1,
+  "religious": 1
+ },
+ "well_known_from_category_rankings": 670,
+ "verified_additions": [
+  "nrea.gov.eg",
+  "egyptianbanks.com",
+  "cairo-airport.com",
+  "azhar.eg"
+ ],
+ "subtracted": {
+  "ut1_blacklists": 13,
+  "adult_tables": 4,
+  "shared_hosting": 1,
+  "similarweb_rows_dropped": {
+   "hard_block": 37,
+   "shared_hosting": 3
+  }
+ },
+ "sources": [
+  "DNS namespaces of the previous table (edu/ac/sch/k12, gov/mil/gob/go/gouv/gv/govt/lg, health/nhs, bank)",
+  "https://dsi.ut-capitole.fr/blacklists/ subtracted (adult, redirector, strict_redirector, strong_redirector, gambling, vpn)",
+  "hand-checked: nrea.gov.eg, egyptianbanks.com, cairo-airport.com, azhar.eg",
+  "Similarweb per-category public rankings, top 50 per list, November and December 2026 editions"
+ ],
+ "similarweb_lists": [
+  {
+   "url": "h-algeria_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-bahrain_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-computers-electronics-and-technology_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-health_medicine_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-health_mental-health_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-health_pharmacy_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-iraq_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-jordan_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-kuwait_.md",
+   "date": "November 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-law-and-government_government_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-law-and-government_legal_.md",
+   "date": "November 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-lebanon_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-morocco_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-oman_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-qatar_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-saudi-arabia_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-tunisia_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "h-united-arab-emirates_.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "sw-4aa651.md",
+   "date": "November 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "sw-75fa23.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "sw-769a0f.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "sw-d5f728.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "sw-dc81cc.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "sw-index.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "wf-news-and-media.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "wf2-business-and-consumer-services.md",
+   "date": "December 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "wf2-science-and-education.md",
+   "date": "November 1, 2026",
+   "count": 50
+  },
+  {
+   "url": "wf2-travel-and-tourism.md",
+   "date": "November 1, 2026",
+   "count": 50
+  }
+ ]
+}
