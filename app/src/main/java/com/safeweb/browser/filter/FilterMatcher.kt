@@ -123,7 +123,12 @@ class FilterMatcher(
                 token = StringBuilder()
             }
         }
-        for (rule in byHost[host] ?: emptyList()) consider(rule)
+        // A rule written against a host covers that host and everything under it, which is where
+        // ad servers actually live. Looking up only the exact request host left the whole
+        // host-anchored rule class dead for subdomains.
+        for (suffix in suffixesOf(host)) {
+            for (rule in byHost[suffix] ?: emptyList()) consider(rule)
+        }
         if (decided) return true
         return matched && !exception
     }
