@@ -154,10 +154,43 @@ def main():
         lines.append(("X" if exception else "B") + "\t" + rule + ("\t" + options if options else ""))
     open(os.path.join(out, "adblock-rules.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
+    # The cosmetic half. Two forms, both of which the filter already understands: a bare selector
+    # applies everywhere, "host##selector" applies to that host and the hosts under it. Generic
+    # selectors are compacted to the attribute-substring tokens that carry an ad word, because
+    # shipping 90,000 selectors would cost more than it buys; the site-scoped ones are kept as
+    # written, because they are the rules a public list could never guess for us.
+    ad_word = re.compile(r"(ad|adv|advert|adslot|adunit|sponsor|promoted|banner|promo|gpt|dfp|taboola|outbrain)", re.I)
+    generic_tokens = set()
+    scoped_rules = []
+    for line in cosmetic:
+        if "##" not in line:
+            continue
+        head, _, selector = line.partition("##")
+        selector = selector.strip()
+        if not selector or len(selector) > 120 or "#@#" in line:
+            continue
+        if head:
+            if ad_word.search(selector) and "," not in head:
+                scoped_rules.append(head.strip().lower() + "##" + selector)
+        else:
+            for token in re.findall(r"[.#]([A-Za-z0-9_-]{6,})", selector):
+                if ad_word.search(token):
+                    generic_tokens.add(token.lower())
+    generic_lines = []
+    for token in sorted(generic_tokens)[:400]:
+        generic_lines.append('[class*="%s"]' % token)
+        generic_lines.append('[id*="%s"]' % token)
+    scoped_rules = sorted(set(scoped_rules))[:40000]
+    cosmetic_path = os.path.join(out, "adblock-cosmetic.txt")
+    with open(cosmetic_path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(generic_lines + scoped_rules) + "\n")
+
     stats["_total"] = {
         "hosts": len(hosts), "exceptions": len(exceptions), "rules": len(rules),
         "cosmetic": len(cosmetic), "table_entries": len(table), "table_bytes": len(data),
         "rules_bytes": os.path.getsize(os.path.join(out, "adblock-rules.txt")),
+        "cosmetic_generic": len(generic_lines), "cosmetic_scoped": len(scoped_rules),
+        "cosmetic_bytes": os.path.getsize(cosmetic_path),
     }
     json.dump(stats, open(os.path.join(out, "adblock-stats.json"), "w"), indent=1)
     print(json.dumps(stats["_total"], indent=1))

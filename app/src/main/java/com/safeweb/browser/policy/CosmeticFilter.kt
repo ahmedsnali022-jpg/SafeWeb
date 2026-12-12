@@ -45,8 +45,17 @@ object CosmeticFilter {
      * derived from a public list will not know them.
      */
     fun load(context: Context) {
+        // Two assets: the list we keep by hand and the one compiled from the filter lists at
+        // build time. Both use the same two forms, so the filter does not care which a rule came
+        // from.
         val lines = runCatching {
-            context.assets.open("policy/cosmetic-hide.txt").bufferedReader().useLines { it.toList() }
+            val all = ArrayList<String>()
+            for (asset in listOf("policy/cosmetic-hide.txt", "policy/adblock-cosmetic.txt")) {
+                runCatching {
+                    context.assets.open(asset).bufferedReader().useLines { all.addAll(it.toList()) }
+                }
+            }
+            all
         }.getOrNull() ?: return
         val g = ArrayList<String>()
         val s = ArrayList<Pair<String, String>>()
