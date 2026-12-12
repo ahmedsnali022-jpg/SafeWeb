@@ -39,8 +39,6 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-        <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-        <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
 <application
         android:supportsRtl="true"
@@ -257,24 +255,7 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/filepaths" />
         </provider>
-            <!-- The phone-wide DNS filter. Route A of the VPN: it carries DNS only. -->
-        <service
-            android:name="com.safeweb.browser.policy.SafeWebVpnService"
-            android:permission="android.permission.BIND_VPN_SERVICE"
-            android:foregroundServiceType="specialUse"
-            android:exported="false">
-            <!-- specialUse is the type that exists for a job like this one: a foreground service
-                 the platform has no narrower category for. systemExempted was wrong here: on
-                 Android 14 and later it requires the exact-alarm permission as a qualifier, which
-                 this app has no use for, and without it the start threw SecurityException and
-                 took the process down. -->
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="On-device DNS filtering for the whole-phone protection switch; no traffic leaves the device" />
-            <intent-filter>
-                <action android:name="android.net.VpnService" />
-            </intent-filter>
-        </service>
+
 
 </application>
 

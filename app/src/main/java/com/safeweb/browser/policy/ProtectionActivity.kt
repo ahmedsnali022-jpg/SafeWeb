@@ -1,6 +1,5 @@
 package com.safeweb.browser.policy
 
-import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -79,7 +78,6 @@ class ProtectionActivity : AppCompatActivity() {
         title()
         tableCard()
         passwordSection()
-        vpnSection()
         waitingRow()
         blockedSection()
         allowedSection()
@@ -132,13 +130,6 @@ class ProtectionActivity : AppCompatActivity() {
                     append("\n\n")
                     append(EngineStats.summary())
                     append("\n\n")
-                    // this@ProtectionActivity, not this: inside buildString the receiver is the
-                    // StringBuilder.
-                    append("Tunnel: ").append(SafeWebVpnService.state(this@ProtectionActivity))
-                    SafeWebVpnService.failureReason(this@ProtectionActivity)?.let {
-                        append(" (").append(it).append(")")
-                    }
-                    append("\n\n")
                     append(getString(R.string.prot_ad_engine, AdBlock.failures))
                     append('\n')
                     append(AdBlock.heapSummary())
@@ -180,59 +171,6 @@ class ProtectionActivity : AppCompatActivity() {
         column.addView(label(String.format(Locale.US, "%,d", value), 16, true, Gravity.CENTER))
         column.addView(label(caption, 12, false, Gravity.CENTER))
         return column
-    }
-
-    /**
-     * The phone-wide filter, first thing on the screen: if it is off he should not have to go
-     * looking for the reason.
-     */
-    private fun vpnSection() {
-        val card = card()
-        val state = SafeWebVpnService.state(this)
-        val stateText = when (state) {
-            SafeWebVpnService.STATE_ON -> getString(R.string.safeweb_vpn_state_on)
-            SafeWebVpnService.STATE_REPLACED -> getString(R.string.safeweb_vpn_state_replaced)
-            SafeWebVpnService.STATE_FAILED -> getString(R.string.safeweb_vpn_state_failed)
-            else -> getString(R.string.safeweb_vpn_state_off)
-        }
-        card.addView(
-            row(getString(R.string.safeweb_vpn_row), stateText) {
-                // Every branch says something on screen. A tap that does nothing cannot be
-                // diagnosed from a screenshot, and this row failed that way once already.
-                try {
-                    val prepare = android.net.VpnService.prepare(this)
-                    if (prepare != null) {
-                        toast(getString(R.string.safeweb_vpn_asking))
-                        startActivityForResult(prepare, VPN_REQUEST)
-                    } else {
-                        toast(getString(R.string.safeweb_vpn_starting))
-                        SafeWebVpnService.start(this)
-                        recreate()
-                    }
-                } catch (t: Throwable) {
-                    toast(getString(R.string.safeweb_vpn_failed, t.javaClass.simpleName))
-                }
-            }
-        )
-        card.addView(
-            TextView(this).apply {
-                text = getString(R.string.safeweb_vpn_detail)
-                setPadding(0, 0, 0, 24)
-            }
-        )
-        root.addView(card)
-    }
-
-    private companion object {
-        const val VPN_REQUEST = 4201
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == VPN_REQUEST && resultCode == RESULT_OK) {
-            SafeWebVpnService.start(this)
-            recreate()
-        }
     }
 
     private fun passwordSection() {
