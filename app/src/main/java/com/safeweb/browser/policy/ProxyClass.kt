@@ -37,7 +37,6 @@ object ProxyClass {
     data class Hit(val kind: Kind, val detail: String)
 
     private val TRANSLATOR_HOSTS = setOf(
-        "translate.google.com",
         "translate.googleusercontent.com",
         "translate.yandex.com",
         "translate.yandex.ru",
@@ -58,6 +57,11 @@ object ProxyClass {
         "archive.li",
         "archive.md",
         "archive.vn",
+        // Readers that fetch the page themselves and hand back their own copy of it, the same
+        // job as a cache: 12ft.io lifts a page past a paywall, textise re-renders it as text.
+        "12ft.io",
+        "textise.net",
+        "textise.dotdash.com",
     )
 
     /** Query parameters that commonly carry "fetch this URL for me". */
@@ -86,6 +90,15 @@ object ProxyClass {
         }
         if (host in TRANSLATOR_HOSTS) {
             return Hit(Kind.TRANSLATOR, "a translator that fetches the page for you")
+        }
+        // translate.google.com is two things on one host: a text tool on its front page, and a
+        // proxy on the form that takes an address in u= and hands back Google's copy of that
+        // page. Only the second one is closed, so the translator stays usable as a tool.
+        if (host == "translate.google.com") {
+            val target = uri.param("u") ?: ""
+            if (target.startsWith("http://", true) || target.startsWith("https://", true)) {
+                return Hit(Kind.TRANSLATOR, "a translated copy of another site")
+            }
         }
 
         if (host in CACHE_HOSTS) {

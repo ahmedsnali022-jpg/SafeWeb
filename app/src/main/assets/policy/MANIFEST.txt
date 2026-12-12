@@ -24,7 +24,7 @@ Shipped binaries (entries = bytes / 8):
   hard-block-h64.bin        1,877,197 entries     15,017,576 B
   name-rule-allow-h64.bin          17 entries            136 B
   safe-domains-h64.bin        959,452 entries      7,675,616 B
-  shared-hosting-h64.bin        4,702 entries         37,616 B
+  shared-hosting-h64.bin        4,703 entries         37,624 B
   total                                           24,788,792 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
@@ -40,7 +40,8 @@ the license and the About-screen string are in LICENSES/hagezi-dns-blocklists.tx
 Essentials is checked before ads, which is what keeps the 4 government analytics hosts
 on that list working.
 
-shared-hosting carries 4,702 class entries. The membership tests for
+shared-hosting carries 4,703 class entries. wordpress.com was added by hand on
+2026-12-12: it is a site builder, anyone publishes under it, and it was allowlisted. The membership tests for
 free dynamic DNS, tunnel/edge relay and anonymous page publishing are written in the
 header of data/shared-hosting-domains.txt. refresh_sh_class.py --apply rewrites the
 FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in use)
@@ -79,6 +80,6 @@ sha256:
   8842d2ba163aa8aea326520c40a4f789d0f77b43a5d63279acbde4dba3eeee0c     7675616  tables/safe-domains-h64.bin
   2a6b809380b3ece13f891fc6c0c0918eb88e05986caa37a228e513083e645300      850497  tables/safe-domains-removed.txt
   c20bea7d806c03c6c2b896df0e9fc00660c0374b6cb4428b577d1b5b0fcb2357        8426  tables/safe-domains-stats.json
-  21171272ddd32eb99b29016d224b68be2fcf7d7248567b1b169e651646e5d752       37616  tables/shared-hosting-h64.bin
+  984521de1e772785837a1575e0196371e76f0dc9ec97d0f87b76603cb6a72e0d       37624  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
