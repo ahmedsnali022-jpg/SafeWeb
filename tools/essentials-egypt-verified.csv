@@ -1,0 +1,64 @@
+registrable_domain,name_en,name_ar,category,notes,match_scope
+banquemisr.com,Banque Misr,بنك مصر,bank,Corporate site and online banking,domain
+nbe.com.eg,National Bank of Egypt,البنك الأهلي المصري,bank,Corporate site and app,domain
+eal-bank.com,Egyptian Arab Land Bank,البنك العقاري المصري العربي,bank,Corporate site,domain
+abe.com.eg,Agricultural Bank of Egypt,البنك الزراعي المصري,bank,Corporate site,domain
+idb.com.eg,Industrial Development Bank,بنك التنمية الصناعية,bank,Corporate site. Not the same bank as MIDBank (midbank.com.eg),domain
+bdc.com.eg,Banque du Caire,بنك القاهرة,bank,Corporate site,domain
+theubeg.com,The United Bank,المصرف المتحد,bank,Corporate site,domain
+alexbank.com,Bank of Alexandria (AlexBank),بنك الإسكندرية,bank,Corporate site,domain
+midbank.com.eg,MIDBank,ميدبنك,bank,Corporate site. Formerly Misr Iran Development Bank,domain
+cibeg.com,Commercial International Bank (CIB),البنك التجاري الدولي - مصر,bank,Corporate site and online banking,domain
+attijariwafabank.com.eg,Attijariwafa bank Egypt,التجاري وفا بنك إيجيبت,bank,Corporate site,domain
+saib.com.eg,Societe Arabe Internationale de Banque (SAIB),بنك الشركة المصرفية العربية الدولية,bank,Corporate site,domain
+ca-egypt.com,Credit Agricole Egypt,بنك كريدي أجريكول - مصر,bank,Corporate site,domain
+emiratesnbd.com.eg,Emirates NBD Egypt,بنك الإمارات دبي الوطني,bank,Corporate site,domain
+scbank.com.eg,Suez Canal Bank,بنك قناة السويس,bank,Corporate site; online banking on ebanking.scbank.com.eg,domain
+qnb.com.eg,QNB Egypt (QNB Alahli),بنك قطر الوطني,bank,Corporate site,domain
+aibegypt.com,Bank NXT (ex-Arab Investment Bank),بنك نكست التجاري,bank,One of two live domains for the same bank; banknxteg.com serves the same site,domain
+banknxteg.com,Bank NXT (ex-Arab Investment Bank),بنك نكست التجاري,bank,"New-brand domain for the same bank as aibegypt.com; either works, both are theirs",domain
+abkegypt.com,Al Ahli Bank of Kuwait - Egypt,البنك الأهلي الكويتي - مصر,bank,Corporate site,domain
+fabmisr.com.eg,FABMISR,بنك أبوظبي الأول مصر,bank,Corporate site,domain
+kfh.com,Kuwait Finance House Egypt (ex-Ahli United Bank Egypt),بنك بيت التمويل الكويتي (مصر),bank,"Group domain. Egypt site is served at eg.kfh.com; scope to path / or host eg.kfh.com if the app can match by subdomain, otherwise whole domain",path
+faisalbank.com.eg,Faisal Islamic Bank of Egypt,بنك فيصل الإسلامي المصري,bank,Corporate site,domain
+hdb-egy.com,Housing and Development Bank,بنك التعمير والإسكان,bank,Corporate site,domain
+albaraka.com.eg,Al Baraka Bank Egypt,بنك البركة مصر,bank,Corporate site,domain
+nbk.com,National Bank of Kuwait - Egypt,بنك الكويت الوطني - مصر,bank,Group domain. Egypt site is served at path /egypt/; scope to path /egypt/ if supported,path
+adib.eg,Abu Dhabi Islamic Bank Egypt,مصرف أبوظبي الإسلامي - مصر,bank,Corporate site,domain
+adcb.com.eg,Abu Dhabi Commercial Bank Egypt,بنك أبوظبي التجاري - مصر,bank,Corporate site,domain
+eg-bank.com,EGBANK,البنك المصري الخليجي,bank,Corporate site,domain
+aaib.com,Arab African International Bank,البنك العربي الإفريقي الدولي,bank,Corporate site,domain
+hsbc.com.eg,HSBC Egypt,بنك إتش إس بي سي مصر,bank,Corporate site,domain
+bank-abc.com,Bank ABC Egypt,بنك المؤسسة العربية المصرفية - مصر,bank,Group domain. Egypt site is served at path /en/CountrySites/Egypt; scope to that path if supported,path
+ebank.com.eg,Export Development Bank of Egypt (EBank),البنك المصري لتنمية الصادرات,bank,Corporate site,domain
+aib.com.eg,Arab International Bank,المصرف العربي الدولي,bank,Corporate site. Not the same bank as Bank NXT (aibegypt.com),domain
+citibank.com,Citibank Egypt,سيتي بنك إن إيه / مصر,bank,Group domain. Egypt pages at path /icg/sa/emea/egypt/; scope to that path if supported,path
+arabbank.com.eg,Arab Bank Egypt,البنك العربي,bank,Corporate site,domain
+mashreq.com,Mashreq Egypt,بنك المشرق,bank,Group domain. Egypt section at path /en/egypt/; scope to that path if supported,path
+sc.com,Standard Chartered Egypt,بنك ستاندرد تشارترد,bank,Group domain. Egypt site at path /eg/; scope to that path if supported,path
+instapay.eg,InstaPay (national instant payment network),إنستاباي,wallet,Consumer app and site for bank-to-bank instant transfers; operated under the CBE's Instant Payment Network,domain
+meeza-eg.com,Meeza card scheme and Meeza e-wallet,ميزة,wallet,National card scheme and its wallet (the name also written as Miza). Operator is Egyptian Banks Company,domain
+bee.com.eg,Bee,بي,wallet,Wallet and payment solutions,domain
+valugroup.com,Valu,ڤاليو,wallet,BNPL and consumer finance app; valu.com.eg redirects here,domain
+egyptianbanks.com,Egyptian Banks Company (EBC),الشركة المصرية للبنوك,payment,Operator of Meeza and the national instant payment infrastructure,domain
+fawry.com,Fawry,فوري,payment,Bill payment network and gateway,domain
+paymob.com,Paymob,بيموب,payment,"Payment gateway; regional, not Egypt-only",domain
+paymob.eg,Paymob Egypt,بيموب,payment,Egypt domain for the same gateway,domain
+e-masary.com,Masary,مصاري,payment,Bill payment network,domain
+taly.com.eg,Taly,تالي,payment,Payment processor; payment pages on payment.taly.com.eg,domain
+efinance.com.eg,e-finance,إي فاينانس,payment,Government and bill payment gateway,domain
+geidea.net,Geidea,جيديا,payment,"Payment gateway, Egypt operation; also regional",domain
+paysky.io,PaySky,باي سكاي,payment,Payment gateway and super app,domain
+payme.tech,PayMe,باي مي,payment,Bill payment for Egyptian expats,domain
+vodafone.com.eg,Vodafone Egypt,ڤودافون مصر,telecom,Corporate site; consumer pages serve on web.vodafone.com.eg,domain
+orange.eg,Orange Egypt,أورنج مصر,telecom,Corporate site and consumer services,domain
+etisalat.com.eg,Etisalat Egypt (e& Egypt),اتصالات مصر / إي آند,telecom,Corporate site; eand.com.eg redirects here,domain
+te.eg,Telecom Egypt / WE,المصرية للاتصالات,telecom,"Corporate site plus WE landline, internet and mobile services",domain
+eehc.gov.eg,Egyptian Electricity Holding Company,الشركة القابضة لكهرباء مصر,utility,"Holding company site; electricity bills are paid through bank apps, InstaPay or Fawry",domain
+hcww.com.eg,Holding Company for Water and Wastewater,الشركة القابضة لمياه الشرب والصرف الصحي,utility,"Water bill portal runs on dsp.hcww.com.eg, a subdomain of this domain",domain
+eta.gov.eg,Egyptian Tax Authority,مصلحة الضرائب المصرية,government,Tax filing and payment,domain
+egyptpost.gov.eg,Egypt Post,البريد المصري,government,Postal services and bill payment,domain
+enr.gov.eg,Egyptian National Railways,هيئة سكك حديد مصر,government,Timetables and ticket booking,domain
+digital.gov.eg,Egypt Digital national services portal,مصر الرقمية,government,Government services portal,domain
+moi.gov.eg,Ministry of Interior,وزارة الداخلية المصرية,government,Ministry site; traffic and vehicle licensing e-services run on traffic.moi.gov.eg,domain
+moi.gov.eg,Traffic and vehicle licensing,الإدارة العامة للمرور,government,"Same registrable domain as the ministry row; the service itself is the host traffic.moi.gov.eg, scope there if the app matches by host",domain

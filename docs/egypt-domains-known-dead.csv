@@ -1,0 +1,16 @@
+domain,name_en,status,notes
+egypt.gov.eg,Former national portal,dead,No response. Live portal is digital.gov.eg
+we.eg,WE (Telecom Egypt),dead,No DNS record. WE lives on te.eg
+hcww.gov.eg,Water and Wastewater holding company,dead,No response. Live site is hcww.com.eg
+paysky.com,PaySky,superseded,"Parked lander, not PaySky. Use paysky.io"
+paymepay.com,PayMe,superseded,Parked for sale. Use payme.tech
+aubegypt.com,Ahli United Bank Egypt,superseded,Does not load. Bank is now KFH Egypt at eg.kfh.com
+kfh.com.eg,Kuwait Finance House Egypt,superseded,Does not load. Use eg.kfh.com
+attijariwafaegypt.com,Attijariwafa bank Egypt,superseded,Does not load. Use attijariwafabank.com.eg
+nbg.com.eg,National Bank of Greece Egypt,dead,No DNS. NBG exited Egypt in 2019; appears only on the CBE's older English list
+bankaudiegypt.com,Bank Audi Egypt,dead,No DNS. Not on the current CBE register (business folded into FABMISR)
+blombankegypt.com,Blom Bank Egypt,unverified,"Answers 403 only, never confirmed. Not on the current CBE register"
+myfawry.com,MyFawry,dead,"No DNS. Fawry's consumer app is app-store only, no web domain"
+accept.com.eg,Accept,dead,No DNS. Accept appears to be a Paymob product line with no separate domain
+sadad.com.eg,Sadad,unreachable,Apex resolves but never responds; www has no DNS. No official site found
+aman.com.eg,Aman,unreachable,"No DNS on apex, 502 on www. Never confirmed"
