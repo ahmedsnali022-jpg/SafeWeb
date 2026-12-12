@@ -1557,6 +1557,11 @@ class SmartCookieWebClient(
                 val policy = state.policy
                 val host = pageHost()
                 val pageAllowed = host != null && policy.explicitlyAllowed(host, gate.lock().isAllowed(host))
+                // For the two rules that must never yield to a stored allow, the question is
+                // what the tables say, not what he or the detector once decided: a host that
+                // forges its way onto the allowlist still cannot serve a page out of a bucket
+                // or define a proxy library's globals.
+                val tablesAllow = host != null && policy.explicitlyAllowed(host)
                 val reason = PageInspector.shellReason(verdict, host, pageAllowed) { h ->
                     policy.explicitlyAllowed(h, gate.lock().isAllowed(h))
                 }
@@ -1569,7 +1574,7 @@ class SmartCookieWebClient(
                 // not on the address, so an asset or a download from the same bucket is
                 // untouched and only a web page is closed. A page the tables allow is never
                 // closed here, and the hard classes were asked long before this point.
-                if (!pageAllowed && verdict.html && host != null &&
+                if (!tablesAllow && verdict.html && host != null &&
                     ObjectStorageRule.hit(host) != null
                 ) {
                     showPolicyPage(view, url, NavBlockReason.OBJECT_STORAGE)
@@ -1578,7 +1583,7 @@ class SmartCookieWebClient(
                 // The rule that survives a rename: the page defined a proxy library's own
                 // global, whatever its files are called. A page the tables allow is never
                 // closed here, so a real site that ships one of these names is safe.
-                if (!pageAllowed && verdict.proxyGlobal.isNotEmpty()) {
+                if (!tablesAllow && verdict.proxyGlobal.isNotEmpty()) {
                     showPolicyPage(view, url, NavBlockReason.PROXY)
                     return@evaluateJavascript
                 }
