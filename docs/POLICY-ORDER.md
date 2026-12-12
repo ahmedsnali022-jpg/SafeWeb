@@ -55,6 +55,28 @@ Asked in this order. The first line that answers decides the page.
 14. **Everything else**: blocked at the password page. Opening it with the password writes it
     to the allowlist, so it stays open.
 
+## What a stored allow does, and does not, open
+
+A host on the allowlist, a host he opened with the password, and a host the kind-of-site
+detector allowed are the same thing to the policy: a stored allow. It is asked after every
+class that must not yield to it, and never before:
+
+- the hard-block table, the adult suspect list and the adult name rule close regardless;
+- the proxy signature rule closes regardless, because a proxied address is not the site it
+  claims to be;
+- shared hosting closes regardless, so an allow cannot open a page on a platform where anyone
+  can publish;
+- the object-storage rule and the proxy globals close regardless, and they ask the tables
+  rather than the stored allow, so a host that forges its way onto the allowlist still cannot
+  serve a page out of a bucket or define a proxy library's global;
+- the empty-page shape rule is the one rule that yields to the allowlist and the essentials,
+  because a bank or a government site can legitimately render empty.
+
+This ordering was wrong until 2026-12-12: the stored allow was a short circuit that ran before
+shared hosting and before the object-storage check, so a host he had once allowed would open
+even when a class closed it. The allow is now passed into the table and asked at the end of the
+chain, after every class.
+
 ## Rules that cross the chain
 
 - **The proxy globals.** The inspector reads the library globals after load and closes the
