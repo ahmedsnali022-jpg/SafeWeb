@@ -92,6 +92,9 @@ object ProxySignatureRule {
         // 2. A named parameter, or a bare query, holding an absolute URL.
         val rawQuery = uri.rawQuery ?: return null
         if (rawQuery.isEmpty()) return null
+        // The whole query is the target, with no name at all: node-unblocker and
+        // surrogafier both use this shape. Only counts when it really is an address.
+        if (absolute(decode(rawQuery).trim())) return "bare-query-url"
         for (pair in rawQuery.split('&')) {
             val name = decode(pair.substringBefore('=')).trim().lowercase()
             val value = decode(pair.substringAfter('=', "")).trim()

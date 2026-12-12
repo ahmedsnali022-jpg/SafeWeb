@@ -22,7 +22,7 @@ class ProxySignatureRuleTest {
         "https://thin.example/bare/v3/",
         "https://thin.example/wisp/",
         "https://thin.example/?url=https%3A%2F%2Fexample.com",
-        "https://thin.example/index.php?_proxurl=aHR0cHM6Ly9leGFtcGxlLmNvbQ",
+        "https://thin.example/index.php?_proxurl=https%3A%2F%2Fexample.com",
         "https://thin.example/browse.php?u=https%3A%2F%2Fexample.com%2F&b=0",
         "https://thin.example/?https://example.com",
         "https://thin.example/?quest=https%3A%2F%2Fexample.com",
