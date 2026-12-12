@@ -149,3 +149,20 @@ The back/forward cache is refused, deliberately. It makes the back button instan
 restores a page without a network request, which means a host he blocked after the page was
 cached would come back on screen. That is a hole in the block chain bought with speed, and this
 build does not make that trade. If someone revisits it later, that sentence is the answer.
+
+
+## Adding a site's own ad containers
+
+A public cosmetic list cannot know a site's private class names, so a site that draws its own ad
+slot needs its own rules. The method is tools/adslot-probe.js, run in a page the browser has
+already loaded, and it is a probe with a verdict rather than a generator:
+
+- it collects every element whose class or id carries an ad token (ad, ads, adv, advert, adslot,
+  adunit, sponsor, sponsored, promoted, gpt, dfp, banner, promo);
+- for each candidate it applies the rule alone, measures, and restores;
+- it returns PASS only when the container is actually hidden, the article's text is unchanged,
+  and the page height is at least 70 percent of what it was.
+
+A rule that hides the article is worse than the ad it removes, so a FAIL is not shipped, and a
+PASS is checked again on a second article page of the same site before it goes into
+assets/policy/cosmetic-hide.txt as "host##selector".
