@@ -100,7 +100,11 @@ android {
         }
         beta {
             dimension 'capabilities'
-            applicationId 'com.safeweb.browser.beta'
+            // DIAGNOSTIC BUILD: a distinct applicationId so it installs alongside the app
+            // instead of over it. This separates "the package cannot be read" from "the upgrade
+            // is refused" without touching anything the user has stored. Reverted immediately
+            // after the build; it is not a delivery.
+            applicationId 'com.safeweb.browser.probe'
             resValue "string", "app_name", "SafeWeb beta"
             // Every build must carry a versionCode higher than the last, or the installer has
             // no reason to treat it as an update and some OEM installers refuse it outright with
