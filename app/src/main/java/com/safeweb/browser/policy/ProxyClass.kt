@@ -32,7 +32,7 @@ package com.safeweb.browser.policy
  */
 object ProxyClass {
 
-    enum class Kind { TRANSLATOR, CACHE, IPFS, URL_BOX }
+    enum class Kind { TRANSLATOR, CACHE, IPFS, URL_BOX, PROXY_APP }
 
     data class Hit(val kind: Kind, val detail: String)
 
@@ -73,6 +73,41 @@ object ProxyClass {
         "addr", "address", "web", "remote", "visit", "browse",
     )
 
+    /**
+     * The paths a proxy front end serves, whatever domain it sits on. These fronts rotate a
+     * new free host and a new random subdomain every week, so the address is the least
+     * durable thing about them; the request path is the same everywhere.
+     *
+     * The filenames are unambiguous. The four prefixes are broader: /bare/, /wisp/,
+     * /service/gateway and /~/sj/ could in principle appear on an ordinary site, and they are
+     * accepted here because a page that serves them is either a proxy or is asking for
+     * something a proxy serves. If one of them ever closes a real site, the path is the thing
+     * to remove, not the rule.
+     */
+    private val PROXY_PATHS = listOf(
+        "/uv/uv.config.js", "/uv/uv.sw.js", "/uv/uv.bundle.js", "/uv/uv.handler.js",
+        "/uv/uv.client.js", "/uv.config.js", "/uv.sw.js", "/uv.bundle.js",
+        "/scramjet/controller.sw.js", "/scramjet.js", "/scramjet.wasm", "/scramjet.all.js",
+        "/controller.inject.js",
+        "/rammerhead.js", "/hammerhead.js", "/worker-hammerhead.js", "/transport-worker.js",
+        "/service/gateway",
+    )
+
+    private val PROXY_PREFIXES = listOf("/bare/v1/", "/bare/v2/", "/bare/v3/", "/~/sj/", "/wisp/")
+
+    /** A request path that only a proxy front end asks for. */
+    fun pathHit(path: String): Hit? {
+        val p = path.lowercase()
+        if (p.isEmpty()) return null
+        for (exact in PROXY_PATHS) {
+            if (p == exact || p.endsWith(exact)) return Hit(Kind.PROXY_APP, "a proxy front end")
+        }
+        for (prefix in PROXY_PREFIXES) {
+            if (p.startsWith(prefix) || p.contains(prefix)) return Hit(Kind.PROXY_APP, "a proxy front end")
+        }
+        return null
+    }
+
     fun classify(url: String, carrierAllowed: Boolean, isAllowed: (String) -> Boolean): Hit? {
         val uri = parse(url) ?: return null
         val host = uri.host
@@ -84,6 +119,9 @@ object ProxyClass {
         if (host.contains(".ipfs.") || host.contains(".ipns.")) {
             return Hit(Kind.IPFS, "an IPFS gateway subdomain")
         }
+
+        // The path first: it is what survives a change of domain.
+        pathHit(path)?.let { return it }
 
         if (host.endsWith(".translate.goog")) {
             return Hit(Kind.TRANSLATOR, "a translated copy of another site")

@@ -131,6 +131,14 @@ class PolicyGate(context: Context) {
                 val userAllowed = lock.isAllowed(host)
 
                 if (!navigation) {
+                    // A proxy front end is closed by what it asks for, not only by where it
+                    // lives: the same worker and config files turn up on a new free host and a
+                    // new random subdomain every week. This is the one check that survives a
+                    // change of domain.
+                    if (ProxyClass.pathHit(uri.path ?: "") != null) {
+                        blockedOnPage.incrementAndGet()
+                        return emptyForbidden()
+                    }
                     // The name rule runs on every request, pass or no pass: an address that
                     // says adult content does not load inside a page the password opened.
                     if (policy.nameMatched(host)) {

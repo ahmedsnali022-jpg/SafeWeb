@@ -30,6 +30,7 @@ object BlockPage {
             detail.startsWith("a cache or archive") -> "كاش أو أرشيف بيقدم نسخ مخزنة من الصفحات"
             detail.startsWith("a Wayback playback") -> "نسخة محفوظة من صفحة تانية في Wayback"
             detail.startsWith("a link that asks a server to fetch") -> "رابط بيطلب من سيرفر يجيب الصفحة"
+            detail.startsWith("a proxy front end") -> "تطبيق وسيط بيشتغل من المتصفح"
             detail == "a proxy" -> "وسيط"
             else -> detail
         }
