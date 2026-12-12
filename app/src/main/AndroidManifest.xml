@@ -261,7 +261,8 @@
         <service
             android:name="com.safeweb.browser.policy.SafeWebVpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
             <!-- specialUse is the type that exists for a job like this one: a foreground service
                  the platform has no narrower category for. systemExempted was wrong here: on
                  Android 14 and later it requires the exact-alarm permission as a qualifier, which
@@ -270,7 +271,6 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="On-device DNS filtering for the whole-phone protection switch; no traffic leaves the device" />
-            android:exported="false">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
