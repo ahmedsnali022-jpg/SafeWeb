@@ -26,6 +26,28 @@ class FilterMatcherTest {
     }
 
     @Test
+    fun aRuleOnAParentHostBlocksAChild() {
+        val m = matcher("B\t||doubleclick.net^")
+        assertTrue(m.blocks("https://ad.doubleclick.net/pixel.gif", "news.com", "image"))
+        assertTrue(m.blocks("https://a.b.doubleclick.net/pixel.gif", "news.com", "image"))
+    }
+
+    @Test
+    fun anExceptionOnAChildBeatsABlockOnTheParent() {
+        val m = matcher("B\t||tracker.net^", "X\t||cdn.tracker.net^")
+        assertFalse(m.blocks("https://cdn.tracker.net/lib.js", "news.com", "script"))
+        assertTrue(m.blocks("https://other.tracker.net/lib.js", "news.com", "script"))
+    }
+
+    @Test
+    fun aRuleOnOneHostDoesNotReachASimilarNeighbour() {
+        val m = matcher("B\t||example.com^")
+        assertTrue(m.blocks("https://ads.example.com/x.gif", "news.com", "image"))
+        assertFalse(m.blocks("https://notexample.com/x.gif", "news.com", "image"))
+        assertFalse(m.blocks("https://example.com.evil.net/x.gif", "news.com", "image"))
+    }
+
+    @Test
     fun theWholeHostTableBlocks() {
         val m = matcher()
         assertTrue(m.blocks("https://ads.example.org/a.gif", "news.com", "image"))

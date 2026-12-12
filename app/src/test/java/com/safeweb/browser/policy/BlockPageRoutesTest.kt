@@ -45,10 +45,13 @@ class BlockPageRoutesTest {
     fun everyHardClassOffersNoPasswordAndNoTimer() {
         for (reason in hardClasses) {
             val html = page(reason, countdownMs = 600_000L, waitDays = 14)
-            assertFalse("$reason offered a password", html.contains("cmd=password"))
-            assertFalse("$reason offered the suspect pass", html.contains("cmd=pass&"))
-            assertFalse("$reason offered the countdown", html.contains("cmd=wait"))
-            assertFalse("$reason rendered a timer", html.contains("sw-wait"))
+            // Matched on the rendered link and the rendered div, not on bare tokens: every page
+            // carries the countdown script, and that script names sw-wait whether or not a timer
+            // was drawn. The looser match tested the script, not the page.
+            assertFalse("$reason offered a password", html.contains("unlock?cmd=password"))
+            assertFalse("$reason offered the suspect pass", html.contains("unlock?cmd=pass&"))
+            assertFalse("$reason offered the countdown", html.contains("unlock?cmd=wait"))
+            assertFalse("$reason rendered a timer", html.contains("id=\"sw-wait\""))
         }
     }
 
@@ -62,7 +65,7 @@ class BlockPageRoutesTest {
     @Test
     fun aRunningCountdownIsShownAndCannotBeStartedTwice() {
         val html = page(NavBlockReason.NOT_LISTED, countdownMs = 600_000L, waitDays = 14)
-        assertTrue("the time left is not shown", html.contains("sw-wait"))
-        assertFalse("the countdown can be started again", html.contains("cmd=wait"))
+        assertTrue("the time left is not shown", html.contains("id=\"sw-wait\""))
+        assertFalse("the countdown can be started again", html.contains("unlock?cmd=wait"))
     }
 }
