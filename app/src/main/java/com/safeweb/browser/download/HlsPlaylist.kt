@@ -33,7 +33,11 @@ object HlsPlaylist {
             return Result.Refused("the playlist is encrypted")
         }
         if (!lines.any { it.startsWith("#EXT-X-ENDLIST") }) {
-            return Result.Refused("this is a live playlist, and a live stream has no end to save")
+            // A master playlist carries no segments and no ENDLIST by design, so it is answered
+            // as a master below rather than being called a live stream.
+            if (lines.none { it.startsWith("#EXT-X-STREAM-INF") }) {
+                return Result.Refused("this is a live playlist, and a live stream has no end to save")
+            }
         }
         // A master playlist points at variant playlists rather than segments. Pick the highest
         // bandwidth variant and read that one, which is what a downloader wants.

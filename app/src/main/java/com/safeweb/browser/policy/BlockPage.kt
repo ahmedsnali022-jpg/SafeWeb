@@ -374,12 +374,35 @@ $timer
      * Counts the wait down on the page itself. One second steps, and at zero the page reloads:
      * that reload is the request that opens the site once the wait has run out.
      */
+    /**
+     * A JavaScript string literal. Written here rather than taken from org.json: that class is a
+     * stub in local unit tests, so using it made every block-page test throw before it could
+     * assert anything.
+     */
+    private fun jsString(value: String): String {
+        val out = StringBuilder(value.length + 2)
+        out.append('"')
+        for (c in value) {
+            when (c) {
+                '"' -> out.append("\\\"")
+                '\\' -> out.append("\\\\")
+                '\n' -> out.append("\\n")
+                '\r' -> out.append("\\r")
+                '\t' -> out.append("\\t")
+                '<' -> out.append("\\u003c")
+                else -> out.append(c)
+            }
+        }
+        out.append('"')
+        return out.toString()
+    }
+
     private fun timerJs(): String = """<script>
 (function(){
   var el = document.getElementById('sw-wait');
   if (!el) return;
   var end = Date.now() + Number(el.getAttribute('data-ms') || 0);
-  var prefix = ${org.json.JSONObject.quote(t("Opens in ", "بيفتح بعد "))};
+  var prefix = ${jsString(t("Opens in ", "بيفتح بعد "))};
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function show(ms) {
     var s = Math.ceil(ms / 1000);
