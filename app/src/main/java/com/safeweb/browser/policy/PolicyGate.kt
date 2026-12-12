@@ -290,6 +290,14 @@ class PolicyGate(context: Context) {
         }
         if (proxy != null) return NavBlockReason.PROXY
         val reason = policy.navigationDecision(host, userAllowed)
+        if (reason == NavBlockReason.NOT_LISTED && NameAdmitRule.hit(host) != null) {
+            // A name in the medical or education family does not open the page. It lets the
+            // page load behind the cover, where the inspector decides: a clean page is
+            // revealed for this session, a framework global or a shell shape closes it before
+            // he sees it, and the cover's own timeout closes it if the page never finishes.
+            beginProvisional(host)
+            return null
+        }
         return if (reason == NavBlockReason.NONE) null else reason
     }
 

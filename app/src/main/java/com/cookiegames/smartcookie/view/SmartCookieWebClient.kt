@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.net.MailTo
 import android.net.Uri
 import com.safeweb.browser.policy.BlockPage
+import com.safeweb.browser.policy.NameAdmitRule
 import com.safeweb.browser.policy.NavBlockReason
 import com.safeweb.browser.words.WordFilterStore
 import android.net.http.SslError
@@ -1784,6 +1785,15 @@ class SmartCookieWebClient(
                 // way past the gate.
                 if (decidedHost != null && SiteKindRule.hostIsVetted(decidedHost)) {
                     // For this session only: the app does not get to widen his allow list.
+                    gate.lock().revealForThisSession(decidedHost)
+                    hideDecisionCover()
+                    return@evaluateJavascript
+                }
+                // The name-admitted families, on the same cover and the same test: the page has
+                // already survived the shape, globals and object-storage rules by the time this
+                // line runs, so a clean exam-prep site is revealed and a deployment that names
+                // itself `school` but defines a proxy global was closed above.
+                if (decidedHost != null && NameAdmitRule.hit(decidedHost) != null) {
                     gate.lock().revealForThisSession(decidedHost)
                     hideDecisionCover()
                     return@evaluateJavascript
