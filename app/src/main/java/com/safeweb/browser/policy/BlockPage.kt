@@ -151,11 +151,10 @@ object BlockPage {
                             "موثوق، أو بترسم محتواها صور مش نص. في الحالتين الصفحة اللي هتقراها اتعملت " +
                             "في مكان تاني، فاتقفلت. مفيش طريق يتعدى الصفحة دي."
                 )
+            reason == NavBlockReason.NOT_LISTED -> notListedText(hasPassword, waitDays)
             else -> t(
-                "This site is not on the known list, so it does not open by itself. Enter the " +
-                        "password once and it opens, and stays open after that.",
-                "الموقع ده مش في قايمة المعروف، فمش بيفتح لوحده. ادخل كلمة السر مرة واحدة " +
-                        "وهيفتح، وهيفضل مفتوح بعد كده."
+                "This page does not open here, and there is no way past this page.",
+                "الصفحة دي مش بتفتح هنا، ومفيش طريق يتعدى الصفحة دي."
             )
         }
 
@@ -380,6 +379,50 @@ $timer
      * stub in local unit tests, so using it made every block-page test throw before it could
      * assert anything.
      */
+
+    /** The date a wait of [days] days ends, in the words the page uses. */
+    private fun opensOn(days: Int): String = java.text.SimpleDateFormat(
+        "d MMM", java.util.Locale.US,
+    ).format(java.util.Date(System.currentTimeMillis() + days * 86_400_000L))
+
+    /**
+     * The not-listed page's own words, built from the routes that are actually offered.
+     *
+     * The page used to describe a password route whether or not a password existed, which told
+     * him to do something the page did not offer. It now says only what is on it.
+     */
+    private fun notListedText(hasPassword: Boolean, waitDays: Int): String {
+        val pass = if (hasPassword) {
+            t("the password opens it for good", "كلمة السر بتفتحه نهائي")
+        } else ""
+        val wait = if (waitDays > 0) {
+            t(
+                "or wait $waitDays days and it opens by itself on ${opensOn(waitDays)}",
+                "أو استنى $waitDays يوم وهيفتح لوحده في ${opensOn(waitDays)}",
+            )
+        } else ""
+        return when {
+            pass.isNotEmpty() && wait.isNotEmpty() -> t(
+                "This site is not on the known list. Two ways past it: $pass, $wait.",
+                "الموقع ده مش في قايمة المعروف. فيه طريقين: $pass، $wait.",
+            )
+            pass.isNotEmpty() -> t(
+                "This site is not on the known list. One way past it: $pass.",
+                "الموقع ده مش في قايمة المعروف. فيه طريق واحد: $pass.",
+            )
+            wait.isNotEmpty() -> t(
+                "This site is not on the known list. One way past it: $wait.",
+                "الموقع ده مش في قايمة المعروف. فيه طريق واحد: $wait.",
+            )
+            else -> t(
+                "This site is not on the known list, and no way past it is set up yet. Set a " +
+                        "password or a countdown period in Settings, Parental controls.",
+                "الموقع ده مش في قايمة المعروف، ومفيش طريق للعدى لسه. سجّل كلمة سر أو مدة " +
+                        "العد التنازلي من الإعدادات، الرقابة الأبوية.",
+            )
+        }
+    }
+
     private fun jsString(value: String): String {
         val out = StringBuilder(value.length + 2)
         out.append('"')

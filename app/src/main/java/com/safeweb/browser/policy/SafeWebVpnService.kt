@@ -63,12 +63,28 @@ class SafeWebVpnService : VpnService() {
                 .edit().putString(KEY_STATE, state).apply()
         }
 
-        fun start(context: Context) {
+        /**
+         * Starts the tunnel, and never throws.
+         *
+         * On Android 12 and later a foreground service started while the app is in the
+         * background throws ForegroundServiceStartNotAllowedException, and a missing
+         * exact-alarm grant throws SecurityException out of anything that schedules work. Either
+         * one used to take the whole process down while he was turning the filter on. A failure
+         * now records "failed" and the status row says so; the app stays up.
+         */
+        fun start(context: Context): Boolean {
             val intent = Intent(context, SafeWebVpnService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            return try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+                true
+            } catch (t: Throwable) {
+                android.util.Log.w(TAG, "tunnel start refused: ${t.javaClass.simpleName}: ${t.message}")
+                recordState(context, STATE_FAILED)
+                false
             }
         }
     }
@@ -81,9 +97,18 @@ class SafeWebVpnService : VpnService() {
     private var stopping = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION_ID, notification())
-        if (tun == null) establish()
-        return START_STICKY
+        // Nothing in this path may throw out of the service: an exception here kills the process
+        // while he is trying to protect the phone, which reads to him as the app being broken.
+        return try {
+            startForeground(NOTIFICATION_ID, notification())
+            if (tun == null) establish()
+            START_STICKY
+        } catch (t: Throwable) {
+            android.util.Log.w(TAG, "tunnel did not start: ${t.javaClass.simpleName}: ${t.message}")
+            runCatching { recordState(this, STATE_FAILED) }
+            runCatching { stopSelf() }
+            START_NOT_STICKY
+        }
     }
 
     private fun notification(): Notification {

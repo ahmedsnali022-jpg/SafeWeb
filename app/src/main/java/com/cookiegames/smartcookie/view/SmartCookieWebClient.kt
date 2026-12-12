@@ -1740,7 +1740,7 @@ class SmartCookieWebClient(
             url = url,
             reason = NavBlockReason.WORD,
             countdownMs = 0L,
-            hasPassword = true,
+            hasPassword = gate.lock().hasPassword(),
             tampered = gate.lock().tampered(),
             detail = detail,
         )
@@ -1807,8 +1807,11 @@ class SmartCookieWebClient(
             url = url,
             reason = reason,
             countdownMs = 0L,
-            hasPassword = false,
+            hasPassword = gate.lock().hasPassword(),
             tampered = gate.lock().tampered(),
+            // The routes the page offers have to match what is set up: the period he configured,
+            // and the date it opens.
+            waitDays = if (reason == NavBlockReason.NOT_LISTED) gate.lock().countdownDays() else 0,
         )
         view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
     }

@@ -31,12 +31,13 @@ class BlockPageRoutesTest {
         reason: NavBlockReason,
         countdownMs: Long = 0L,
         waitDays: Int = 0,
+        hasPassword: Boolean = true,
     ): String = BlockPage.html(
         host = "example.test",
         url = "https://example.test/",
         reason = reason,
         countdownMs = countdownMs,
-        hasPassword = true,
+        hasPassword = hasPassword,
         tampered = false,
         waitDays = waitDays,
     )
@@ -67,5 +68,30 @@ class BlockPageRoutesTest {
         val html = page(NavBlockReason.NOT_LISTED, countdownMs = 600_000L, waitDays = 14)
         assertTrue("the time left is not shown", html.contains("id=\"sw-wait\""))
         assertFalse("the countdown can be started again", html.contains("unlock?cmd=wait"))
+    }
+
+    /** The three states of the not-listed page: a period, a password, both, neither. */
+    @Test
+    fun aPeriodWithoutAPasswordOffersTheWaitAndNotAPassword() {
+        val html = page(NavBlockReason.NOT_LISTED, waitDays = 30, hasPassword = false)
+        assertTrue("no wait route", html.contains("unlock?cmd=wait"))
+        assertFalse("offered a password route there is no password for", html.contains("unlock?cmd=password"))
+        assertTrue("does not say the period", html.contains("30 days"))
+        assertFalse("still describes a password route", html.contains("Enter the password"))
+    }
+
+    @Test
+    fun aPasswordWithAPeriodOffersBoth() {
+        val html = page(NavBlockReason.NOT_LISTED, waitDays = 30, hasPassword = true)
+        assertTrue("no password route", html.contains("unlock?cmd=password"))
+        assertTrue("no wait route", html.contains("unlock?cmd=wait"))
+    }
+
+    @Test
+    fun neitherOffersNeitherAndSaysWhereToSetThem() {
+        val html = page(NavBlockReason.NOT_LISTED, waitDays = 0, hasPassword = false)
+        assertFalse("offered a password route", html.contains("unlock?cmd=password"))
+        assertFalse("offered a wait route", html.contains("unlock?cmd=wait"))
+        assertTrue("does not say where to set one", html.contains("Parental controls"))
     }
 }
