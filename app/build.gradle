@@ -139,6 +139,9 @@ jacoco {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // The real org.json for unit tests: the android.jar one is a stub that throws, which made
+    // every test touching it fail before it could assert anything.
+    testImplementation 'org.json:json:20240303'
     testImplementation 'org.mockito:mockito-core:5.23.0'
     testImplementation 'com.nhaarman:mockito-kotlin:1.6.0', {
         exclude group: 'org.jetbrains.kotlin'
