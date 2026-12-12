@@ -122,8 +122,14 @@ object SiteKindRule {
      * suffix. Both are tested.
      */
     fun linkIsVetted(link: String, namespaces: Set<String> = vettedNamespaces()): Boolean {
-        val host = runCatching { java.net.URI(link).host }.getOrNull()
-            ?.lowercase(Locale.US)?.trimEnd('.') ?: return false
+        // A bare host is accepted as well as a full address: the inspector can hand over either,
+        // and a link written without a scheme has no URI host to read.
+        val host = runCatching { java.net.URI(link).host }.getOrNull()?.lowercase(Locale.US)?.trimEnd('.')
+            ?: link.trim().lowercase(Locale.US)
+                .substringAfter("//")
+                .substringBefore('/')
+                .substringBefore('?')
+                .trimEnd('.')
         if (host.isEmpty()) return false
         return namespaces.any { ns -> host == ns || host.endsWith(".$ns") }
     }
