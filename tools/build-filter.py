@@ -114,9 +114,10 @@ def main():
     data = b"".join(struct.pack("<Q", v) for v in table)
     open(os.path.join(out, "adblock-hosts-h64.bin"), "wb").write(data)
 
+    # Whole-host exceptions live in the binary table, not in the rule list: the runtime checks
+    # the table first and only then walks the rules, so duplicating them here would cost a scan
+    # for nothing.
     lines = []
-    for host in sorted(exceptions):
-        lines.append("X\thost\t" + host)
     for exception, rule, options in rules:
         lines.append(("X" if exception else "B") + "\t" + rule + ("\t" + options if options else ""))
     open(os.path.join(out, "adblock-rules.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
