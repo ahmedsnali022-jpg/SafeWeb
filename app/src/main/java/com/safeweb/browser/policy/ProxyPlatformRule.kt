@@ -44,6 +44,9 @@ object ProxyPlatformRule {
         "srv64.de", "megasrv.de", "ix.tc", "f5.si", "k.vu", "com.de",
         // A developer platform that hosted a whole proxy app as a public repl.
         "replit.com", "repl.it",
+        // Found in the 2026-12-12 expanded sweep: a PaaS and a free website host, both serving
+        // a proxy as a static page.
+        "easypanel.host", "w3spaces.com",
     )
 
     /** The platform this host is built on, or null when it is on none of them. */

@@ -21,6 +21,8 @@ class ProxyPlatformRuleTest {
         assertEquals("codepen.io", ProxyPlatformRule.hit("codepen.io"))
         assertEquals("home64.de", ProxyPlatformRule.hit("apjr.ssssssssssssshadow.home64.de"))
         assertEquals("vpn64.de", ProxyPlatformRule.hit("3m3735fl5f72nv83.hehege.vpn64.de"))
+        assertEquals("easypanel.host", ProxyPlatformRule.hit("gitlab.owa.4w9utg.easypanel.host"))
+        assertEquals("w3spaces.com", ProxyPlatformRule.hit("bhij.w3spaces.com"))
     }
 
     @Test
