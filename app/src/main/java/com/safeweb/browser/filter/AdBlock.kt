@@ -23,6 +23,9 @@ object AdBlock {
     private const val KEY_ALLOW = "allow_on"
     private const val KEY_ENABLED = "engine_enabled"
 
+    /** The most heap the tables may take on this phone before they are turned off. */
+    private const val CEILING_MB = 24.0
+
     @Volatile
     private var matcher: FilterMatcher? = null
 
@@ -44,9 +47,10 @@ object AdBlock {
      * page unfiltered for a second is better than one that does not load it at all.
      */
     fun load(context: Context) {
-        // Nothing is built until the switch is on. Parsing forty thousand rules into objects costs
-        // tens of megabytes, and with the engine off that memory should not exist at all.
-        if (!prefs(context).getBoolean(KEY_ENABLED, false)) return
+        // On by default: the engine is what he asked for. It is built only when the switch is on,
+        // and the switch turns itself off if the tables turn out to cost more heap than a phone
+        // this size should give them.
+        if (!prefs(context).getBoolean(KEY_ENABLED, true)) return
         if (matcher != null || loading) return
         loading = true
         val app = context.applicationContext
@@ -66,12 +70,25 @@ object AdBlock {
                 Thread.sleep(150)
                 heapMb = usedHeapMb() - before
                 rulesLoaded = built.ruleCount()
+                // A ceiling, not a target. On a phone this size, tables that cost more than this
+                // are turned off rather than risk the whole browser: the switch goes off and the
+                // readout says why, so it is a visible decision instead of a slow phone.
+                if (heapMb > CEILING_MB) {
+                    matcher = null
+                    prefs(app).edit().putBoolean(KEY_ENABLED, false).apply()
+                    overCeiling = true
+                }
             }
             loading = false
         }, "adblock-load").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
     fun ruleCount(): Int = matcher?.ruleCount() ?: 0
+
+    /** Set when the tables were turned off because they cost more heap than the ceiling allows. */
+    @Volatile
+    var overCeiling: Boolean = false
+        private set
 
     /** What the engine cost the heap when it finished loading, in megabytes. */
     @Volatile
@@ -89,6 +106,13 @@ object AdBlock {
 
     /** One line for the readout: what the engine costs and what it holds. */
     fun heapSummary(): String {
+        if (overCeiling) {
+            return String.format(
+                java.util.Locale.US,
+                "Ad engine: turned itself off, its tables took %.1f MB (ceiling %.0f MB)",
+                heapMb, CEILING_MB,
+            )
+        }
         if (matcher == null) return "Ad engine: not loaded"
         return String.format(
             java.util.Locale.US,
@@ -124,7 +148,7 @@ object AdBlock {
 
     /** The engine is active only when the switch says so and its tables have finished loading. */
     fun isActive(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_ENABLED, false) && matcher != null
+        prefs(context).getBoolean(KEY_ENABLED, true) && matcher != null
 
     fun setActive(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_ENABLED, on).apply()

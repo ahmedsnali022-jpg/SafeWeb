@@ -21,7 +21,7 @@
             android:singleLineTitle="false"
             android:title="@string/block_ads"/>
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="adblock_engine"
             android:singleLineTitle="false"
             android:summary="@string/adblock_engine_summary"
