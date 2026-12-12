@@ -71,12 +71,13 @@ class AdBlockSettingsFragment : AbstractSettingsFragment() {
         // The network engine: refuses the ad request itself, before a byte of it is fetched. Off
         // by default in this build while its memory cost is brought down; the switch is here so it
         // can be turned on and judged without waiting for a new APK.
+        val context = requireContext()
         switchPreference(
             preference = "adblock_engine",
-            isChecked = com.safeweb.browser.filter.AdBlock.isActive(activity),
+            isChecked = com.safeweb.browser.filter.AdBlock.isActive(context),
             onCheckChange = {
-                com.safeweb.browser.filter.AdBlock.setActive(activity, it)
-                Toast.makeText(activity, R.string.adblock_engine_toggle, Toast.LENGTH_SHORT).show()
+                com.safeweb.browser.filter.AdBlock.setActive(context, it)
+                android.widget.Toast.makeText(context, R.string.adblock_engine_toggle, android.widget.Toast.LENGTH_SHORT).show()
             }
         )
 

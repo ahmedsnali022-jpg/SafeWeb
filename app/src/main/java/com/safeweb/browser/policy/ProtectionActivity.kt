@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import com.safeweb.browser.filter.AdBlock
 import androidx.appcompat.app.AppCompatActivity
 import com.cookiegames.smartcookie.BuildConfig
 import com.cookiegames.smartcookie.R

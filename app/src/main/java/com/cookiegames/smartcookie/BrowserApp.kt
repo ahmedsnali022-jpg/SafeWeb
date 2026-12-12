@@ -27,13 +27,6 @@ import kotlin.system.exitProcess
 
 class BrowserApp : Application() {
 
-    override fun onCreate() {
-        super.onCreate()
-        // Installed first, so a crash after this point is written down rather than showing him a
-        // dialog with nothing behind it.
-        com.safeweb.browser.policy.CrashLog.install(this)
-    }
-
 
     @Inject internal lateinit var developerPreferences: DeveloperPreferences
     @Inject internal lateinit var bookmarkModel: BookmarkRepository
@@ -52,6 +45,10 @@ class BrowserApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // SafeWeb: first, so a crash after this point is written down rather than showing him a
+        // dialog with nothing behind it.
+        com.safeweb.browser.policy.CrashLog.install(this)
 
         // SafeWeb: apply the in-app language before any activity or string is resolved.
         val languageTag = getSharedPreferences("settings", 0).getString("appLanguage", "system")
