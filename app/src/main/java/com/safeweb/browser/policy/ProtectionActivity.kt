@@ -133,6 +133,8 @@ class ProtectionActivity : AppCompatActivity() {
                     append(EngineStats.summary())
                     append("\n\n")
                     append(getString(R.string.prot_ad_engine, AdBlock.failures))
+                    append('\n')
+                    append(AdBlock.heapSummary())
                     if (crash != null) {
                         append("\n\n")
                         append(getString(R.string.prot_last_crash))

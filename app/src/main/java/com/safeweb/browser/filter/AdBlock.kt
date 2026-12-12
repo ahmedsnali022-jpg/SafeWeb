@@ -51,6 +51,7 @@ object AdBlock {
         loading = true
         val app = context.applicationContext
         Thread({
+            val before = usedHeapMb()
             val built = runCatching {
                 val hosts = readTable(app, "policy/adblock-hosts-h64.bin")
                 val rules = app.assets.open("policy/adblock-rules.txt").bufferedReader().useLines { lines ->
@@ -58,12 +59,42 @@ object AdBlock {
                 }
                 FilterMatcher(hosts, LongArray(0), rules)
             }.getOrNull()
-            if (built != null) matcher = built
+            if (built != null) {
+                matcher = built
+                // Measured, not estimated: what the engine costs the heap once it is ready.
+                System.gc()
+                Thread.sleep(150)
+                heapMb = usedHeapMb() - before
+                rulesLoaded = built.ruleCount()
+            }
             loading = false
         }, "adblock-load").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
     fun ruleCount(): Int = matcher?.ruleCount() ?: 0
+
+    /** What the engine cost the heap when it finished loading, in megabytes. */
+    @Volatile
+    var heapMb: Double = 0.0
+        private set
+
+    @Volatile
+    var rulesLoaded: Int = 0
+        private set
+
+    private fun usedHeapMb(): Double {
+        val runtime = Runtime.getRuntime()
+        return (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576.0
+    }
+
+    /** One line for the readout: what the engine costs and what it holds. */
+    fun heapSummary(): String {
+        if (matcher == null) return "Ad engine: not loaded"
+        return String.format(
+            java.util.Locale.US,
+            "Ad engine heap: %.1f MB for %d rules", heapMb, rulesLoaded,
+        )
+    }
 
     fun isLoaded(): Boolean = matcher != null
 
