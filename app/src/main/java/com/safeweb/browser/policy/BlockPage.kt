@@ -45,12 +45,17 @@ object BlockPage {
         tampered: Boolean,
         policyError: String? = null,
         detail: String? = null,
+        /** The countdown period in days, offered only on the not-listed page. */
+        waitDays: Int = 0,
     ): String {
         val safeHost = escape(host)
         val encodedHost = encode(host)
         val encodedUrl = encode(url)
 
-        val suspect = reason == NavBlockReason.ADULT_SUSPECT
+        // Adult is a class with no way past it: no password, no countdown, go back only. The
+        // old one-list pass existed because a single adult source can be wrong, and he decided
+        // the class wins over that doubt.
+        val suspect = false
         val headline = when {
             suspect -> t("Flagged by one adult list", "الموقع في قائمة واحدة للبالغين")
             else -> t("Blocked", "محجوب")
@@ -157,6 +162,7 @@ object BlockPage {
         // Shared hosting is in this set because its own notice already says pages there never
         // open, and it was the only page still being offered the wait and the password.
         val blockedHard = reason == NavBlockReason.HARD_BLOCKED ||
+            reason == NavBlockReason.ADULT_SUSPECT ||
             reason == NavBlockReason.ADULT_NAME ||
             reason == NavBlockReason.RANDOM_SUBDOMAIN ||
             reason == NavBlockReason.PROXY ||
@@ -237,8 +243,22 @@ object BlockPage {
                     ) + "</div>"
                 )
             }
+            // The countdown, offered only here: the site is on no list, so there is no class
+            // behind it and he may want it without typing a password today. The period is his
+            // setting, and the timer is the page's only self-changing part.
+            if (countdownMs <= 0L && waitDays > 0) {
+                actions.append(
+                    link(
+                        "safeweb://unlock?cmd=wait&host=$encodedHost&u=$encodedUrl",
+                        t(
+                            "Or wait: it opens by itself after $waitDays days",
+                            "أو استنى: بيفتح لوحده بعد $waitDays يوم"
+                        )
+                    )
+                )
+            }
             // The wait is one way in. This is the other, and it is permanent: he decides
-            // once per site, and Protection keeps the list so he can take it back.
+            // once per host, and Protection keeps the list so he can take it back.
             if (reason == NavBlockReason.NOT_LISTED) {
                 actions.append(
                     link(

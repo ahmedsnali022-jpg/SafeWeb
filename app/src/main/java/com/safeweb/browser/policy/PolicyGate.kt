@@ -45,7 +45,7 @@ class PolicyGate(context: Context) {
         /** Show the full block page for a URL a notice was about. */
         class Details(val url: String) : Command()
         class Unlock(val kind: Kind, val host: String, val url: String) : Command() {
-            enum class Kind { PASSWORD, PASS, REVIEW, CANCEL, ALLOW, BLOCK }
+            enum class Kind { PASSWORD, PASS, REVIEW, CANCEL, ALLOW, BLOCK, WAIT }
         }
     }
 
@@ -224,6 +224,13 @@ class PolicyGate(context: Context) {
                 // A site on no list does not open on the first ask: it enters a short wait,
                 // and the page says how long is left. Nothing of the site loads meanwhile.
                 if (reason == NavBlockReason.NOT_LISTED) {
+                    // The countdown he started has run out: the site opens, and it opens for
+                    // good, because the wait is a decision he made once, not a pass.
+                    if (lock.isWaiting(host) && lock.unlistedWaitRemaining(host) <= 0L) {
+                        lock.cancelEntry(host)
+                        lock.allowHost(host)
+                        return null
+                    }
                     // Provisional: the page loads so the inspector can judge what kind of site
                     // it is, behind a cover. A pass keeps it open and remembers it; anything
                     // else replaces the document with this block page before it is shown.
@@ -291,7 +298,11 @@ class PolicyGate(context: Context) {
         host = host,
         url = uri.toString(),
         reason = reason,
-        countdownMs = lock.countdownRemaining(host),
+        // The countdown belongs to one reason only: a site that is on no list. A class that
+        // exists to have no way past it must not be handed a timer by this line.
+        countdownMs = if (reason == NavBlockReason.NOT_LISTED) lock.unlistedWaitRemaining(host)
+        else lock.countdownRemaining(host),
+        waitDays = if (reason == NavBlockReason.NOT_LISTED) lock.countdownDays() else 0,
         hasPassword = lock.hasPassword(),
         tampered = lock.tampered(),
         detail = detail,
@@ -335,6 +346,7 @@ class PolicyGate(context: Context) {
             "cancel" -> Command.Unlock.Kind.CANCEL
             "allow" -> Command.Unlock.Kind.ALLOW
             "block" -> Command.Unlock.Kind.BLOCK
+            "wait" -> Command.Unlock.Kind.WAIT
             else -> return null
         }
         val host = uri.getQueryParameter("host")?.lowercase()?.trimEnd('.') ?: return null

@@ -254,6 +254,19 @@ class LockState private constructor(private val context: Context) {
     }
 
     fun unlistedWaitMinutes(): Int = synchronized(lock) { ensureLoaded(); snapshot.unlistedWaitMinutes }
+
+    /** The period in days, which is the unit he sets: one week to one month. */
+    fun countdownDays(): Int = (unlistedWaitMinutes() / (24 * 60)).coerceIn(7, 30)
+
+    fun setCountdownDays(days: Int) {
+        setUnlistedWaitMinutes(days.coerceIn(7, 30) * 24 * 60)
+    }
+
+    /** True when this host is waiting to open by itself. */
+    fun isWaiting(host: String): Boolean = synchronized(lock) {
+        ensureLoaded()
+        snapshot.waitStarts.containsKey(host.lowercase().trimEnd('.'))
+    }
     fun setUnlistedWaitMinutes(minutes: Int) = synchronized(lock) {
         ensureLoaded()
         snapshot.unlistedWaitMinutes = minutes.coerceIn(MIN_UNLISTED_WAIT_MINUTES, MAX_UNLISTED_WAIT_MINUTES)
@@ -764,8 +777,11 @@ class LockState private constructor(private val context: Context) {
         const val BASE_LOCK_MINUTES = 5L
         const val MAX_LOCK_MINUTES = 24L * 60L
         /** The wait on a site on no list: an hour at the shortest, a week at the longest. */
-        const val MIN_UNLISTED_WAIT_MINUTES = 60
-        const val DEFAULT_UNLISTED_WAIT_MINUTES = 6 * 60
+        /** One week. Below this the countdown is a door that opens itself too easily. */
+        const val MIN_UNLISTED_WAIT_MINUTES = 7 * 24 * 60
+        const val DEFAULT_UNLISTED_WAIT_MINUTES = 14 * 24 * 60
+        /** One month. Above this he is not choosing a wait, he is forgetting the site. */
+        const val MAX_UNLISTED_WAIT_MINUTES = 30 * 24 * 60
         /** The pass a wait grants when the password is used from the Waiting screen. */
         const val DEFAULT_PASS_MINUTES = 10
         const val MAX_PASS_MINUTES = 120

@@ -1144,6 +1144,7 @@ class SmartCookieWebClient(
                 PolicyGate.Command.Unlock.Kind.PASS -> promptForSuspectPass(command.host)
                 PolicyGate.Command.Unlock.Kind.REVIEW -> reviewSite(command.host, command.url)
                 PolicyGate.Command.Unlock.Kind.CANCEL -> cancelWaitEntry(command.host)
+                PolicyGate.Command.Unlock.Kind.WAIT -> startWaitEntry(command.host)
                 PolicyGate.Command.Unlock.Kind.ALLOW -> confirmAllowForGood(command.host)
                 PolicyGate.Command.Unlock.Kind.BLOCK -> confirmPermanentBlock(command.host)
             }
@@ -1303,6 +1304,12 @@ class SmartCookieWebClient(
         val seconds = total % 60L
         return if (minutes > 0) String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
         else String.format(java.util.Locale.US, "%d", seconds)
+    }
+
+    /** The countdown route: he chose the wait, so the page shows the time left from now on. */
+    private fun startWaitEntry(host: String) {
+        gate.lock().startUnlistedWait(host)
+        smartCookieView.reload()
     }
 
     private fun cancelWaitEntry(host: String) {
