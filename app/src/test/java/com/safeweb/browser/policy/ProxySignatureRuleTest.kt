@@ -31,6 +31,13 @@ class ProxySignatureRuleTest {
         "https://thin.example/main/https://example.com",
         "https://example-com.translate.goog/page?_x_tr_sl=auto",
         "https://translate.goog/https://example.com",
+        // Textise: the parameter name is the signature, and the value still has to be an address.
+        "https://thin.example/showText.aspx?strURL=https%3A%2F%2Fexample.com",
+        // PHProxy's encrypted mode: a ciphertext, not an address, so the name is what is read.
+        "https://thin.example/index.php?_proxurl=aHR0cHM6Ly9leGFtcGxlLmNvbQ==",
+        // CGIProxy: the target is in the path with no scheme, which is why it needs its own rule.
+        "https://thin.example/nph-proxy.cgi/0000/http/example.com/",
+        "https://thin.example/nph-proxy.pl/0000/http/example.com/",
     )
 
     private val ordinary = listOf(
@@ -49,6 +56,10 @@ class ProxySignatureRuleTest {
         "https://github.com/user/repo/blob/main/file.js",
         "https://example.com/uv/",
         "https://example.com/static/app.bundle.js",
+        // The same parameter name with something that is not an address in it.
+        "https://example.com/showText.aspx?strURL=page-2",
+        // A file that merely mentions the script name is not a script.
+        "https://example.com/docs/about-nph-proxy-cgi.html",
     )
 
     @Test

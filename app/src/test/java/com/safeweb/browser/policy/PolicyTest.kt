@@ -205,6 +205,23 @@ class PolicyTest {
         val proof = LockState.PasswordProof(GateRule.Action.OPEN_WITH_PASSWORD, ByteArray(32))
         assertEquals(GateRule.Action.OPEN_WITH_PASSWORD, proof.action)
     }
+    /** A reader host is caught on its subdomains too: an exact match let www. walk past it. */
+    @Test
+    fun aReaderHostIsCaughtOnItsSubdomainsToo() {
+        assertEquals(ProxyClass.Kind.CACHE, kind("https://www.textise.net/showText.aspx?strURL=https://x.example/"))
+        assertEquals(ProxyClass.Kind.CACHE, kind("https://textise.net/showText.aspx?strURL=https://x.example/"))
+        assertEquals(ProxyClass.Kind.CACHE, kind("https://archive.ph/abc"))
+    }
+
+    /** And the reader is off the allowlist, so nothing opens it as an ordinary site either. */
+    @Test
+    fun theReaderIsNoLongerOnTheAllowlist() {
+        assertFalse(
+            "textise.net is back on the allowlist",
+            policy().navigationDecision("www.textise.net") == NavBlockReason.NONE,
+        )
+    }
+
 }
 
 /** Pulls "964,303" style counts out of the shipped MANIFEST. */

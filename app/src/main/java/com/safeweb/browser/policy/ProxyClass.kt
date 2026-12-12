@@ -139,7 +139,7 @@ object ProxyClass {
             }
         }
 
-        if (host in CACHE_HOSTS) {
+        if (inCacheHosts(host)) {
             return Hit(Kind.CACHE, "a cache or archive that serves stored copies of pages")
         }
         if ((host == "web.archive.org" || host == "archive.org") && path.startsWith("/web/")) {
@@ -164,6 +164,21 @@ object ProxyClass {
             return Hit(Kind.URL_BOX, "a link that asks a server to fetch $target")
         }
         return null
+    }
+
+    /**
+     * A reader or archive host, or any subdomain of one. Matched by walking the parent suffixes
+     * like every table does, because an exact comparison let `www.textise.net` walk past the
+     * entry for `textise.net` and open as an ordinary allowlisted site.
+     */
+    private fun inCacheHosts(host: String): Boolean {
+        var h = host.lowercase().trimEnd('.')
+        while (true) {
+            if (h in CACHE_HOSTS) return true
+            val dot = h.indexOf('.')
+            if (dot < 0) return false
+            h = h.substring(dot + 1)
+        }
     }
 
     /** Hosts whose job includes redirecting to somewhere else; the redirect gets checked. */

@@ -58,7 +58,12 @@ object ProxySignatureRule {
     )
 
     /** Named parameters that carry a proxied target. Each still has to hold an absolute URL. */
-    private val URL_PARAMS = setOf("u", "url", "_proxurl", "quest")
+    /**
+     * `strurl` is Textise's own name for the page it should fetch and re-render. It is in the
+     * same class as the rest: a parameter that carries an absolute address for the server to
+     * fetch, so the value still has to be one.
+     */
+    private val URL_PARAMS = setOf("u", "url", "_proxurl", "quest", "strurl")
 
     private val SCHEMES = listOf("http://", "https://", "ws://", "wss://")
 
@@ -77,6 +82,14 @@ object ProxySignatureRule {
         if (translateGoog(host)) return "translate-goog"
         val rawPath = uri.rawPath ?: ""
         val path = decode(rawPath).lowercase()
+
+        // The CGIProxy script names. `nph-` is an Apache NPH-script convention almost nothing
+        // else uses, and the target sits in the path without a scheme, so the scheme-in-path
+        // rule below cannot see this shape at all.
+        val scriptPath = rawPath.lowercase()
+        if (scriptPath.contains("nph-proxy.cgi") || scriptPath.contains("nph-proxy.pl")) {
+            return "proxy-script"
+        }
 
         // 1. A scheme inside a path segment: /https://example.com, /main/https://..., and the
         //    encoded forms of the same thing once they are decoded.
@@ -107,6 +120,10 @@ object ProxySignatureRule {
         for (pair in rawQuery.split('&')) {
             val name = decode(pair.substringBefore('=')).trim().lowercase()
             val value = decode(pair.substringAfter('=', "")).trim()
+            // PHProxy's own parameter name, and its encrypted mode puts a base64url ciphertext
+            // there instead of an address. The name is the signature, so it is read whatever
+            // the value looks like.
+            if (name == "_proxurl") return "url-param:_proxurl"
             if (!absolute(value)) continue
             if (name.isEmpty()) return "bare-query-url"
             // The named shape. URL_PARAMS was declared and then never consulted, so the whole
