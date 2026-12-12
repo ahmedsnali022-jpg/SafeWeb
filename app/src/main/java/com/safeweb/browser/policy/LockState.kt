@@ -41,7 +41,7 @@ class LockState private constructor(private val context: Context) {
         var salt: String = "",
         var hash: String = "",
         var countdownMinutes: Int = DEFAULT_COUNTDOWN_MINUTES,
-        var passMinutes: Int = 10,
+        var passMinutes: Int = DEFAULT_PASS_MINUTES,
         var lastSeen: Long = 0L,
         /** Wrong passwords since the last good one. Five of them cost a wait. */
         var failures: Int = 0,
@@ -231,7 +231,7 @@ class LockState private constructor(private val context: Context) {
 
     fun setPassMinutes(minutes: Int) = synchronized(lock) {
         ensureLoaded()
-        snapshot.passMinutes = minutes.coerceIn(1, 120)
+        snapshot.passMinutes = minutes.coerceIn(1, MAX_PASS_MINUTES)
         persist()
     }
 
@@ -410,6 +410,7 @@ class LockState private constructor(private val context: Context) {
         // starts at the longest value would silently undo every shorter choice he makes.
         merged.countdownMinutes = 0
         merged.unlistedWaitMinutes = 0
+        merged.passMinutes = 0
         var any = false
         for (file in stateFiles()) {
             val parsed = readFile(file) ?: continue
@@ -438,7 +439,10 @@ class LockState private constructor(private val context: Context) {
                 merged.hash = parsed.hash
             }
             merged.countdownMinutes = maxOf(merged.countdownMinutes, parsed.countdownMinutes)
-            merged.passMinutes = minOf(merged.passMinutes, parsed.passMinutes)
+            // A shorter pass is the stricter value, but an unset one is not a value: 0 means
+            // nothing has been read yet, so the first file decides rather than the default.
+            merged.passMinutes = if (merged.passMinutes <= 0) parsed.passMinutes
+            else minOf(merged.passMinutes, parsed.passMinutes)
             merged.failures = maxOf(merged.failures, parsed.failures)
             merged.lockedUntil = maxOf(merged.lockedUntil, parsed.lockedUntil)
             // A longer wait is the stricter value, so the merge keeps it.
@@ -453,6 +457,9 @@ class LockState private constructor(private val context: Context) {
         merged.unlistedWaitMinutes = if (merged.unlistedWaitMinutes < MIN_UNLISTED_WAIT_MINUTES)
             DEFAULT_UNLISTED_WAIT_MINUTES
         else merged.unlistedWaitMinutes.coerceAtMost(MAX_UNLISTED_WAIT_MINUTES)
+        // The pass a finished wait or the Waiting screen's password route grants.
+        merged.passMinutes = if (merged.passMinutes <= 0) DEFAULT_PASS_MINUTES
+        else merged.passMinutes.coerceIn(1, MAX_PASS_MINUTES)
         snapshot = merged
         if (!any) return
         // A clock set backwards must not shorten a wait: shift every deadline forward.
@@ -575,7 +582,7 @@ class LockState private constructor(private val context: Context) {
             snap.salt = json.optString("salt", "")
             snap.hash = json.optString("hash", "")
             snap.countdownMinutes = json.optInt("countdownMinutes", DEFAULT_COUNTDOWN_MINUTES)
-            snap.passMinutes = json.optInt("passMinutes", 10)
+            snap.passMinutes = json.optInt("passMinutes", DEFAULT_PASS_MINUTES)
             snap.failures = json.optInt("failures", 0)
             snap.lockedUntil = json.optLong("lockedUntil", 0L)
             snap.unlistedWaitMinutes = json.optInt("unlistedWaitMinutes", DEFAULT_UNLISTED_WAIT_MINUTES)
@@ -612,6 +619,9 @@ class LockState private constructor(private val context: Context) {
         /** The wait on a site on no list: an hour at the shortest, a week at the longest. */
         const val MIN_UNLISTED_WAIT_MINUTES = 60
         const val DEFAULT_UNLISTED_WAIT_MINUTES = 6 * 60
+        /** The pass a wait grants when the password is used from the Waiting screen. */
+        const val DEFAULT_PASS_MINUTES = 10
+        const val MAX_PASS_MINUTES = 120
         const val MAX_UNLISTED_WAIT_MINUTES = 7 * 24 * 60
         /** The one-list pass: one visit's worth, fixed, and it dies with the process. */
         const val SUSPECT_PASS_MINUTES = 15
