@@ -85,6 +85,19 @@ jobs:
         name: Unit tests
         run: set -o pipefail; ./gradlew :app:testBetaDebugUnitTest --no-daemon 2>&1 | tee -a build.log
 
+      - id: apkcheck
+        name: Judge the APK with the platform's own parser
+        run: |
+          set -e
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          echo "aapt2: $AAPT2"
+          APK=$(ls app/build/outputs/apk/beta/debug/*.apk | head -1)
+          echo "apk: $APK"
+          "$AAPT2" dump badging "$APK" > /tmp/badging.txt
+          head -5 /tmp/badging.txt
+          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" > /dev/null
+          echo "aapt2 read the manifest without complaint"
+
       - id: artifact
         name: Upload APKs
         if: success()
