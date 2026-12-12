@@ -47,6 +47,14 @@ object ProxyPlatformRule {
         // Found in the 2026-12-12 expanded sweep: a PaaS and a free website host, both serving
         // a proxy as a static page.
         "easypanel.host", "w3spaces.com",
+        // Free-hosting and free-DNS providers the sweep found serving proxy fleets. Each of
+        // these hands out subdomains to anyone, which is why the proxy lists rotate through
+        // them, and none of them is a destination in its own right.
+        "myclarevision.com", "swanndvr.net", "giize.com", "dns.army", "v6.army", "v6.rocks",
+        "kozow.com", "ip-ddns.com", "nov.su", "x10.mx", "ct.ws", "us.kg", "one.pl", "l5.ca",
+        "duckdns.org", "ddns.net", "dynu.net", "dynv6.net", "no-ip.org", "hopto.org",
+        "zapto.org", "sytes.net", "myftp.org", "servebeer.com", "servehttp.com", "afraid.org",
+        "myddns.me", "ddo.jp", "remote.it", "giize.com", "prose.com", "field.cftc-devoteam.one.pl",
     )
 
     /** The platform this host is built on, or null when it is on none of them. */

@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.MailTo
 import android.net.Uri
+import com.safeweb.browser.policy.CrashLog
 import com.safeweb.browser.policy.BlockPage
 import com.safeweb.browser.policy.NavBlockReason
 import com.safeweb.browser.words.WordFilterStore
@@ -1010,6 +1011,30 @@ class SmartCookieWebClient(
 
     }
 
+    /**
+     * The renderer died. Without this override the platform kills the whole app, which is what
+     * "it returns to the home screen" looks like from his side: a heavy page, or a page that
+     * runs a proxy bundle, can take the renderer down on a 4 GB phone and the browser goes with
+     * it. Returning true says the app handled it, so the process stays alive; the tab is rebuilt
+     * from scratch rather than left half dead.
+     */
+    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+        runCatching {
+            CrashLog.record(
+                activity.applicationContext,
+                RuntimeException("WebView renderer gone, crashed=${detail.didCrash()}"),
+            )
+        }
+        runCatching { hideDecisionCover() }
+        runCatching { view.destroy() }
+        runCatching {
+            activity.runOnUiThread {
+                if (!activity.isFinishing) activity.recreate()
+            }
+        }
+        return true
+    }
+
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
         shouldOverrideLoading(view, request.url.toString()) || super.shouldOverrideUrlLoading(view, request)
@@ -1566,6 +1591,14 @@ class SmartCookieWebClient(
      * his behalf.
      */
     private fun showRefusal(view: WebView, host: String, url: String, reason: NavBlockReason) {
+        // This runs inside a WebView callback on the main thread, where an uncaught throw takes
+        // the process down and looks to him like the app closing itself. Everything it touches
+        // is therefore guarded, and a failure still ends on the block page.
+        runCatching { showRefusalInside(view, host, url, reason) }
+            .onFailure { runCatching { showPolicyPage(view, url, reason) } }
+    }
+
+    private fun showRefusalInside(view: WebView, host: String, url: String, reason: NavBlockReason) {
         val current = view.url
         val overPage = view.settings.javaScriptEnabled && current != null &&
                 (current.startsWith("http://") || current.startsWith("https://"))

@@ -23,6 +23,16 @@ class ProxyPlatformRuleTest {
         assertEquals("vpn64.de", ProxyPlatformRule.hit("3m3735fl5f72nv83.hehege.vpn64.de"))
         assertEquals("easypanel.host", ProxyPlatformRule.hit("gitlab.owa.4w9utg.easypanel.host"))
         assertEquals("w3spaces.com", ProxyPlatformRule.hit("bhij.w3spaces.com"))
+        // The nine families he asked about, each caught on a subdomain the lists use.
+        assertEquals("myclarevision.com", ProxyPlatformRule.hit("rammerhead-1.myclarevision.com"))
+        assertEquals("swanndvr.net", ProxyPlatformRule.hit("shark-pan.swanndvr.net"))
+        assertEquals("giize.com", ProxyPlatformRule.hit("rammer.giize.com"))
+        assertEquals("dns.army", ProxyPlatformRule.hit("lawless-zone.dns.army"))
+        assertEquals("kozow.com", ProxyPlatformRule.hit("kozownoprxy.kozow.com"))
+        assertEquals("ip-ddns.com", ProxyPlatformRule.hit("math.hamburger.ip-ddns.com"))
+        assertEquals("nov.su", ProxyPlatformRule.hit("amp.nov.su"))
+        assertEquals("x10.mx", ProxyPlatformRule.hit("pgis.x10.mx"))
+        assertEquals("ct.ws", ProxyPlatformRule.hit("grimace-shake.ct.ws"))
     }
 
     @Test
