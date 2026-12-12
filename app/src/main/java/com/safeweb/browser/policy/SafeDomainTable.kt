@@ -89,6 +89,12 @@ enum class NavBlockReason {
     NONE,
     /** The host name itself matches the adult name rule. Blocked on every request. */
     ADULT_NAME,
+
+    /**
+     * A generated-looking leftmost label on a domain we do not know: the shape of a rotating
+     * proxy front. No way past the page, like the hard block.
+     */
+    RANDOM_SUBDOMAIN,
     /** Flagged by exactly one adult list: blocked unless he allowed it from the decision list. */
     ADULT_SUSPECT,
     NOT_LISTED,
@@ -181,6 +187,9 @@ class BrowserPolicy(
 
     fun decide(host: String, isTopLevel: Boolean): Decision {
         if (hardBlocked(host)) return Decision.BLOCK
+        // The generated-label rule is asked only about a host nothing else knows, so a service
+        // that hands out random subdomains under its own listed domain is never touched.
+        if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) return Decision.BLOCK
         // One adult list flagging a site is a decision, not a setting: a stored allow does
         // not open it, and nothing on the block page can make one. The password gives a
         // short pass that is never written down.
@@ -221,6 +230,9 @@ class BrowserPolicy(
         if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED
         if (isSuspect(host)) return NavBlockReason.ADULT_SUSPECT
         if (nameMatched(host)) return NavBlockReason.ADULT_NAME
+        if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) {
+            return NavBlockReason.RANDOM_SUBDOMAIN
+        }
         if (essentials.matches(host)) return NavBlockReason.NONE
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
         if (arabCctl.matches(host)) return NavBlockReason.NONE

@@ -87,6 +87,14 @@ object BlockPage {
                     "عنوان الموقع نفسه بيقول إنه محتوى للبالغين، فمش بيفتح هنا ومش بيتحمل جوه " +
                             "صفحات تانية كمان."
                 )
+            reason == NavBlockReason.RANDOM_SUBDOMAIN ->
+                t(
+                    "This address is a random-looking name in front of a site nobody has listed. " +
+                            "That is how the sites that get around a block are built, so it does " +
+                            "not open here and there is no way past this page.",
+                    "العنوان ده اسم عشوائي قدام موقع محدش يعرفه. دي الطريقة اللي المواقع بتتخطى " +
+                            "بها الحجب، فمش بيفتح هنا ومفيش طريق يتعدى الصفحة دي."
+                )
             reason == NavBlockReason.PROXY ->
                 t(
                     "This address is ${escape(detail ?: "a proxy")}. A proxy fetches the page " +
@@ -133,6 +141,7 @@ object BlockPage {
         // open, and it was the only page still being offered the wait and the password.
         val blockedHard = reason == NavBlockReason.HARD_BLOCKED ||
             reason == NavBlockReason.ADULT_NAME ||
+            reason == NavBlockReason.RANDOM_SUBDOMAIN ||
             reason == NavBlockReason.PROXY ||
             reason == NavBlockReason.WORD ||
             reason == NavBlockReason.SHELL ||
@@ -406,7 +415,8 @@ $timer
 
     private fun noticeHtml(host: String, url: String, reason: NavBlockReason): String {
         val title = when (reason) {
-            NavBlockReason.HARD_BLOCKED, NavBlockReason.ADULT_NAME -> t("Blocked for good", "محجوب نهائي")
+            NavBlockReason.HARD_BLOCKED, NavBlockReason.ADULT_NAME, NavBlockReason.RANDOM_SUBDOMAIN ->
+                t("Blocked for good", "محجوب نهائي")
             NavBlockReason.PROXY, NavBlockReason.SHELL -> t("Closed", "اتقفل")
             NavBlockReason.SHARED_HOSTING -> t("Shared hosting", "استضافة مشتركة")
             NavBlockReason.SCHEME -> t("Not a web page", "مش صفحة ويب")
@@ -415,6 +425,7 @@ $timer
         val line = when (reason) {
             NavBlockReason.HARD_BLOCKED -> t("This site is on the hard-block list.", "الموقع ده في قائمة الحجب الصارم.")
             NavBlockReason.ADULT_NAME -> t("This address is named like adult content.", "العنوان ده شكله محتوى للبالغين.")
+            NavBlockReason.RANDOM_SUBDOMAIN -> t("This address is a random name in front of an unlisted site.", "العنوان ده اسم عشوائي قدام موقع مش مدرج.")
             NavBlockReason.PROXY -> t("This address fetches pages from somewhere else.", "العنوان ده بيجيب الصفحات من مكان تاني.")
             NavBlockReason.SHELL -> t("This page was made somewhere else.", "الصفحة دي اتعملت في مكان تاني.")
             NavBlockReason.SHARED_HOSTING -> t("Anyone can publish under this domain.", "أي حد يقدر ينشر تحت الدومين ده.")

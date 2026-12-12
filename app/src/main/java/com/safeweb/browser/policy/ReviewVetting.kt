@@ -79,6 +79,7 @@ object ReviewVetting {
             NavBlockReason.HARD_BLOCKED,
             NavBlockReason.ADULT_NAME,
             NavBlockReason.ADULT_SUSPECT,
+            NavBlockReason.RANDOM_SUBDOMAIN,
             NavBlockReason.SHARED_HOSTING -> return Verdict.Fail(R.string.safeweb_review_fail_blocked)
             else -> Unit
         }
