@@ -1,5 +1,5 @@
 Lockgram domain policy tables
-Version: 2026.12.12.6
+Version: 2026.12.12.7
 
 Table build times (from each table's own stats file):
   safe-domains      2026-12-12T20:35:00Z
@@ -9,6 +9,7 @@ Table build times (from each table's own stats file):
   arab-cctl         2026-12-11T07:07:48Z
   name-rule-allow   2026-12-11T07:07:50Z
   adult-platform    2026-12-12T20:36:00Z
+  dating            2026-12-12T20:58:00Z
   adult-confirmed   2026-12-11T07:07:51Z
   adult-suspect     2026-12-11T07:07:53Z
   ads               2026-12-11T07:56:13Z
@@ -19,6 +20,7 @@ The tables above are from the build times listed, not from this commit.
 Shipped binaries (entries = bytes / 8):
   ads-h64.bin                 234,638 entries      1,877,104 B
   adult-platform-h64.bin            8 entries             64 B
+  dating-h64.bin                   28 entries            224 B
   adult-confirmed-h64.bin    906 entries      7,248 B
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
@@ -27,7 +29,7 @@ Shipped binaries (entries = bytes / 8):
   name-rule-allow-h64.bin          17 entries            136 B
   safe-domains-h64.bin        102,008 entries       816,064 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   18,314,384 B
+  total                                   18,314,608 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -223,6 +225,23 @@ Named additions, admitted by name rather than by category:
   rotate domains, the search results are aggregator pages rather than the sites,
   and guessing a domain would be padding. They need the exact address he types.
 
+The dating class (dating-h64.bin, 28 entries). Dating and hookup services are a block
+category in the original brief for this browser and were never built until now. It is its own
+class, not part of the adult tables and not part of the unmoderated-platform class, and it
+beats the allowlist the same way: being popular does not rescue a name in it. The names:
+tinder.com, grindr.com, bumble.com, hinge.co, okcupid.com, badoo.com, pof.com,
+plentyoffish.com, match.com, adultfriendfinder.com, ashleymadison.com, seeking.com,
+seekingarrangement.com, taimi.com, lovoo.com, skout.com, meetme.com, tagged.com, zoosk.com,
+eharmony.com, christianmingle.com, jdate.com, ourtime.com, mamba.ru, happn.com,
+coffeemeetsbagel.com, millionairematch.com, sugardaddymeet.com.
+
+Two gaps stated rather than papered over. Arabic and Egyptian equivalents are not in this
+list: I have no citable source for them tonight, and naming a domain from memory is how a
+wrong entry gets shipped. If he names the ones he sees, they go in. And the app store listing
+for a dating app cannot be closed by name, because the engine has no path scope and blocking
+play.google.com would close the app store category he asked for; the listing is reachable
+through the store, the service itself is not.
+
 The 942,000 names that left the allowlist in this change are recoverable from git tag
 safeweb-pre-million, which carries the table they were in.
 
@@ -240,6 +259,7 @@ sha256:
   ce9a69a3be54e8e21f243222a26fdc93b59cc10d6d58ba4e3ac03fa742e7365a     2386191  tables/ads-stats.json
   2a7fa11f4fa208f6a24566513f824f2bdefde087204a6de292a1eaa9ea41d9c3     4716276  tables/ads.txt
   feeb034679897b6f0cab69a5d21b290a5d97140af3497107b2efca878feca065     64  tables/adult-platform-h64.bin
+  0da8c701bfa07c374a9e45dfc293a8e8746f7562046e9ef5dd80e57f4967d41d    224  tables/dating-h64.bin
   1a5824f8609671733159e0b69115f7679d44b7776ffbd867350214661d997dcd   7248  tables/adult-confirmed-h64.bin
   dbf3ab4e7e619beadddc932d2924afc15a28014fdf18456b06396d253af77563         540  tables/adult-confirmed-stats.json
   1d82d3bcdf60960b3d8dcc46054355bdea2fe1cdf9909c6fc11b998a8cb4ad7b       12279  tables/adult-confirmed.txt
@@ -259,7 +279,7 @@ sha256:
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
   70c88dbb5ee54c8a62d8f8b341c239dff6aecf21bd9aee2005db3776fd1b7b52    816064  tables/safe-domains-h64.bin
-  8e44a2db2e4d7d7ae8f5c9c90c14544a31b06b913e003bee6646772fd6f81455      6994  tables/safe-domains-stats.json
+  2075575d236bab0b99e27f645e83e30383cfb68b63c8599632d9bd22f7cd3f6d      7589  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt

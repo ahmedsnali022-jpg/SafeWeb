@@ -274,5 +274,38 @@
   "telegram.dog",
   "telesco.pe"
  ],
- "tranco_depth": 88000
+ "tranco_depth": 88000,
+ "dating_class": {
+  "entries": 28,
+  "names": [
+   "tinder.com",
+   "grindr.com",
+   "bumble.com",
+   "hinge.co",
+   "okcupid.com",
+   "badoo.com",
+   "pof.com",
+   "plentyoffish.com",
+   "match.com",
+   "adultfriendfinder.com",
+   "ashleymadison.com",
+   "seeking.com",
+   "seekingarrangement.com",
+   "taimi.com",
+   "lovoo.com",
+   "skout.com",
+   "meetme.com",
+   "tagged.com",
+   "zoosk.com",
+   "eharmony.com",
+   "christianmingle.com",
+   "jdate.com",
+   "ourtime.com",
+   "mamba.ru",
+   "happn.com",
+   "coffeemeetsbagel.com",
+   "millionairematch.com",
+   "sugardaddymeet.com"
+  ]
+ }
 }

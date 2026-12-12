@@ -7,6 +7,8 @@
 //                             rankings, all subtracted. See MANIFEST.txt.
 //   adult-platform-h64.bin    never a top-level page: platforms that host unmoderated adult
 //                             content. 8 entries, 64 B. Beats the allowlist.
+//   dating-h64.bin            never a top-level page: dating and hookup services, a class of
+//                             their own. Beats the allowlist.
 //   shared-hosting-h64.bin    never a top-level page (anonymous hosting), but its
 //                             content still loads as a subresource. 4,741 class entries.
 //   essentials-h64.bin        allowed even though not popular: .gov, .gov.eg,
@@ -105,6 +107,8 @@ enum class NavBlockReason {
     SHARED_HOSTING,
     /** Not an adult site, but a platform that hosts unmoderated adult content. Beats the allowlist. */
     ADULT_PLATFORM,
+    /** A dating or hookup service. Beats the allowlist. */
+    DATING,
     HARD_BLOCKED,
     PROXY,
 
@@ -167,6 +171,8 @@ class BrowserPolicy(
      * over the allowlist: being popular does not rescue a name that is in it.
      */
     adultPlatformFile: File? = null,
+    /** Dating and hookup services. Its own class, and it beats the allowlist the same way. */
+    datingFile: File? = null,
 ) {
     private val hardBlock = noExceptionFiles.map { HashTable(it) }
     private val allow = HashTable(allowFile)
@@ -194,6 +200,9 @@ class BrowserPolicy(
      * because the reason to close it is what the platform hosts, not what it is.
      */
     fun isAdultPlatform(host: String): Boolean = adultPlatform?.matches(host) == true
+
+    /** A dating or hookup service: its own class, above the allowlist. */
+    fun isDating(host: String): Boolean = dating?.matches(host) == true
 
     /** The no-exception tables, checked on every single request. */
     fun hardBlocked(host: String): Boolean = hardBlock.any { it.matches(host) }
@@ -238,6 +247,7 @@ class BrowserPolicy(
         // navigation only; a script, font or image from the same host still loads.
         if (isTopLevel && sharedHosting.matches(host)) return Decision.BLOCK
         if (isTopLevel && isAdultPlatform(host)) return Decision.BLOCK
+        if (isTopLevel && isDating(host)) return Decision.BLOCK
         if (isSuspect(host)) return Decision.BLOCK
         if (nameMatched(host)) return Decision.BLOCK
         if (!isTopLevel) return Decision.ALLOW
@@ -263,6 +273,7 @@ class BrowserPolicy(
     private val ads: HashTable? = adsFile?.let { HashTable(it) }
     private val known = knownFile?.let { HashTable(it) }
     private val adultPlatform = adultPlatformFile?.let { HashTable(it) }
+    private val dating = datingFile?.let { HashTable(it) }
 
     /**
      * True when this host is on the ad list. Only ever asked about a subresource: a host that
@@ -292,6 +303,7 @@ class BrowserPolicy(
         // allowlist or the essentials say about the domain above it.
         if (sharedHosting.matches(host)) return NavBlockReason.SHARED_HOSTING
         if (isAdultPlatform(host)) return NavBlockReason.ADULT_PLATFORM
+        if (isDating(host)) return NavBlockReason.DATING
         if (isSuspect(host)) return NavBlockReason.ADULT_SUSPECT
         if (nameMatched(host)) return NavBlockReason.ADULT_NAME
         if (essentials.matches(host)) return NavBlockReason.NONE
