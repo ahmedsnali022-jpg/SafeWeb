@@ -535,9 +535,9 @@
     <string name="safeweb_review_title">اتفحص تاني</string>
     <string name="safeweb_review_not_ready">قائمة الحجب لسه بتتحمل. جرب تاني بعد لحظة.</string>
     <string name="safeweb_review_fail_generic">العنوان ده مش حكومي ولا عسكري ولا تعليمي، ومش موقع SafeWeb عارفه، فبيفضل مقفول.</string>
-    <string name="safeweb_review_fail_blocked">
+    <string name="safeweb_review_fail_blocked">الموقع ده في قائمة حجب، فبيفضل مقفول.</string>
     <string name="safeweb_review_shorten">استنى ساعة بدل المدة</string>
-    <string name="safeweb_review_shorten_note">كلمة السر بتقصّر انتظار الموقع ده لساعة. بتتعمل مرة واحدة للموقع، والموقع بيفضل مقفول لحد ما الساعة تخلص.</string>الموقع ده في قائمة حجب، فبيفضل مقفول.</string>
+    <string name="safeweb_review_shorten_note">كلمة السر بتقصّر انتظار الموقع ده لساعة. بتتعمل مرة واحدة للموقع، والموقع بيفضل مقفول لحد ما الساعة تخلص.</string>
     <string name="safeweb_suspect_pass_message">كلمة السر بتفتح الموقع ده %1$d دقيقة ومفيش حاجة بتتسجل. لما الوقت يخلص، أو لما تقفل SafeWeb، يرجع محجوب تاني.</string>
     <string name="safeweb_pending_cancel">ألغي الطلب (الموقع يفضل محجوب)</string>
     <string name="safeweb_pending_cancelled">اتشال من قائمة الانتظار. الموقع فضل محجوب.</string>

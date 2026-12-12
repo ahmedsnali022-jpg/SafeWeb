@@ -650,9 +650,9 @@
     <string name="safeweb_review_title">Checked again</string>
     <string name="safeweb_review_not_ready">The block list is still loading. Try again in a moment.</string>
     <string name="safeweb_review_fail_generic">This is not a government, military or education address, and it is not a site SafeWeb already knows, so it stays closed.</string>
-    <string name="safeweb_review_fail_blocked">
+    <string name="safeweb_review_fail_blocked">This site is on a block list, so it stays closed.</string>
     <string name="safeweb_review_shorten">Wait one hour instead</string>
-    <string name="safeweb_review_shorten_note">The password shortens this site's wait to one hour. It can be done once for a site, and the site stays closed until the hour is up.</string>This site is on a block list, so it stays closed.</string>
+    <string name="safeweb_review_shorten_note">The password shortens this site's wait to one hour. It can be done once for a site, and the site stays closed until the hour is up.</string>
     <string name="safeweb_suspect_pass_message">The password opens this site for %1$d minutes and remembers nothing. When the time is up, or when SafeWeb is closed, it is blocked again.</string>
     <string name="safeweb_pending_cancel">Cancel the entry (it stays blocked)</string>
     <string name="safeweb_pending_cancelled">Taken off the waiting list. The site stays blocked.</string>
