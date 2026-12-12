@@ -27,7 +27,9 @@ class NameAdmitRuleTest {
         // A word inside a longer word is not that word, unless it is one of the long ones the
         // rule looks for deliberately.
         assertNull(NameAdmitRule.hit("sussex.com"))
-        assertNull(NameAdmitRule.hit("mathematical.example"))
+        // A word fused into an ordinary one is not read, unless it is on the short list.
+        assertNull(NameAdmitRule.hit("media.example"))
+        assertNull(NameAdmitRule.hit("medium.example"))
         assertNull(NameAdmitRule.hit(""))
     }
 }

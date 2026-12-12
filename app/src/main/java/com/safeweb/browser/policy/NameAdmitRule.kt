@@ -35,6 +35,13 @@ object NameAdmitRule {
         "kindergarten", "preschool", "kindy",
     )
 
+    /**
+     * Four letters, and still unambiguous inside a longer label. `math` has to be here or
+     * mathgenius and mathsprint never match; `med` deliberately is not, because it would fuse
+     * into media, medium and medley.
+     */
+    private val SHORT_FUSABLE = setOf("math", "exam", "prep", "quiz", "tutor")
+
     /** The word that admitted this host, or null. */
     fun hit(host: String): String? {
         val h = host.lowercase(Locale.US).trimEnd('.')
@@ -47,9 +54,12 @@ object NameAdmitRule {
                 if (word in MEDICAL || word in EDUCATION) return word
             }
             // A word fused into a longer label, which is how these sites usually name
-            // themselves: usmlepreps, mathgenius, nursetutor.
+            // themselves: usmlepreps, mathgenius, nursetutor. Five letters is the general rule
+            // because a shorter fragment fuses into ordinary words; the four-letter ones below
+            // are distinctive enough to be read inside a label.
             for (word in MEDICAL) if (word.length >= 5 && label.contains(word)) return word
             for (word in EDUCATION) if (word.length >= 5 && label.contains(word)) return word
+            for (word in SHORT_FUSABLE) if (label.contains(word)) return word
         }
         return null
     }
