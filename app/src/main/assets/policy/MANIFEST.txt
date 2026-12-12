@@ -1,5 +1,5 @@
 Lockgram domain policy tables
-Version: 2026.12.12.8
+Version: 2026.12.12.9
 
 Table build times (from each table's own stats file):
   safe-domains      2026-12-12T20:35:00Z
@@ -29,9 +29,9 @@ Shipped binaries (entries = bytes / 8):
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,195 entries      15,017,560 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin        102,010 entries       816,080 B
+  safe-domains-h64.bin        67,998 entries       543,984 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   18,314,728 B
+  total                                   18,042,616 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -106,7 +106,7 @@ FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in 
 and --check re-verifies that every entry is still live.
 
 What the allowlist is now (2026-12-12). safe-domains is no longer a popularity list. It is
-102,008 names in two clearly separated halves. The institutionally verified half is
+67,998 names in two clearly separated halves. The institutionally verified half is
 21,471: names in registries whose own eligibility rule makes them what they are, plus four
 checked by hand. The popular-and-filtered half is 47,977 from Tranco and 1,209 from 40 public
 per-category rankings, every one of them subtracted before it was added, including the 158 Tranco names that are shared-hosting platforms and the 38 that are proxy platform families and were removed from this table on 2026-12-12. The two halves are
@@ -205,12 +205,7 @@ Facebook, Instagram, TikTok, Discord, Telegram and VK are NOT in the class. They
 content behind an account or an age gate too, and closing them is a larger decision than the
 one he made; it was not taken by extension.
 
-Grown from 67,802 to 159,668 on 2026-12-12, and how: the Tranco list was read to rank
-88,000 instead of the top 50,000 the known table was built from, with the same
-subtractions applied to every name it added (hard block, shared hosting, platform
-and free-DNS families, the UT1 adult, redirector and gambling lists). That is the
-same source at deeper ranks and the same claim, not a new one: popular and
-filtered. No source we can cite stretches further than that; the honest ceiling of
+ No source we can cite stretches further than that; the honest ceiling of
 "defendable" is the institutional half plus Tranco at this depth.
 
 Named additions, admitted by name rather than by category:
@@ -298,8 +293,8 @@ sha256:
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  ef9ce823630fd44c7f81af21b938ed7e401badf7cacc438b6b1ee9353d27878c    816080  tables/safe-domains-h64.bin
-  7925939514fd34e459698fe0e5e0d5c2bc1c48d4a4609769a84f3eeb5b0e4705      7925  tables/safe-domains-stats.json
+  8dcd23cae6a97e3f1a4816130d1d5588ce936e7312bdd2cb14b073a70636303f    543984  tables/safe-domains-h64.bin
+  f3fa7e87e8c8c10d8185980274a74ff6a46cc4bfc619041c00c0ba1e35393221      7924  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
