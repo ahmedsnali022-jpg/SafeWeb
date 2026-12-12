@@ -121,6 +121,20 @@ object SiteKindRule {
      * that ends in .gov on an unrelated host, and it matches notgov.example against a bare gov
      * suffix. Both are tested.
      */
+    /**
+     * Whether the host itself is under a vetted namespace, with the dot boundary.
+     *
+     * This is the only signal a page cannot fake, because the list is ours: a registry vetted who
+     * gets a name like gov.eg or edu.eg. Everything else the kind rule reads (the schema type, the
+     * title, the site naming itself) is content the site controls, so it may describe a page but
+     * it must never be what opens one.
+     */
+    fun hostIsVetted(host: String, namespaces: Set<String> = vettedNamespaces()): Boolean {
+        val h = host.lowercase(Locale.US).trimEnd('.')
+        if (h.isEmpty()) return false
+        return namespaces.any { ns -> h == ns || h.endsWith(".$ns") }
+    }
+
     fun linkIsVetted(link: String, namespaces: Set<String> = vettedNamespaces()): Boolean {
         // A bare host is accepted as well as a full address: the inspector can hand over either,
         // and a link written without a scheme has no URI host to read.

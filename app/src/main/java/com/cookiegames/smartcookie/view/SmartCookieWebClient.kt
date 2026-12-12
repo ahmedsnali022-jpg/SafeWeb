@@ -1718,7 +1718,10 @@ class SmartCookieWebClient(
                 // body on a domain nobody knows. Two independent signals are required, the
                 // page has already survived the shape, globals and object-storage rules, and
                 // the verdict is written down where he can see it and remove it.
-                if (decidedHost != null && SiteKindRule.publicService(verdict, decidedHost)) {
+                // Only the host being under a vetted namespace opens a page by itself. The kind
+                // a page declares about itself is content it controls: a hint for the UI, never a
+                // way past the gate.
+                if (decidedHost != null && SiteKindRule.hostIsVetted(decidedHost)) {
                     // For this session only: the app does not get to widen his allow list.
                     gate.lock().revealForThisSession(decidedHost)
                     hideDecisionCover()
