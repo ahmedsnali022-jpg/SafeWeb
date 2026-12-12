@@ -206,7 +206,11 @@ class SmartCookieWebClient(
         // response here means the WebView never fetches the URL at all. The page's own host
         // goes with it, so a site's scripts are not treated like a stranger's.
         assetLoader.shouldInterceptRequest(request.url)?.let { return it }
-        gate.intercept(request, pageHost())?.let { return it }
+        // One parse per request. pageHost() builds a Uri and lowercases a host, and this method
+        // was calling it up to four times for the same request.
+        val host = pageHost()
+        com.safeweb.browser.policy.EngineStats.request()
+        gate.intercept(request, host)?.let { return it }
 
         // The ad filter runs after the policy and only on subresources. It can make a page
         // stricter, never looser, and it never answers a main-frame navigation, because the
@@ -217,11 +221,12 @@ class SmartCookieWebClient(
         if (!request.isForMainFrame && userPreferences.adBlockEnabled &&
             com.safeweb.browser.filter.AdBlock.isActive(activity)
         ) {
+            val startedAt = System.nanoTime()
             val blocked = try {
-                !com.safeweb.browser.filter.AdBlock.allowedOn(activity, pageHost()) &&
+                !com.safeweb.browser.filter.AdBlock.allowedOn(activity, host) &&
                     com.safeweb.browser.filter.AdBlock.blocks(
                         request.url.toString(),
-                        pageHost(),
+                        host,
                         com.safeweb.browser.filter.AdBlock.typeOf(
                             request.url.toString(),
                             request.requestHeaders?.get("Accept"),
@@ -230,6 +235,8 @@ class SmartCookieWebClient(
                     )
             } catch (t: Throwable) {
                 false
+            } finally {
+                com.safeweb.browser.policy.EngineStats.check(System.nanoTime() - startedAt)
             }
             if (blocked) {
                 return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(emptyResponseByteArray))
@@ -645,6 +652,7 @@ class SmartCookieWebClient(
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
         com.safeweb.browser.policy.CrashLog.note("browser", url)
+        com.safeweb.browser.policy.EngineStats.reset()
         injectCosmetic(view)
         errored = true
         if(isPackageInstalled(activity.resources.getString(R.string.ytdl_package_name), activity.packageManager) && stringContainsItemFromList(url, knownUndetectedVideoUrls)){

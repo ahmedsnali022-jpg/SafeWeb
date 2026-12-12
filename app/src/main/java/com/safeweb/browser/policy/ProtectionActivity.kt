@@ -129,6 +129,8 @@ class ProtectionActivity : AppCompatActivity() {
                 val message = buildString {
                     append(reading ?: getString(R.string.prot_timing_empty))
                     append("\n\n")
+                    append(EngineStats.summary())
+                    append("\n\n")
                     append(getString(R.string.prot_ad_engine, AdBlock.failures))
                     if (crash != null) {
                         append("\n\n")
