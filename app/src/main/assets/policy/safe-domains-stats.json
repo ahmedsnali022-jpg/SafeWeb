@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-12T20:35:00Z",
- "entries": 67802,
- "bytes": 542416,
- "sha256": "bb7825d725e881ffb85ebfcf857a664a70f1d5a1b40269a84e9860c89f246fcc",
+ "entries": 102008,
+ "bytes": 816064,
+ "sha256": "70c88dbb5ee54c8a62d8f8b341c239dff6aecf21bd9aee2005db3776fd1b7b52",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -253,5 +253,26 @@
  ],
  "explicit_additions": [
   "pinterest.com"
- ]
+ ],
+ "named_additions": [
+  "apkpure.com",
+  "apkmirror.com",
+  "f-droid.org",
+  "appgallery.huawei.com",
+  "play.google.com",
+  "ilovepdf.com",
+  "smallpdf.com",
+  "photopea.com",
+  "cloudconvert.com",
+  "canva.com"
+ ],
+ "excluded": [
+  "telegram.org",
+  "t.me",
+  "telegram.me",
+  "tdesktop.com",
+  "telegram.dog",
+  "telesco.pe"
+ ],
+ "tranco_depth": 88000
 }
