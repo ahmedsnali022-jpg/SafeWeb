@@ -243,6 +243,24 @@ class PolicyTest {
         }
     }
 
+    /**
+     * Two entries the Shield side found when the allowlist was allowed to win: an image CDN and
+     * a search engine's explicit-image host. They belong in the curated adult tier as well as in
+     * the hard block, so the tier carries them rather than the allowlist deciding.
+     */
+    @Test
+    fun theAdultCdnsAreInTheCuratedTierAndTheHardBlock() {
+        val p = policy()
+        assertTrue("phncdn.com is not hard-blocked", p.hardBlocked("phncdn.com"))
+        assertTrue("explicit.bing.net is not hard-blocked", p.hardBlocked("explicit.bing.net"))
+        val curated = HashTable(File(assets, "adult-confirmed-h64.bin"))
+        assertTrue("phncdn.com is not in adult-confirmed", curated.containsHash(DomainHash.of("phncdn.com")))
+        assertTrue(
+            "explicit.bing.net is not in adult-confirmed",
+            curated.containsHash(DomainHash.of("explicit.bing.net")),
+        )
+    }
+
 }
 
 /** Pulls "964,303" style counts out of the shipped MANIFEST. */

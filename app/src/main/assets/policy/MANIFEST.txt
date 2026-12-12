@@ -17,15 +17,15 @@ The tables above are from the build times listed, not from this commit.
 
 Shipped binaries (entries = bytes / 8):
   ads-h64.bin                 234,638 entries      1,877,104 B
-  adult-confirmed-h64.bin         879 entries          7,032 B
+  adult-confirmed-h64.bin    881 entries      7,048 B
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
-  hard-block-h64.bin        1,877,197 entries     15,017,576 B
+  hard-block-h64.bin         1,877,197 entries      15,017,576 B
   name-rule-allow-h64.bin          17 entries            136 B
   safe-domains-h64.bin        959,439 entries      7,675,512 B
   shared-hosting-h64.bin        4,736 entries         37,888 B
-  total                                           25,173,512 B
+  total                                           25,173,528 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -112,7 +112,7 @@ sha256:
   9d1123872ee0e46c62fa7d2d8a3eb73e1e6f430cc49c4b69c8849668e95882c0     1877104  tables/ads-h64.bin
   ce9a69a3be54e8e21f243222a26fdc93b59cc10d6d58ba4e3ac03fa742e7365a     2386191  tables/ads-stats.json
   2a7fa11f4fa208f6a24566513f824f2bdefde087204a6de292a1eaa9ea41d9c3     4716276  tables/ads.txt
-  0eab96a7c96d930265092726e82fe3642e0d8da201ffc1cdf811641673dd314d        7032  tables/adult-confirmed-h64.bin
+  e9340b9bc8aa75cf68b4c04a611dbd6233bf0aec5c4e56162741fcb4520ac3ae   7048  tables/adult-confirmed-h64.bin
   dbf3ab4e7e619beadddc932d2924afc15a28014fdf18456b06396d253af77563         540  tables/adult-confirmed-stats.json
   1d82d3bcdf60960b3d8dcc46054355bdea2fe1cdf9909c6fc11b998a8cb4ad7b       12279  tables/adult-confirmed.txt
   99b4b2420a50f6a7399ee0037fc21a79d3af9a7cb8830147e6de193e192aed88       29200  tables/adult-suspect-h64.bin
@@ -124,7 +124,7 @@ sha256:
 95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e      145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  e2cb4147953f314a94aade0a58a51526ce64a5116582484692dbdd899c4df092    15017576  tables/hard-block-h64.bin
+  e2cb4147953f314a94aade0a58a51526ce64a5116582484692dbdd899c4df092   15017576  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
   d5eb32ea375699eee9ca852e6e677201d9cfa0e968908d1e2068f9d2552657ca   383816  tables/known-h64.bin
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
