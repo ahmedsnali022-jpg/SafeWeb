@@ -7,17 +7,20 @@ import java.util.Locale
  *
  * The proxy fronts rotate a random subdomain on an ordinary domain every few days, and the
  * domain itself is often one we have never seen. The address is the only thing that stays
- * the same shape, so the shape is what this rule reads: a long label, mixed letters and
- * digits, too few vowels to be a word.
+ * the same shape, so the shape is what this rule reads.
  *
  * Deliberately narrow, because a false positive here closes a page for good:
  *  - only the leftmost label is read, and only when the rest of the domain is not already
  *    known to the allowlist, essentials or the name-rule table (the caller checks that),
- *  - the label has to be at least nine characters and four letters, and it has to be
- *    vowel-poor in one of two ways: a single digit with at most a third vowels, or no
- *    digits at all with fewer than a third, which no ordinary word is. A ten-character
- *    token with one digit, and a ten-letter token with a single vowel, both read as
- *    generated, and the live corpus of proxy links is full of exactly those two shapes,
+ *  - the label has to be at least nine characters and four letters, which is what the live
+ *    corpus carries: nine and ten character tokens, one of them with no digit at all,
+ *  - no digits: the label is caught only when fewer than a fifth of its letters are vowels,
+ *    which no ordinary English word is (stackoverflow is 0.31, javascript 0.30, and the
+ *    corpus token tzbhumlbqj is 0.10),
+ *  - digits scattered among the letters: caught. A generated token interleaves them, while a
+ *    person writes a year or a number in one run (shop2024, web2024conf, iphone15pro),
+ *  - digits in one run: caught only when a digit sits before the last letter and at most a
+ *    third of the letters are vowels, which keeps myaccount2024 and iphone15pro out,
  *  - the common host prefixes are listed out, so a machine name like "www2" or "mail3" never
  *    trips it.
  *
@@ -30,10 +33,9 @@ import java.util.Locale
 object RandomSubdomainRule {
 
     private const val MIN_LENGTH = 9
-    private const val MIN_DIGITS = 2
     private const val MIN_LETTERS = 4
     private const val MAX_VOWEL_RATIO = 0.34
-    private const val PURE_VOWEL_RATIO = 1.0 / 3.0
+    private const val PURE_VOWEL_RATIO = 0.20
 
     /** Ordinary left labels that can carry digits without being random. */
     private val ORDINARY = setOf(
@@ -69,23 +71,20 @@ object RandomSubdomainRule {
         val vowels = label.count { it == 'a' || it == 'e' || it == 'i' || it == 'o' || it == 'u' }
         val vowelRatio = vowels.toDouble() / letters
         if (digits == 0) {
-            // No digits at all, so the vowel count is the only thing left that marks a token.
-            if (vowelRatio >= PURE_VOWEL_RATIO) return null
-            return label
+            return if (vowelRatio < PURE_VOWEL_RATIO) label else null
         }
-        if (digits < MIN_DIGITS) {
-            // One digit is enough only when the label is vowel-poor as well, which is the
-            // shape the live corpus carries: nine or ten characters, one digit, no word.
-            if (vowelRatio >= MAX_VOWEL_RATIO) return null
-            return label
-        }
-        // A person puts the number at the end: shop2024, account123. A generated token mixes
-        // them, so a digit has to appear before the last letter, which is what keeps
-        // "myaccount2024" out of this rule.
+        // Scattered digits: a letter sits between the first and the last one. Nobody writes a
+        // number that way, and every token in the corpus does.
+        val firstDigit = label.indexOfFirst { it.isDigit() }
+        val lastDigit = label.indexOfLast { it.isDigit() }
+        val scattered = label.substring(firstDigit, lastDigit + 1).any { it.isLetter() }
+        if (scattered) return label
+        // One run of digits, the way a person writes: keep the label only if it is vowel-poor
+        // and the digits are not simply the tail of a word (shop2024, account123).
+        if (vowelRatio > MAX_VOWEL_RATIO) return null
         val lastLetter = label.indexOfLast { it.isLetter() }
         if (lastLetter <= 0) return null
         if (label.substring(0, lastLetter).none { it.isDigit() }) return null
-        if (vowelRatio > MAX_VOWEL_RATIO) return null
         return label
     }
 }
