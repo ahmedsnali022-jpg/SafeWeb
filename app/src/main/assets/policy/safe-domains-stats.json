@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-12T20:35:00Z",
- "entries": 67880,
- "bytes": 543040,
- "sha256": "f7e255b9fbbedabf38790614275055a354a61ef08a0a8c5bf0c86fe911d957a0",
+ "built": "2026-12-13T16:14:07Z",
+ "entries": 67887,
+ "bytes": 543096,
+ "sha256": "6ea6f33f2f989a991414a426e639c541ea62a9c9ef0868bba9ef35f56dd29291",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -502,5 +502,76 @@
   "paytabs.com",
   "valu.com.eg",
   "bm.com.eg"
- ]
+ ],
+ "health_category_fill": {
+  "added": {
+   "egyptian": [
+    "57357.org",
+    "seifpharmacies.com",
+    "evapharma.com",
+    "minapharm.com"
+   ],
+   "arabic": [
+    "al-dawaa.com",
+    "webteb.com"
+   ],
+   "english": [
+    "pharmacy2u.co.uk"
+   ]
+  },
+  "already_allowed": {
+   "egyptian": [
+    "medicine.cu.edu.eg",
+    "nci.cu.edu.eg",
+    "kasralainy.edu.eg"
+   ],
+   "arabic": [
+    "nahdi.sa",
+    "sfda.gov.sa",
+    "moh.gov.sa",
+    "mohap.gov.ae",
+    "dha.gov.ae",
+    "doh.gov.ae",
+    "altibbi.com"
+   ],
+   "english": [
+    "who.int",
+    "mayoclinic.org",
+    "clevelandclinic.org",
+    "webmd.com",
+    "drugs.com",
+    "medscape.com",
+    "nih.gov",
+    "nhs.uk",
+    "healthline.com",
+    "medicalnewstoday.com",
+    "msdmanuals.com",
+    "uptodate.com",
+    "bmj.com",
+    "nejm.org",
+    "thelancet.com",
+    "fda.gov",
+    "cdc.gov",
+    "cancer.gov",
+    "diabetes.org",
+    "heart.org"
+   ]
+  },
+  "excluded_after_check": [
+   "ezaby.com"
+  ],
+  "held_unverified": [
+   "alborglab.com",
+   "almokhtabar.com",
+   "daralfouad.com",
+   "amounpharma.com",
+   "cleopatrahospitalgroup.com",
+   "moh.gov.qa",
+   "moh.gov.lb"
+  ],
+  "shape_false_positive_fixed": [
+   "pharmacy2u.co.uk"
+  ],
+  "source": "each host fetched 2026-12-13 (HTTP status and page title recorded); ezaby.com resolves to a parked-domain page and is not the pharmacy"
+ }
 }
