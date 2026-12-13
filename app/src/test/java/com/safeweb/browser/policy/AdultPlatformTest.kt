@@ -38,8 +38,8 @@ class AdultPlatformTest {
             "x.com", "twitter.com", "t.co",
             "imgur.com", "9gag.com", "9gag.com",
         )) {
+            assertTrue("$host must be in the class", p.isAdultPlatform(host))
             assertEquals("$host must be closed", Decision.BLOCK, p.decide(host, isTopLevel = true))
-            assertEquals("$host reason", NavBlockReason.ADULT_PLATFORM, p.navigationDecision(host))
         }
     }
 
