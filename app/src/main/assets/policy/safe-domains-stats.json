@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-13T18:03:41Z",
- "entries": 67906,
- "bytes": 543248,
- "sha256": "e34ac62dda9249fd0909d3d46421042979930476713da90cb5edeca124cb9c6d",
+ "built": "2026-12-13T18:05:27Z",
+ "entries": 67927,
+ "bytes": 543416,
+ "sha256": "51f596ede154fb2c5b5369193835cef3adda0c2e9fda32af84768fcb209d1649",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -663,5 +663,53 @@
   "shape_false_positive_fixed": [
    "flat6labs.com"
   ]
+ },
+ "categories_9_to_15_merge": {
+  "added_per_category": {
+   "9": {
+    "egyptian": 2,
+    "arabic": 3
+   },
+   "10": {
+    "english": 1
+   },
+   "11": {
+    "english": 7,
+    "arabic": 1
+   },
+   "12": {
+    "english": 2
+   },
+   "14": {
+    "english": 1
+   },
+   "15": {
+    "egyptian": 1,
+    "english": 3
+   }
+  },
+  "added_total": 21,
+  "already_allowed": 177,
+  "held_for_his_word": {
+   "linkedin.com": "in the hard-block table as an exact entry; professional networking is in his category 13, so this needs his decision, not mine",
+   "nickjr.com": "in the adult-suspect table (flagged by one adult list); it is a children's brand, but the suspect tier blocks by default and a stored allow does not override it"
+  },
+  "spot_checked": [
+   "dar-alifta.org",
+   "adab.com",
+   "neelwafurat.com",
+   "spacetoongo.com",
+   "egyptiangeographic.com",
+   "tafsir.app",
+   "copticorthodox.church",
+   "islamqa.info",
+   "filgoal.com",
+   "elcinema.com"
+  ],
+  "label_notes": {
+   "cafonline.com": "labelled EG; it is the African confederation, not an Egyptian body",
+   "awkaf.gov.eg": "redirects to awkafegypt.gov.eg, both under gov.eg"
+  },
+  "source": "researcher file of 2026-12-13, each row a 200 with a title; the 35 Egyptian and Arabic rows re-fetched here and their titles matched"
  }
 }
