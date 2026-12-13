@@ -59,7 +59,18 @@ class ResumableDownloader : Service() {
                     mime = intent.getStringExtra(EXTRA_MIME).orEmpty(),
                     name = intent.getStringExtra(EXTRA_NAME).orEmpty(),
                 ) ?: return START_NOT_STICKY
-                startForeground(NOTIFICATION_ID, notification(record, 0))
+                val note = notification(record, 0)
+                // Android 14 refuses a service whose declared type it cannot match, and the
+                // two-argument call leaves the type to the manifest. Passing it explicitly is
+                // the form the platform documents for a typed foreground service.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NOTIFICATION_ID, note,
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                    )
+                } else {
+                    startForeground(NOTIFICATION_ID, note)
+                }
                 run(record)
             }
             ACTION_PAUSE -> intent.getStringExtra(EXTRA_ID)?.let {
