@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, safeweb ]
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       full:
