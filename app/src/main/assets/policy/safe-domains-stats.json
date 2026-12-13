@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-12T20:35:00Z",
- "entries": 67851,
- "bytes": 542808,
- "sha256": "d47277150a1eacdce1a5ff3b95fd0a3b2e0d29da1f262e459fa802008ea503a3",
+ "entries": 67869,
+ "bytes": 542952,
+ "sha256": "817371f04e8e3228e336e93e8f1b4f349b5c20e476955e2342c0aba70042ff46",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -417,5 +417,77 @@
    "open": 26,
    "added": []
   }
- }
+ },
+ "nine_category_additions": {
+  "delivery_eg": [
+   "bosta.co",
+   "swvl.com",
+   "elmenus.com",
+   "breadfast.com"
+  ],
+  "delivery_arab": [
+   "hungerstation.com",
+   "jahez.net",
+   "mrsool.co",
+   "nana.sa"
+  ],
+  "shopping_eg": [
+   "aqarmap.com"
+  ],
+  "shopping_arab": [
+   "namshi.com",
+   "ounass.com",
+   "extra.com",
+   "jarir.com",
+   "sharafdg.com",
+   "amazon.ae"
+  ],
+  "health_arab": [
+   "altibbi.com"
+  ],
+  "education_eg": [
+   "nagwa.com",
+   "zamericanenglish.net"
+  ],
+  "education_arab": [
+   "rwaq.org",
+   "edraak.org"
+  ],
+  "freelance_eg": [
+   "khamsat.com",
+   "wuzzuf.net",
+   "forasna.com"
+  ],
+  "travel_eg": [
+   "nileair.com"
+  ],
+  "travel_arab": [
+   "flynas.com",
+   "saudia.com",
+   "emirates.com",
+   "etihad.com",
+   "almosafer.com"
+  ],
+  "telecom_arab": [
+   "stc.com.sa",
+   "mobily.com.sa",
+   "du.ae",
+   "etisalat.ae",
+   "ooredoo.com",
+   "zain.com",
+   "orange.jo"
+  ]
+ },
+ "left_out_unverified": [
+  "gobus.com",
+  "bluebus.co",
+  "alfalab.com",
+  "elborglabs.com",
+  "flydubai.com",
+  "qatarairways.com",
+  "tajawal.com",
+  "we.eg",
+  "otlob.com",
+  "souq.com"
+ ]
 }
