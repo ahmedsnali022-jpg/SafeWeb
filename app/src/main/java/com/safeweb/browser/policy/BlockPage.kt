@@ -392,9 +392,15 @@ $timer
         val main = doc.substringAfter("<main>", "").substringBefore("</main>")
         // A shadow root has no document root, so the page's :root variables move to the host,
         // and the host takes the background the body would have had.
+        // The host carries !important because the element also gets "all:initial" inline, and an
+        // inline declaration beats a shadow rule without it: that is what left the overlay
+        // painting nothing and the page showing through his block screen.
         val shadowStyle = style.replace(":root {", ":host {") +
-                "\n:host{display:block;min-height:100%;background:var(--surface);" +
-                "color:var(--on-surface);}\nmain{margin:0 auto;}"
+                "\n:host{display:block !important;min-height:100% !important;" +
+                "background:var(--surface) !important;color:var(--on-surface) !important;}" +
+                // box-sizing: the shadow's main is not a flex item, so width:100% plus the
+                // page's own padding used to run off the right edge and clip the text.
+                "\nmain{margin:0 auto;box-sizing:border-box;}"
         val markup = "<style>" + shadowStyle + "</style><main>" + main + "</main>"
         val quoted = jsString(markup)
         return "(function(){try{" +
@@ -402,7 +408,8 @@ $timer
                 "if(old&&old.remove){old.remove();}" +
                 "var w=document.createElement('div');w.id='safeweb-block';" +
                 "w.style.cssText='all:initial;position:fixed;left:0;top:0;right:0;bottom:0;" +
-                "z-index:2147483647;overflow:auto;-webkit-overflow-scrolling:touch;';" +
+                "z-index:2147483647;overflow:auto;-webkit-overflow-scrolling:touch;" +
+                "background:var(--surface,#FCFAF6);color:var(--on-surface,#1C1B17);';" +
                 "var root=w;try{if(w.attachShadow){root=w.attachShadow({mode:'open'});}}" +
                 "catch(e){}" +
                 "root.innerHTML=$quoted;" +
