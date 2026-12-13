@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-13T18:05:27Z",
- "entries": 67927,
- "bytes": 543416,
- "sha256": "51f596ede154fb2c5b5369193835cef3adda0c2e9fda32af84768fcb209d1649",
+ "built": "2026-12-13T18:12:23Z",
+ "entries": 67959,
+ "bytes": 543672,
+ "sha256": "dca21a35d9fe35b9d2c6c8acbbc1312b179a232b82bb48fd81789b506b32d501",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -730,5 +730,54 @@
   "pending": {
    "nickjr.com": "in the adult-suspect table, a children's brand flagged by one adult list; held until he answers"
   }
+ },
+ "round_two_merge": {
+  "added": 32,
+  "already_allowed": 8,
+  "held": {
+   "qabilah.com": "social network, user-generated content",
+   "mashbak.org": "social network, user-generated content",
+   "meetwork.app": "community/social app, user-generated content",
+   "egyptianolympic.org": "does not resolve from here, could not verify",
+   "tasmeemme.com": "design marketplace, user-generated content"
+  },
+  "excluded_hijacked": {
+   "zamalek-sc.com": "no longer Zamalek's: it now serves an Indonesian gambling site. Official clubs are zamaleksc.com and alahlyegypt.com."
+  },
+  "added_names": [
+   "zamaleksc.com",
+   "alahlyegypt.com",
+   "egypt.basketball",
+   "fitheavy.com",
+   "dextra.fitness",
+   "3asafeer.com",
+   "abkoor.com",
+   "alefbata.com",
+   "ghaymaa.com",
+   "atfal.net",
+   "belarabyapps.com",
+   "funarabicgames.com",
+   "designarabi.com",
+   "blender4arab.com",
+   "nazemly.com",
+   "gd-workshop.com",
+   "elhaddadacademy.com",
+   "alwani.online",
+   "ana.hsoub.com",
+   "projeyes.com",
+   "taskbrowse.com",
+   "calcarab.com",
+   "7aseba.com",
+   "taqwim.net",
+   "yamli.com",
+   "egypttennis.com",
+   "sport360.com",
+   "hindawi.org",
+   "nilebooks.com",
+   "islamway.net",
+   "aldiwan.net",
+   "spacetoon.com"
+  ],
+  "source": "researcher round-two file 2026-12-13; Egyptian and club domains re-fetched here"
  }
 }

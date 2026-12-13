@@ -29,9 +29,9 @@ Shipped binaries (entries = bytes / 8):
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,194 entries      15,017,552 B
   name-rule-allow-h64.bin     19 entries         152 B
-  safe-domains-h64.bin      67,927 entries      543,416 B
+  safe-domains-h64.bin      67,959 entries      543,672 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   17,658,248 B
+  total                                   17,658,504 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -372,7 +372,7 @@ sha256:
   7d5df1150400fd06a4f857ea8623c3ee9387788954718c3d50ead77a6dcc20e2   152  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  51f596ede154fb2c5b5369193835cef3adda0c2e9fda32af84768fcb209d1649   543416  tables/safe-domains-h64.bin
+  dca21a35d9fe35b9d2c6c8acbbc1312b179a232b82bb48fd81789b506b32d501   543672  tables/safe-domains-h64.bin
   db6f393cc5f4220a2c783cb8cd0cb4653542357c63d5fd4f62acac89a8196962     10436  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
