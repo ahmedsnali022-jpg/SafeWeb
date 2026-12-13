@@ -29,9 +29,9 @@ Shipped binaries (entries = bytes / 8):
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,194 entries      15,017,552 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin        67,869 entries       542,952 B
+  safe-domains-h64.bin        67,880 entries       543,040 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   17,657,768 B
+  total                                   17,657,856 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -106,7 +106,7 @@ FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in 
 and --check re-verifies that every entry is still live.
 
 What the allowlist is now (2026-12-12). safe-domains is no longer a popularity list. It is
-67,869 names in two clearly separated halves. The institutionally verified half is
+67,880 names in two clearly separated halves. The institutionally verified half is
 21,471: names in registries whose own eligibility rule makes them what they are, plus four
 checked by hand. The popular-and-filtered half is 47,977 from Tranco and 1,209 from 40 public
 per-category rankings, every one of them subtracted before it was added, including the 158 Tranco names that are shared-hosting platforms and the 38 that are proxy platform families and were removed from this table on 2026-12-12. The two halves are
@@ -259,6 +259,16 @@ Gulf), which is how a registry's own eligibility rule does the verifying: nobody
 new-dept.gov.eg without being a government department. That is why a domain nobody listed
 still opens under .gov.eg.
 
+Egyptian transport and services, added 2026-12-13 after the same check: halan.com and
+indrive.com (ride hailing - inDrive was already open), aircairo.com and almasriaairlines.com
+(the two Egyptian carriers that were missing; both answer with a bot wall to a plain fetch),
+flyin.com (travel booking), and the payment services fawry.com, paymob.com, kashier.io,
+geidea.net, paytabs.com, valu.com.eg and bm.com.eg. The airports authority, the metro and
+civil aviation needed nothing: they are .gov.eg and the namespace grant carries them.
+
+Left out because they did not answer from this host: instapay.com.eg, meeza.com.eg,
+upperbus.com, gobus.com, bluebus.co.
+
 Nine more categories audited on 2026-12-13 and filled where something was missing. Egyptian
 names first, then Arab regional ones, then international, per category:
 - Egyptian government e-services: nothing needed. Every .gov.eg is open through the bare
@@ -362,8 +372,8 @@ sha256:
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  817371f04e8e3228e336e93e8f1b4f349b5c20e476955e2342c0aba70042ff46    542952  tables/safe-domains-h64.bin
-  eeff171f6fbb242b5554c46039da04b9cb5e6b4b5478608b43faa1cb8c112b92     10213  tables/safe-domains-stats.json
+  f7e255b9fbbedabf38790614275055a354a61ef08a0a8c5bf0c86fe911d957a0    543040  tables/safe-domains-h64.bin
+  db6f393cc5f4220a2c783cb8cd0cb4653542357c63d5fd4f62acac89a8196962     10436  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt

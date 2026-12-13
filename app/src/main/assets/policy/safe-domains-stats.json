@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-12T20:35:00Z",
- "entries": 67869,
- "bytes": 542952,
- "sha256": "817371f04e8e3228e336e93e8f1b4f349b5c20e476955e2342c0aba70042ff46",
+ "entries": 67880,
+ "bytes": 543040,
+ "sha256": "f7e255b9fbbedabf38790614275055a354a61ef08a0a8c5bf0c86fe911d957a0",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -489,5 +489,18 @@
   "we.eg",
   "otlob.com",
   "souq.com"
+ ],
+ "egyptian_services_additions": [
+  "halan.com",
+  "aircairo.com",
+  "almasriaairlines.com",
+  "flyin.com",
+  "fawry.com",
+  "paymob.com",
+  "kashier.io",
+  "geidea.net",
+  "paytabs.com",
+  "valu.com.eg",
+  "bm.com.eg"
  ]
 }
