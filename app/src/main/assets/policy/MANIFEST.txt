@@ -28,10 +28,10 @@ Shipped binaries (entries = bytes / 8):
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,194 entries      15,017,552 B
-  name-rule-allow-h64.bin          18 entries            144 B
-  safe-domains-h64.bin      67,903 entries      543,224 B
+  name-rule-allow-h64.bin     19 entries         152 B
+  safe-domains-h64.bin      67,906 entries      543,248 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   17,658,048 B
+  total                                   17,658,080 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -369,10 +369,10 @@ sha256:
   22b4a1c5f26358090f467b521a4eb8f6a353964bfc76e2c84b209dbc81d920a0   15017552  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
   d5eb32ea375699eee9ca852e6e677201d9cfa0e968908d1e2068f9d2552657ca   383816  tables/known-h64.bin
-  d97c67cd575140d43c92bb368755d405746f20212bc5b22c62a82dc3613ee230   144  tables/name-rule-allow-h64.bin
+  7d5df1150400fd06a4f857ea8623c3ee9387788954718c3d50ead77a6dcc20e2   152  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  682e8335d6334d9b5ac813e2fe7c57cb21951edf06bf5d31358f7d236b69bdfb   543224  tables/safe-domains-h64.bin
+  e34ac62dda9249fd0909d3d46421042979930476713da90cb5edeca124cb9c6d   543248  tables/safe-domains-h64.bin
   db6f393cc5f4220a2c783cb8cd0cb4653542357c63d5fd4f62acac89a8196962     10436  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json

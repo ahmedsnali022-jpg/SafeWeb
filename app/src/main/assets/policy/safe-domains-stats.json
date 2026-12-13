@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-13T18:03:13Z",
- "entries": 67903,
- "bytes": 543224,
- "sha256": "682e8335d6334d9b5ac813e2fe7c57cb21951edf06bf5d31358f7d236b69bdfb",
+ "built": "2026-12-13T18:03:41Z",
+ "entries": 67906,
+ "bytes": 543248,
+ "sha256": "e34ac62dda9249fd0909d3d46421042979930476713da90cb5edeca124cb9c6d",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -632,7 +632,12 @@
    ],
    "arabic": [],
    "english": [],
-   "note": "banks and payment providers were already in from the earlier Egyptian sweep"
+   "note": "banks and payment providers were already in from the earlier Egyptian sweep",
+   "egyptian_extra": [
+    "egyptinnovate.com",
+    "flat6labs.com",
+    "gafinet.org"
+   ]
   },
   "shopping": {
    "egyptian": [
@@ -654,6 +659,9 @@
    "note": "EgyptAir, Careem, Swvl, Bosta, elmenus, Talabat, Uber, Booking, Airbnb, Agoda and the airlines were already in"
   },
   "already_allowed_verified": 61,
-  "source": "every host fetched 2026-12-13 with HTTP status and page title recorded; 403 means bot protection in front of a live site"
+  "source": "every host fetched 2026-12-13 with HTTP status and page title recorded; 403 means bot protection in front of a live site",
+  "shape_false_positive_fixed": [
+   "flat6labs.com"
+  ]
  }
 }
