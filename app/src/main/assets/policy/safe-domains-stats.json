@@ -711,5 +711,24 @@
    "awkaf.gov.eg": "redirects to awkafegypt.gov.eg, both under gov.eg"
   },
   "source": "researcher file of 2026-12-13, each row a 200 with a title; the 35 Egyptian and Arabic rows re-fetched here and their titles matched"
+ },
+ "blocked_by_his_decision": {
+  "names": [
+   "facebook.com",
+   "instagram.com",
+   "tiktok.com",
+   "linkedin.com",
+   "twitter.com",
+   "x.com"
+  ],
+  "why": "his own decision, recorded 2026-12-13: these stay closed. They are exact entries in the hard block, which nothing overrides.",
+  "not_to_be_confused_with": [
+   "pinterest.com",
+   "messenger.com"
+  ],
+  "note": "Pinterest and Messenger were closed by a build bug and were opened again; the social networks above were not. Do not 'fix' them as false positives.",
+  "pending": {
+   "nickjr.com": "in the adult-suspect table, a children's brand flagged by one adult list; held until he answers"
+  }
  }
 }
