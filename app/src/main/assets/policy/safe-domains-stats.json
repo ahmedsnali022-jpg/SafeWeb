@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-12T20:35:00Z",
- "entries": 67848,
- "bytes": 542784,
- "sha256": "f2d809a5d657231dff85cfbd02c12b5e5d8ecf5b6d292c4cc3698870d88e2173",
+ "entries": 67851,
+ "bytes": 542808,
+ "sha256": "d47277150a1eacdce1a5ff3b95fd0a3b2e0d29da1f262e459fa802008ea503a3",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -387,5 +387,35 @@
    "weather.com",
    "yr.no"
   ]
+ },
+ "four_category_audit": {
+  "file_hosting": {
+   "tested": 26,
+   "open": 26,
+   "added": [
+    "icedrive.net",
+    "fosshub.com"
+   ]
+  },
+  "medicine": {
+   "tested": 20,
+   "open": 20,
+   "added": []
+  },
+  "ai": {
+   "tested": 26,
+   "open": 26,
+   "added": [
+    "pi.ai"
+   ],
+   "unblocked": [
+    "character.ai"
+   ]
+  },
+  "design": {
+   "tested": 26,
+   "open": 26,
+   "added": []
+  }
  }
 }

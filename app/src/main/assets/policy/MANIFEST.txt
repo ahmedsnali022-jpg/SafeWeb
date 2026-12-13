@@ -1,5 +1,5 @@
 Lockgram domain policy tables
-Version: 2026.12.12.9
+Version: 2026.12.13.1
 
 Table build times (from each table's own stats file):
   safe-domains      2026-12-12T20:35:00Z
@@ -27,11 +27,11 @@ Shipped binaries (entries = bytes / 8):
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
-  hard-block-h64.bin         1,877,195 entries      15,017,560 B
+  hard-block-h64.bin         1,877,194 entries      15,017,552 B
   name-rule-allow-h64.bin          17 entries            136 B
-  safe-domains-h64.bin        67,848 entries       542,784 B
+  safe-domains-h64.bin        67,851 entries       542,808 B
   shared-hosting-h64.bin        4,741 entries         37,928 B
-  total                                   18,039,168 B
+  total                                   17,657,624 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -106,7 +106,7 @@ FreeDNS block from freedns.afraid.org/domain/registry/ (top domains by hosts in 
 and --check re-verifies that every entry is still live.
 
 What the allowlist is now (2026-12-12). safe-domains is no longer a popularity list. It is
-67,848 names in two clearly separated halves. The institutionally verified half is
+67,851 names in two clearly separated halves. The institutionally verified half is
 21,471: names in registries whose own eligibility rule makes them what they are, plus four
 checked by hand. The popular-and-filtered half is 47,977 from Tranco and 1,209 from 40 public
 per-category rankings, every one of them subtracted before it was added, including the 158 Tranco names that are shared-hosting platforms and the 38 that are proxy platform families and were removed from this table on 2026-12-12. The two halves are
@@ -259,6 +259,17 @@ Gulf), which is how a registry's own eligibility rule does the verifying: nobody
 new-dept.gov.eg without being a government department. That is why a domain nobody listed
 still opens under .gov.eg.
 
+Four categories checked on 2026-12-13 and three names added: icedrive.net and fosshub.com
+(file hosting and downloads) and pi.ai (safe AI, verified loading in a real browser - it
+returns a bot challenge to a plain fetch, so a browser is the only honest way to check it).
+Everything else in those categories was already open: 24 of 26 file hosts, 20 of 20 medicine
+and drug information sites, 24 of 26 AI services and 26 of 26 design and editing sites.
+
+character.ai came OUT of the hard block on his decision the same day: it was never in an adult
+tier or caught by a name term, so the block was an accident of a list rather than a decision.
+His reasoning is recorded with it - the site's roleplay can turn explicit, and the answer to
+that is the word and image guards, which still run on it, rather than a blanket block.
+
 The dating class (dating-h64.bin, 28 entries). Dating and hookup services are a block
 category in the original brief for this browser and were never built until now. It is its own
 class, not part of the adult tables and not part of the unmoderated-platform class, and it
@@ -319,14 +330,14 @@ sha256:
 95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e      145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  32c7867f082cfd7895d91be1a174cee8db46bfea91521b48a14eec77d645faff   15017560  tables/hard-block-h64.bin
+  22b4a1c5f26358090f467b521a4eb8f6a353964bfc76e2c84b209dbc81d920a0   15017552  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
   d5eb32ea375699eee9ca852e6e677201d9cfa0e968908d1e2068f9d2552657ca   383816  tables/known-h64.bin
   b76bfa7d124483d842de79d829d25691c5deb8351127de2789aec8ff15d32300         136  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  f2d809a5d657231dff85cfbd02c12b5e5d8ecf5b6d292c4cc3698870d88e2173    542784  tables/safe-domains-h64.bin
-  0285b3dd991567d58f6192980f60d74be1fc56a525c8cb4b254f49cc33c34631      8700  tables/safe-domains-stats.json
+  d47277150a1eacdce1a5ff3b95fd0a3b2e0d29da1f262e459fa802008ea503a3    542808  tables/safe-domains-h64.bin
+  1dddf973279de96c46b158526905974529563faba5fa28ae5080aec8d5736b71      9098  tables/safe-domains-stats.json
   9f9119f90b3c005494de12f80bb80e99d9968d1d0feb48c90c217b5f27f751ff   37928  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
