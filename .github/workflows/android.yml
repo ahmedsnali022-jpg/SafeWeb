@@ -43,8 +43,27 @@ jobs:
             echo "no signing key in repository secrets: this build will be unsigned"
             exit 0
           fi
+          # The secret is pasted by hand, so tolerate surrounding quotes and stray spaces or
+          # line breaks before decoding. Anything else is a real mistake and stops the build
+          # with a diagnosis, because a silently debug-signed APK is worse than a red run.
+          clean="$(printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | sed "s/^[\"']//; s/[\"']$//")"
+          if [ -z "$clean" ]; then
+            echo "KEYSTORE_BASE64 is set but empty once whitespace and quotes are trimmed"
+            exit 1
+          fi
           mkdir -p keystore
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/safeweb-release.jks
+          if ! printf '%s' "$clean" | base64 -d > keystore/safeweb-release.jks 2>/dev/null; then
+            pos="$(printf '%s' "$clean" | grep -bo '[^A-Za-z0-9+/=]' | head -1 | cut -d: -f1)"
+            code="$(printf '%s' "$clean" | cut -c$(( ${pos:-0} + 1 )) | head -c 1 | od -An -tu1 | tr -d ' \n')"
+            echo "KEYSTORE_BASE64 is not valid base64: ${#clean} characters, first bad character at offset ${pos:-?} with byte value ${code:-?}"
+            echo "a quote is 34, a colon 58, a backslash 92: those mean a path or a quoted paste, not the blob"
+            exit 1
+          fi
+          magic="$(head -c 4 keystore/safeweb-release.jks | od -An -tx1 | tr -d ' \n')"
+          case "$magic" in
+            feedfeed|3082*) : ;;
+            *) echo "the decoded bytes are not a keystore (magic $magic, expected feedfeed for JKS or 3082 for PKCS12)"; exit 1 ;;
+          esac
           umask 077
           {
             echo "storeFile=keystore/safeweb-release.jks"
@@ -52,7 +71,7 @@ jobs:
             echo "keyAlias=$KEYSTORE_KEY_ALIAS"
             echo "keyPassword=$KEYSTORE_KEY_PASSWORD"
           } > keystore.properties
-          echo "signing key materialized"
+          echo "signing key materialized from ${#clean} base64 characters"
 
       - id: sdk
         name: Set up Android SDK
