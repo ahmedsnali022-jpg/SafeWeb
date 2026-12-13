@@ -1221,7 +1221,18 @@ class SmartCookieWebClient(
     private fun handleSafeWebUrl(view: WebView, url: String): Boolean {
         val command = gate.parseCommand(url) ?: return false
         when (command) {
-            is PolicyGate.Command.Back -> smartCookieView.goBack()
+            // Back means "take this off the screen". With history that is a real step back; over
+            // the start page there is no history to step to, so it lifts the card instead of
+            // leaving him stuck on a page whose only button does nothing.
+            is PolicyGate.Command.Back -> if (view.canGoBack()) {
+                smartCookieView.goBack()
+            } else {
+                view.evaluateJavascript(
+                    "(function(){var o=document.getElementById('safeweb-block');" +
+                            "if(o&&o.remove){o.remove();}})()",
+                    null,
+                )
+            }
             is PolicyGate.Command.Dismiss -> view.evaluateJavascript(
                 "(function(){var n=document.getElementById('safeweb-notice');if(n&&n.remove){n.remove();}})()",
                 null
@@ -1599,9 +1610,11 @@ class SmartCookieWebClient(
     }
 
     private fun showRefusalInside(view: WebView, host: String, url: String, reason: NavBlockReason) {
+        // Anything the tab is showing, including our own start page: replacing the page he was
+        // looking at with the block screen is the thing he asked us never to do, and a start page
+        // is a page he was looking at. Only a tab with no document at all falls back.
         val current = view.url
-        val overPage = view.settings.javaScriptEnabled && current != null &&
-                (current.startsWith("http://") || current.startsWith("https://"))
+        val overPage = view.settings.javaScriptEnabled && !current.isNullOrEmpty()
         if (overPage) {
             view.evaluateJavascript(
                 BlockPage.overlayJs(
