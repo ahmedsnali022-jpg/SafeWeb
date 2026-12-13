@@ -4,3 +4,9 @@ build/
 app/build/
 *.iml
 .idea/
+
+# signing material never lives in the repository
+keystore.properties
+keystore/
+*.jks
+*.keystore
