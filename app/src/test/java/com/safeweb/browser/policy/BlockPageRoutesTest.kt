@@ -140,7 +140,10 @@ class BlockPageRoutesTest {
             waitDays = 7,
         )
         assertTrue(withPassword.contains("safeweb://unlock?cmd=password"))
-        assertTrue(withPassword.contains("safeweb://back"))
+        // Its Go back dismisses the card: the page under it was never navigated away from, so
+        // the overlay must not carry a route that would step back off it.
+        assertTrue(withPassword.contains("safeweb://dismiss"))
+        assertFalse(withPassword.contains("safeweb://back"))
         assertFalse(withPassword.contains("safeweb://details"))
 
         val withoutPassword = BlockPage.overlayJs(

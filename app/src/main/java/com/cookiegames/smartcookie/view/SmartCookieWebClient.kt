@@ -1233,8 +1233,11 @@ class SmartCookieWebClient(
                     null,
                 )
             }
+            // Dismiss takes off whatever we put on the page: the notice card and the refusal
+            // card alike. The card's own Go back comes here, so it never navigates or reloads.
             is PolicyGate.Command.Dismiss -> view.evaluateJavascript(
-                "(function(){var n=document.getElementById('safeweb-notice');if(n&&n.remove){n.remove();}})()",
+                "(function(){var n=document.getElementById('safeweb-notice');if(n&&n.remove){n.remove();}" +
+                        "var o=document.getElementById('safeweb-block');if(o&&o.remove){o.remove();}})()",
                 null
             )
             is PolicyGate.Command.Unlock -> when (command.kind) {
@@ -1623,6 +1626,9 @@ class SmartCookieWebClient(
                     reason = reason,
                     hasPassword = gate.lock().hasPassword(),
                     tampered = gate.lock().tampered(),
+                    // The card has to offer the same routes the page does, including the wait he
+                    // configured: it was defaulting to none, so the only way past was the password.
+                    waitDays = if (reason == NavBlockReason.NOT_LISTED) gate.lock().countdownDays() else 0,
                 ),
                 null,
             )

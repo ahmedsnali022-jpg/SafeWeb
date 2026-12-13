@@ -389,7 +389,10 @@ $timer
     ): String {
         val doc = html(host, url, reason, 0L, hasPassword, tampered, null, null, waitDays)
         val style = doc.substringAfter("<style>", "").substringBefore("</style>")
+        // Its Go back dismisses the card and leaves the page exactly as it was: the page under a
+        // card was never navigated away from, so a step back would move him off it for no reason.
         val main = doc.substringAfter("<main>", "").substringBefore("</main>")
+                .replace("safeweb://back", "safeweb://dismiss")
         // A shadow root has no document root, so the page's :root variables move to the host,
         // and the host takes the background the body would have had.
         // The host carries !important because the element also gets "all:initial" inline, and an
