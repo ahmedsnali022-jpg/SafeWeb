@@ -53,10 +53,8 @@ jobs:
           fi
           mkdir -p keystore
           if ! printf '%s' "$clean" | base64 -d > keystore/safeweb-release.jks 2>/dev/null; then
-            pos="$(printf '%s' "$clean" | grep -bo '[^A-Za-z0-9+/=]' | head -1 | cut -d: -f1)"
-            code="$(printf '%s' "$clean" | cut -c$(( ${pos:-0} + 1 )) | head -c 1 | od -An -tu1 | tr -d ' \n')"
-            echo "KEYSTORE_BASE64 is not valid base64: ${#clean} characters, first bad character at offset ${pos:-?} with byte value ${code:-?}"
-            echo "a quote is 34, a colon 58, a backslash 92: those mean a path or a quoted paste, not the blob"
+            echo "KEYSTORE_BASE64 is not valid base64 after trimming whitespace and quotes (${#clean} characters)"
+            echo "re-paste it as one line with no quotes: [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\\path\\safeweb-release.jks'))"
             exit 1
           fi
           magic="$(head -c 4 keystore/safeweb-release.jks | od -An -tx1 | tr -d ' \n')"
