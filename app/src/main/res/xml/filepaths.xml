@@ -2,4 +2,9 @@
 <paths>
     <external-path name="share" path="/" />
     <external-path name="external_files" path="."/>
+    <!-- SafeWeb: the download folder is getExternalFilesDir(null)/Downloads, which is under
+         external-files-path, not under external-path. Without this root the provider refused the
+         uri and the tap on a finished download did nothing at all. -->
+    <external-files-path name="app_downloads" path="Downloads/" />
+    <files-path name="app_files" path="." />
 </paths>

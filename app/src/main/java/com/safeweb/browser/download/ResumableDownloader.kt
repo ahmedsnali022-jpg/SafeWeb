@@ -53,12 +53,16 @@ class ResumableDownloader : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                val record = DownloadStore(this).create(
+                val store = DownloadStore(this)
+                val askedId = intent.getStringExtra(EXTRA_ID)
+                val existing = askedId?.let { store.find(it) }
+                val record = existing ?: (store.create(
                     url = intent.getStringExtra(EXTRA_URL).orEmpty(),
                     userAgent = intent.getStringExtra(EXTRA_UA).orEmpty(),
                     mime = intent.getStringExtra(EXTRA_MIME).orEmpty(),
                     name = intent.getStringExtra(EXTRA_NAME).orEmpty(),
-                ) ?: return START_NOT_STICKY
+                    id = askedId ?: java.util.UUID.randomUUID().toString(),
+                ) ?: return START_NOT_STICKY)
                 val note = notification(record, 0)
                 // Android 14 refuses a service whose declared type it cannot match, and the
                 // two-argument call leaves the type to the manifest. Passing it explicitly is
@@ -78,7 +82,13 @@ class ResumableDownloader : Service() {
                 notifyState(it, -1)
             }
             ACTION_RESUME -> intent.getStringExtra(EXTRA_ID)?.let { id ->
-                DownloadStore(this).find(id)?.let { run(it.copy(state = DownloadRecord.State.RUNNING)) }
+                DownloadStore(this).find(id)?.let { record ->
+                    // A resumed transfer keeps running after the screen closes, so it takes the
+                    // foreground notification with it. Wrapped because a service that was
+                    // already started plainly must not be forced into a state it cannot enter.
+                    runCatching { startForeground(NOTIFICATION_ID, notification(record, 0)) }
+                    run(record.copy(state = DownloadRecord.State.RUNNING))
+                }
             }
             ACTION_CANCEL -> intent.getStringExtra(EXTRA_ID)?.let { id ->
                 DownloadStore(this).cancel(id)
@@ -113,7 +123,7 @@ class ResumableDownloader : Service() {
         val store = DownloadStore(this)
         var record = store.find(initial.id) ?: return
         store.update(record.copy(state = DownloadRecord.State.RUNNING))
-        val target = File(downloadsDir(), record.name)
+        val target = File(DownloadDestination.stagingDir(this), record.name)
         target.parentFile?.mkdirs()
 
         if (HlsPlaylist.isHls(record.url, record.mime)) {
@@ -195,8 +205,7 @@ class ResumableDownloader : Service() {
                         publish(record)
                     }
                 }
-                store.done(record.id)
-                notifyState(record.id, 100)
+                finish(record, target)
             }
         }
     }
@@ -219,6 +228,7 @@ class ResumableDownloader : Service() {
             }
             val seconds = ((System.currentTimeMillis() - windowStart).coerceAtLeast(1)) / 1000.0
             val rate = bytes / seconds
+            store.connections(record.id, active)
             publish(record)
             if (active < ceiling && rate > lastRate * 1.10) active++
             else if (active > 2 && rate < lastRate * 0.90) active--
@@ -246,8 +256,7 @@ class ResumableDownloader : Service() {
             }
         }
         connection.disconnect()
-        store.done(record.id)
-        notifyState(record.id, 100)
+        finish(record, target)
     }
 
     private fun fetchRange(record: DownloadRecord, part: DownloadPart): Long {
@@ -280,6 +289,20 @@ class ResumableDownloader : Service() {
         return got
     }
 
+    /**
+     * A finished file goes where he asked for it, and the record remembers where that is.
+     *
+     * If the move fails the file stays in the app folder and the record points at nothing extra,
+     * so the screen opens the local copy: a chosen folder that turned unwritable must not make a
+     * finished download disappear from the list.
+     */
+    private fun finish(record: DownloadRecord, target: File) {
+        val store = DownloadStore(this)
+        val uri = DownloadDestination.publish(this, target, record.name, record.mime)
+        store.saved(record.id, uri?.toString())
+        notifyState(record.id, 100)
+    }
+
     private fun merge(record: DownloadRecord, target: File) {
         RandomAccessFile(target, "rw").use { out ->
             out.setLength(0)
@@ -297,8 +320,7 @@ class ResumableDownloader : Service() {
                 file.delete()
             }
         }
-        DownloadStore(this).done(record.id)
-        notifyState(record.id, 100)
+        finish(record, target)
     }
 
     private fun open(url: String, userAgent: String, from: Long, to: Long, etag: String?): HttpURLConnection {
@@ -402,8 +424,12 @@ class ResumableDownloader : Service() {
         private const val MAX_WIFI = 6
 
         fun start(context: Context, url: String, userAgent: String, mime: String, name: String) {
+            // The record is written before the service is asked to start, so a download he asked
+            // for always appears in the list, even when the service itself cannot run.
+            val record = DownloadStore(context).create(url, userAgent, mime, name)
             val intent = Intent(context, ResumableDownloader::class.java).apply {
                 action = ACTION_START
+                putExtra(EXTRA_ID, record?.id)
                 putExtra(EXTRA_URL, url)
                 putExtra(EXTRA_UA, userAgent)
                 putExtra(EXTRA_MIME, mime)
@@ -411,6 +437,17 @@ class ResumableDownloader : Service() {
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
             else context.startService(intent)
+        }
+
+        /** Asks the running service to pause, resume or cancel one record. */
+        fun command(context: Context, action: String, id: String) {
+            val intent = Intent(context, ResumableDownloader::class.java).apply {
+                this.action = action
+                putExtra(EXTRA_ID, id)
+            }
+            // A plain start: pause, resume and cancel do not begin a foreground transfer, and a
+            // service asked to go foreground without ever showing its notification is killed.
+            runCatching { context.startService(intent) }
         }
     }
 }

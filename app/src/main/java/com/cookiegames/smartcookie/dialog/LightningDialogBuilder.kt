@@ -331,12 +331,18 @@ class LightningDialogBuilder @Inject constructor(
                 ).lowercase(getDefault())
             )
 
-            if(mimeType != null){
-                downloadHandler.onDownloadStart(activity, userPreferences, imageUrl, userAgent, "attachment", mimeType, "")
-            }
-            else{
-                downloadHandler.onDownloadStart(activity, userPreferences, imageUrl, userAgent, "attachment", "image/png", "")
-            }
+            // SafeWeb: a saved image goes through the same downloader as a file, so it appears in
+            // the downloads screen, can be resumed, and can be put where he chose.
+            val imageMime = mimeType ?: "image/png"
+            com.safeweb.browser.download.ResumableDownloader.start(
+                activity,
+                imageUrl,
+                userAgent,
+                imageMime,
+                com.safeweb.browser.download.DownloadNames.decode(
+                    DownloadHandler.getFileNameFromURL(imageUrl, "attachment", imageMime)
+                ),
+            )
 
         })
 

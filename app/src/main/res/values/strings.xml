@@ -853,4 +853,15 @@
     <string name="safeweb_downloads_failed">Failed</string>
     <string name="safeweb_downloads_canceled">Canceled</string>
     <string name="safeweb_downloads_summary">%1$d downloading, %2$d finished</string>
+    <string name="safeweb_downloads_save_to">Save to: %1$s</string>
+    <string name="safeweb_downloads_change">Change</string>
+    <string name="safeweb_downloads_dest_app">This app\'s folder</string>
+    <string name="safeweb_downloads_dest_public">Phone Downloads folder</string>
+    <string name="safeweb_downloads_dest_tree">Chosen folder</string>
+    <string name="safeweb_downloads_choose_folder">Choose a folder\u2026</string>
+    <string name="safeweb_downloads_pick_folder_title">Where should downloads be saved?</string>
+    <string name="safeweb_downloads_connections">%1$d connections</string>
+    <string name="safeweb_downloads_missing">%1$s is no longer on the phone.</string>
+    <string name="safeweb_downloads_cant_open">No app on the phone can open this file.</string>
+    <string name="safeweb_downloads_no_folder_picker">This phone has no folder picker.</string>
 </resources>

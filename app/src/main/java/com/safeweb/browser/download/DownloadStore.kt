@@ -25,14 +25,21 @@ class DownloadStore(context: Context) {
 
     fun nextQueued(): DownloadRecord? = read().firstOrNull { it.state == DownloadRecord.State.QUEUED }
 
-    fun create(url: String, userAgent: String, mime: String, name: String): DownloadRecord? {
+    /**
+     * Adds a record for a download that is about to start.
+     *
+     * The caller may pass the id it already gave the downloader, so the record exists before the
+     * transfer service is even asked to start: if the service cannot start, the screen still
+     * shows the download that was asked for instead of nothing at all.
+     */
+    fun create(url: String, userAgent: String, mime: String, name: String, id: String = UUID.randomUUID().toString()): DownloadRecord? {
         if (url.isBlank()) return null
         val record = DownloadRecord(
-            id = UUID.randomUUID().toString(),
+            id = id,
             url = url,
             userAgent = userAgent,
             mime = mime,
-            name = name.ifBlank { "download" },
+            name = DownloadNames.decode(name.ifBlank { "download" }),
             state = DownloadRecord.State.RUNNING,
         )
         write(read() + record)
@@ -48,6 +55,19 @@ class DownloadStore(context: Context) {
     fun pause(id: String) = setState(id, DownloadRecord.State.PAUSED)
     fun cancel(id: String) = setState(id, DownloadRecord.State.CANCELED)
     fun done(id: String) = setState(id, DownloadRecord.State.DONE)
+
+    /** Records where a finished file was moved to, so the screen opens the moved file. */
+    fun saved(id: String, uri: String?): DownloadRecord? {
+        val current = find(id) ?: return null
+        return update(current.copy(state = DownloadRecord.State.DONE, savedUri = uri, connections = 0))
+    }
+
+    /** How many connections the transfer is using, so the screen can say so. */
+    fun connections(id: String, count: Int) {
+        val current = find(id) ?: return
+        if (current.connections == count) return
+        update(current.copy(connections = count))
+    }
 
     fun fail(id: String, message: String) {
         val current = find(id) ?: return

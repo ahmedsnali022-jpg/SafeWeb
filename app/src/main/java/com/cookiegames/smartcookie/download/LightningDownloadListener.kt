@@ -60,8 +60,9 @@ class LightningDownloadListener(context: Activity) : DownloadListener {
             ).show()
             return
         }
-        val fileName =
+        val fileName = com.safeweb.browser.download.DownloadNames.decode(
             DownloadHandler.getFileNameFromURL(url, contentDisposition, mimetype)
+        )
         val downloadSize: String = if (contentLength > 0) {
             Formatter.formatFileSize(mActivity, contentLength)
         } else {
@@ -170,14 +171,11 @@ class LightningDownloadListener(context: Activity) : DownloadListener {
                 mActivity.resources.getString(R.string.download_pending),
                 Toast.LENGTH_LONG
             ).show()
-            downloadHandler!!.onDownloadStart(
-                mActivity,
-                userPreferences!!,
-                url,
-                userAgent,
-                contentDisposition,
-                mimetype,
-                downloadSize
+            // SafeWeb: with the confirmation turned off the download still goes through our own
+            // downloader. The system DownloadManager wrote nothing the screen could read, which
+            // is why downloads he made after the first three never showed up in the list.
+            com.safeweb.browser.download.ResumableDownloader.start(
+                mActivity, url, userAgent, mimetype, fileName
             )
         }
     }

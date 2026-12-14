@@ -1,19 +1,26 @@
 package com.cookiegames.smartcookie.download
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import com.cookiegames.smartcookie.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.safeweb.browser.download.DownloadDestination
 import com.safeweb.browser.download.DownloadRecord
 import com.safeweb.browser.download.DownloadStore
+import com.safeweb.browser.download.ResumableDownloader
 import com.safeweb.browser.policy.ThemeChoice
 import java.io.File
 import java.util.Locale
@@ -23,24 +30,33 @@ import java.util.Locale
  *
  * He could not see his own downloads: a file went to the phone's Downloads folder and a
  * notification, and the browser itself showed nothing. This lists every record the downloader
- * keeps, with its state and how far it has got, and opens a finished file when it is tapped.
+ * keeps, with its state and how far it has got, and gives each one the actions that fit its
+ * state: open, pause, resume, cancel.
  *
  * It reads the same records the downloader writes, so what it shows is what is on disk rather
  * than a second opinion. While anything is running it redraws once a second and stops when
  * nothing is left to watch, so it costs nothing while the screen sits open and idle.
+ *
+ * Two things it does that the first version did not, both from his report: a finished file opens
+ * from wherever it was actually saved (the moved uri, or the app folder through the file
+ * provider, with the reason shown when it cannot), and a download that stops moving is marked
+ * paused after twenty quiet seconds so a Resume button appears instead of a bar that never fills.
  */
 class DownloadActivity : AppCompatActivity() {
 
     private lateinit var store: DownloadStore
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
+    private val lastProgress = HashMap<String, Long>()
+    private val quietTicks = HashMap<String, Int>()
 
     private val tick = object : Runnable {
         override fun run() {
             render()
-            if (store.all().any { it.state == DownloadRecord.State.RUNNING || it.state == DownloadRecord.State.QUEUED }) {
-                handler.postDelayed(this, 1000L)
+            val watching = store.all().any {
+                it.state == DownloadRecord.State.RUNNING || it.state == DownloadRecord.State.QUEUED
             }
+            if (watching) handler.postDelayed(this, 1000L)
         }
     }
 
@@ -66,15 +82,118 @@ class DownloadActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
     }
 
+    @Deprecated("The folder picker is a plain result, so the screen needs no extra dependency.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_TREE || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        runCatching {
+            contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        DownloadDestination.setTree(this, uri)
+        DownloadDestination.setMode(this, DownloadDestination.TREE)
+        handler.removeCallbacks(tick)
+        handler.post(tick)
+    }
+
     private fun render() {
         root.removeAllViews()
         root.addView(label(getString(R.string.safeweb_downloads_title), 22, true, Gravity.START))
+        root.addView(destinationRow())
         val records = store.all().sortedByDescending { it.state == DownloadRecord.State.RUNNING }
         if (records.isEmpty()) {
             root.addView(label(getString(R.string.safeweb_downloads_empty), 14, false, Gravity.START))
             return
         }
         for (record in records) root.addView(row(record))
+        watchQuiet(records)
+    }
+
+    /**
+     * A running record whose bytes have not moved for twenty seconds is treated as stopped. The
+     * service can be killed by the system without the record ever being told, and a bar that sits
+     * still with no way forward is worse than a paused download with a Resume button.
+     */
+    private fun watchQuiet(records: List<DownloadRecord>) {
+        for (record in records) {
+            if (record.state != DownloadRecord.State.RUNNING) {
+                quietTicks.remove(record.id)
+                continue
+            }
+            val done = record.parts.sumOf { it.done }
+            if (lastProgress[record.id] == done) {
+                val ticks = (quietTicks[record.id] ?: 0) + 1
+                quietTicks[record.id] = ticks
+                if (ticks >= 20) {
+                    store.pause(record.id)
+                    quietTicks.remove(record.id)
+                }
+            } else {
+                lastProgress[record.id] = done
+                quietTicks[record.id] = 0
+            }
+        }
+    }
+
+    private fun destinationRow(): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        val text = TextView(this).apply {
+            this.text = getString(R.string.safeweb_downloads_save_to, destinationName())
+            textSize = 13f
+            setPadding(0, dp(8), dp(8), dp(8))
+        }
+        row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(button(getString(R.string.safeweb_downloads_change)) { chooseDestination() })
+        return row
+    }
+
+    private fun destinationName(): String = when (DownloadDestination.mode(this)) {
+        DownloadDestination.PUBLIC -> getString(R.string.safeweb_downloads_dest_public)
+        DownloadDestination.TREE -> DownloadDestination.tree(this)?.lastPathSegment
+            ?: getString(R.string.safeweb_downloads_dest_tree)
+        else -> getString(R.string.safeweb_downloads_dest_app)
+    }
+
+    private fun chooseDestination() {
+        val options = arrayOf(
+            getString(R.string.safeweb_downloads_dest_app),
+            getString(R.string.safeweb_downloads_dest_public),
+            getString(R.string.safeweb_downloads_choose_folder),
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.safeweb_downloads_pick_folder_title)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        DownloadDestination.setMode(this, DownloadDestination.APP)
+                        handler.removeCallbacks(tick); handler.post(tick)
+                    }
+                    1 -> {
+                        DownloadDestination.setMode(this, DownloadDestination.PUBLIC)
+                        handler.removeCallbacks(tick); handler.post(tick)
+                    }
+                    else -> pickFolder()
+                }
+            }
+            .show()
+    }
+
+    private fun pickFolder() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+            )
+        }
+        runCatching { startActivityForResult(intent, REQUEST_TREE) }
+            .onFailure { toast(getString(R.string.safeweb_downloads_no_folder_picker)) }
     }
 
     private fun row(record: DownloadRecord): LinearLayout {
@@ -97,12 +216,43 @@ class DownloadActivity : AppCompatActivity() {
             if (record.total <= 0L) isIndeterminate = record.state == DownloadRecord.State.RUNNING
         }
         card.addView(bar)
-        val file = finishedFile(record)
-        if (file != null) {
-            card.addView(label(getString(R.string.safeweb_downloads_open), 12, false, Gravity.START))
-            card.setOnClickListener { open(file) }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, 0)
         }
+        if (record.state == DownloadRecord.State.DONE) {
+            actions.addView(button(getString(R.string.safeweb_downloads_open)) { open(record) })
+        }
+        when (record.state) {
+            DownloadRecord.State.RUNNING, DownloadRecord.State.QUEUED -> {
+                actions.addView(button(getString(R.string.download_pause)) {
+                    ResumableDownloader.command(this, ResumableDownloader.ACTION_PAUSE, record.id)
+                    refreshSoon()
+                })
+                actions.addView(button(getString(R.string.download_cancel)) {
+                    ResumableDownloader.command(this, ResumableDownloader.ACTION_CANCEL, record.id)
+                    refreshSoon()
+                })
+            }
+            DownloadRecord.State.PAUSED, DownloadRecord.State.FAILED -> {
+                actions.addView(button(getString(R.string.download_resume)) {
+                    ResumableDownloader.command(this, ResumableDownloader.ACTION_RESUME, record.id)
+                    refreshSoon()
+                })
+                actions.addView(button(getString(R.string.download_cancel)) {
+                    ResumableDownloader.command(this, ResumableDownloader.ACTION_CANCEL, record.id)
+                    refreshSoon()
+                })
+            }
+            else -> Unit
+        }
+        if (actions.childCount > 0) card.addView(actions)
         return card
+    }
+
+    private fun refreshSoon() {
+        handler.removeCallbacks(tick)
+        handler.postDelayed(tick, 400L)
     }
 
     private fun stateText(record: DownloadRecord): String {
@@ -117,7 +267,11 @@ class DownloadActivity : AppCompatActivity() {
             DownloadRecord.State.CANCELED -> getString(R.string.safeweb_downloads_canceled)
         }
         val amount = String.format(Locale.US, "%s / %s", bytes(done), bytes(size))
-        return "$state  ·  $amount"
+        val connections = if (record.state == DownloadRecord.State.RUNNING && record.connections > 1) {
+            "  ·  " + getString(R.string.safeweb_downloads_connections, record.connections)
+        } else ""
+        val failure = record.error?.takeIf { record.state == DownloadRecord.State.FAILED }?.let { "  ·  $it" } ?: ""
+        return "$state  ·  $amount$connections$failure"
     }
 
     private fun percent(record: DownloadRecord): Int {
@@ -133,24 +287,53 @@ class DownloadActivity : AppCompatActivity() {
         else -> String.format(Locale.US, "%.1f MB", value / (1024.0 * 1024.0))
     }
 
-    private fun downloadsDir(): File = File(getExternalFilesDir(null) ?: filesDir, "Downloads")
-
-    private fun finishedFile(record: DownloadRecord): File? {
-        if (record.state != DownloadRecord.State.DONE) return null
-        val file = File(downloadsDir(), record.name)
-        return if (file.isFile) file else null
-    }
-
-    private fun open(file: File) {
-        runCatching {
-            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, contentResolver.getType(uri) ?: "*/*")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(intent, getString(R.string.safeweb_downloads_open)))
+    /**
+     * Opens the file the record actually produced: the uri it was moved to when it left the app
+     * folder, otherwise the local file through the provider. Every failure is said out loud - a
+     * tap that does nothing is the bug he reported.
+     */
+    private fun open(record: DownloadRecord) {
+        val moved = record.savedUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        if (moved != null) {
+            launch(moved, record.mime)
+            return
         }
+        val file = File(DownloadDestination.stagingDir(this), record.name)
+        if (!file.isFile) {
+            toast(getString(R.string.safeweb_downloads_missing, record.name))
+            return
+        }
+        val uri = runCatching {
+            FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        }.getOrNull()
+        if (uri == null) {
+            toast(getString(R.string.safeweb_downloads_cant_open))
+            return
+        }
+        launch(uri, record.mime)
     }
+
+    private fun launch(uri: Uri, mime: String) {
+        val type = mime.takeIf { it.isNotBlank() }
+            ?: runCatching { contentResolver.getType(uri) }.getOrNull()
+            ?: "*/*"
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, type)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching { startActivity(Intent.createChooser(intent, getString(R.string.safeweb_downloads_open))) }
+            .onFailure { toast(getString(R.string.safeweb_downloads_cant_open)) }
+    }
+
+    private fun button(text: String, onClick: () -> Unit): Button =
+        Button(this).apply {
+            this.text = text
+            textSize = 12f
+            minHeight = 0
+            minimumHeight = 0
+            setPadding(dp(12), dp(2), dp(12), dp(2))
+            setOnClickListener { onClick() }
+        }
 
     private fun label(text: String, sizeSp: Int, bold: Boolean, gravity: Int): TextView =
         TextView(this).apply {
@@ -161,5 +344,13 @@ class DownloadActivity : AppCompatActivity() {
             setPadding(0, dp(4), 0, dp(4))
         }
 
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val REQUEST_TREE = 4712
+    }
 }
