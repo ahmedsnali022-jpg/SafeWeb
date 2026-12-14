@@ -1,3 +1,14 @@
+// Plugin resolution was failing on the runner with the KSP marker missing from the
+// plugin portal alone, so the two repositories it is actually published to are named
+// here as well. The portal stays first, so nothing that resolved before changes.
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
