@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-13T18:12:23Z",
- "entries": 67959,
- "bytes": 543672,
- "sha256": "dca21a35d9fe35b9d2c6c8acbbc1312b179a232b82bb48fd81789b506b32d501",
+ "built": "2026-12-14T15:48:04Z",
+ "entries": 969888,
+ "bytes": 7759104,
+ "sha256": "66e9e9b7dfb174b8dc8e5e212979436e8463df0a08f619fa24dddc99f1327da1",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -779,5 +779,13 @@
    "spacetoon.com"
   ],
   "source": "researcher round-two file 2026-12-13; Egyptian and club domains re-fetched here"
+ },
+ "million_version": {
+  "what": "allowlist seeded from the Tranco top million, unioned with the curated names already shipped",
+  "tranco_added": 901929,
+  "skipped_as_proxy_platform": 85,
+  "skipped_as_hard_blocked": 30188,
+  "source": "Tranco list, 1,000,000 rows, fetched 2026-12-11 (/tmp/tranco.csv)",
+  "unchanged": "the hard block, the adult name rule and the generated-label rule are exactly as they were; nothing was loosened to fit the bigger list"
  }
 }
