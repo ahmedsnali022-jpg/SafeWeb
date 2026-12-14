@@ -208,7 +208,9 @@ class DownloadActivity : AppCompatActivity() {
             params.topMargin = dp(10)
             layoutParams = params
         }
-        card.addView(label(record.name, 15, true, Gravity.START))
+        // A record made before the fix still carries the server's percent codes, so the name is
+        // decoded for display while the file is looked for under the name it was actually saved as.
+        card.addView(label(com.safeweb.browser.download.DownloadNames.decode(record.name), 15, true, Gravity.START))
         card.addView(label(stateText(record), 13, false, Gravity.START))
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000

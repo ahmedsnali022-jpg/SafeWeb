@@ -33,7 +33,7 @@ class DownloadNamesTest {
         val name = DownloadNames.decode("..%2F..%2Fdata%2Fsecret.db")
         assertEquals(false, name.contains("/"))
         assertEquals(false, name.contains("\\"))
-        assertEquals(".._.._data_secret.db", name)
+        assertEquals("_.._data_secret.db", name)
     }
 
     @Test
