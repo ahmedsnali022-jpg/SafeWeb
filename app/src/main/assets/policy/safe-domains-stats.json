@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-14T15:54:29Z",
- "entries": 67955,
- "bytes": 543640,
- "sha256": "98a028116f542ef744032ddee0965b2ad43e9d0a8e7da5c167fc839809feca33",
+ "entries": 969884,
+ "bytes": 7759072,
+ "sha256": "1cccc45381c03d7ee78831b7c4ebab3bce149cdac960b7135ebfbf43a079ec9f",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -932,5 +932,6 @@
    "replit.dev"
   ]
  },
- "build_variant": "allowlist version: the curated list, no Tranco million, and the whole-TLD group left out of shared hosting"
+ "build_variant": "allowlist version: the curated list, no Tranco million, and the whole-TLD group left out of shared hosting",
+ "build": "A: million-site allowlist (Tranco top million on top of the curated tree)"
 }
