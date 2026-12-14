@@ -78,6 +78,7 @@ class ProtectionActivity : AppCompatActivity() {
         root.removeAllViews()
         title()
         tableCard()
+        downloadsCard()
         passwordSection()
         waitingRow()
         blockedSection()
@@ -431,6 +432,36 @@ class ProtectionActivity : AppCompatActivity() {
         val attrs = obtainStyledAttributes(intArrayOf(R.attr.cardBackground))
         background = attrs.getDrawable(0)
         attrs.recycle()
+    }
+
+    /**
+     * What the browser has downloaded, and the way into the screen that shows it. He could not
+     * find his own downloads at all: the file went to the phone's Downloads folder and the
+     * browser showed nothing, so the count is here and the list is one tap away.
+     */
+    private fun downloadsCard() {
+        val records = com.safeweb.browser.download.DownloadStore(this).all()
+        val running = records.count {
+            it.state == com.safeweb.browser.download.DownloadRecord.State.RUNNING ||
+                    it.state == com.safeweb.browser.download.DownloadRecord.State.QUEUED
+        }
+        val finished = records.count { it.state == com.safeweb.browser.download.DownloadRecord.State.DONE }
+        val card = card()
+        card.addView(
+            row(
+                getString(R.string.safeweb_downloads_title),
+                if (records.isEmpty()) getString(R.string.safeweb_downloads_empty)
+                else getString(R.string.safeweb_downloads_summary, running, finished),
+            ) {
+                startActivity(
+                    Intent(
+                        this,
+                        com.cookiegames.smartcookie.download.DownloadActivity::class.java,
+                    )
+                )
+            }
+        )
+        root.addView(card)
     }
 
     private fun row(title: String, detail: String, onClick: () -> Unit): LinearLayout {

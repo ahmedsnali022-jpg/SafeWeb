@@ -843,4 +843,14 @@
     <string name="prot_last_crash">Last crash:</string>
     <string name="prot_copy_crash">Copy</string>
     <string name="prot_copied">Copied</string>
+    <string name="safeweb_downloads_title">Downloads</string>
+    <string name="safeweb_downloads_empty">Nothing has been downloaded yet.</string>
+    <string name="safeweb_downloads_open">Tap to open</string>
+    <string name="safeweb_downloads_running">Downloading</string>
+    <string name="safeweb_downloads_queued">Waiting to start</string>
+    <string name="safeweb_downloads_paused">Paused</string>
+    <string name="safeweb_downloads_done">Finished</string>
+    <string name="safeweb_downloads_failed">Failed</string>
+    <string name="safeweb_downloads_canceled">Canceled</string>
+    <string name="safeweb_downloads_summary">%1$d downloading, %2$d finished</string>
 </resources>

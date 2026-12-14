@@ -731,4 +731,14 @@
     <string name="prot_last_crash">آخر كراش:</string>
     <string name="prot_copy_crash">نسخ</string>
     <string name="prot_copied">اتنسخ</string>
+    <string name="safeweb_downloads_title">التنزيلات</string>
+    <string name="safeweb_downloads_empty">مفيش حاجة اتحملت لسه.</string>
+    <string name="safeweb_downloads_open">دوس عشان تفتح</string>
+    <string name="safeweb_downloads_running">بيتحمل</string>
+    <string name="safeweb_downloads_queued">مستني يبدأ</string>
+    <string name="safeweb_downloads_paused">متوقف مؤقتًا</string>
+    <string name="safeweb_downloads_done">خلص</string>
+    <string name="safeweb_downloads_failed">فشل</string>
+    <string name="safeweb_downloads_canceled">اتلغى</string>
+    <string name="safeweb_downloads_summary">%1$d بيتحمل، %2$d خلص</string>
 </resources>
