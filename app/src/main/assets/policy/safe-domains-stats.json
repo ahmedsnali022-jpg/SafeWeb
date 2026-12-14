@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-14T15:48:04Z",
- "entries": 969888,
- "bytes": 7759104,
- "sha256": "66e9e9b7dfb174b8dc8e5e212979436e8463df0a08f619fa24dddc99f1327da1",
+ "built": "2026-12-14T15:54:29Z",
+ "entries": 67959,
+ "bytes": 543672,
+ "sha256": "dca21a35d9fe35b9d2c6c8acbbc1312b179a232b82bb48fd81789b506b32d501",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -916,5 +916,6 @@
    ]
   },
   "source": "school-proxy-paths + shared-infra files, 2026-12-14"
- }
+ },
+ "build_variant": "allowlist version: the curated list, no Tranco million, and the whole-TLD group left out of shared hosting"
 }
