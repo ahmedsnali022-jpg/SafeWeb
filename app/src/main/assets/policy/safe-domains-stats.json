@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-14T15:54:29Z",
- "entries": 67959,
- "bytes": 543672,
- "sha256": "dca21a35d9fe35b9d2c6c8acbbc1312b179a232b82bb48fd81789b506b32d501",
+ "entries": 67955,
+ "bytes": 543640,
+ "sha256": "98a028116f542ef744032ddee0965b2ad43e9d0a8e7da5c167fc839809feca33",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -915,7 +915,22 @@
     "raw.githubusercontent.com"
    ]
   },
-  "source": "school-proxy-paths + shared-infra files, 2026-12-14"
+  "source": "school-proxy-paths + shared-infra files, 2026-12-14",
+  "kept_open": [
+   "github.com",
+   "docs.google.com"
+  ],
+  "removed_from_allowlist": [
+   "raw.githubusercontent.com",
+   "discord.com",
+   "discord.gg",
+   "sites.google.com",
+   "storage.googleapis.com",
+   "blob.core.windows.net",
+   "railway.app",
+   "up.railway.app",
+   "replit.dev"
+  ]
  },
  "build_variant": "allowlist version: the curated list, no Tranco million, and the whole-TLD group left out of shared hosting"
 }
