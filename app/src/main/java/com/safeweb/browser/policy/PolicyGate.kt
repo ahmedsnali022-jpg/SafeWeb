@@ -134,6 +134,16 @@ class PolicyGate(context: Context) {
                     else emptyForbidden()
                 }
 
+                // The platform a proxy is built on, refused as a page. It is asked here as well
+                // as in navigationVerdict because this path is the one a redirect takes: a page
+                // that answers with a 302 to a CDN never passes through the navigation callback,
+                // and that is how a proxy on b-cdn.net loaded for him.
+                if (ProxyPlatformRule.hit(host) != null) {
+                    if (!navigation) blockedOnPage.incrementAndGet()
+                    return if (navigation) htmlResponse(page(host, uri, NavBlockReason.PROXY))
+                    else emptyForbidden()
+                }
+
                 // A site he blocked for good does not load inside other pages either.
                 if (!navigation && lock.isPermanentlyBlocked(host)) {
                     blockedOnPage.incrementAndGet()
