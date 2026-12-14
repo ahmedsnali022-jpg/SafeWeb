@@ -890,5 +890,31 @@
   ],
   "why": "his ruling 2026-12-14: block the host a proxy is built on even when an ordinary site rides it",
   "entries_now": 4838
+ },
+ "school_proxy_sweep_2026_12_14": {
+  "patterns_in_list": 158,
+  "hosts_added": 88,
+  "shared_hosting_entries_now": 4926,
+  "whole_tld_group": [
+   "*.cf",
+   "*.ga",
+   "*.gq",
+   "*.ml",
+   "*.tk"
+  ],
+  "path_prefixes_added": [
+   "/uv/",
+   "/scram/",
+   "/scramjet/",
+   "/baremux/"
+  ],
+  "github": {
+   "kept": "github.com",
+   "blocked_as_pages": [
+    "github.io",
+    "raw.githubusercontent.com"
+   ]
+  },
+  "source": "school-proxy-paths + shared-infra files, 2026-12-14"
  }
 }

@@ -93,7 +93,12 @@ object ProxyClass {
         "/service/gateway",
     )
 
-    private val PROXY_PREFIXES = listOf("/bare/v1/", "/bare/v2/", "/bare/v3/", "/~/sj/", "/wisp/")
+    private val PROXY_PREFIXES = listOf(
+        "/bare/v1/", "/bare/v2/", "/bare/v3/", "/~/sj/", "/wisp/",
+        // From the 2026-12-14 school-proxy sweep: the asset directories the front ends
+        // ask for, which no ordinary site has a reason to request.
+        "/uv/", "/scram/", "/scramjet/", "/baremux/",
+    )
 
     /** A request path that only a proxy front end asks for. */
     fun pathHit(path: String): Hit? {
