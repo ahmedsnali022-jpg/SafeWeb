@@ -48,6 +48,9 @@ object DownloadDestination {
         prefs(context).edit().putString(KEY_TREE, uri.toString()).apply()
     }
 
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
     /** The folder the downloader writes into before anything is moved. */
     fun stagingDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "Downloads").apply { mkdirs() }
