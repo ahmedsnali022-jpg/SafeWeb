@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-14T15:54:29Z",
- "entries": 969884,
- "bytes": 7759072,
- "sha256": "1cccc45381c03d7ee78831b7c4ebab3bce149cdac960b7135ebfbf43a079ec9f",
+ "entries": 969410,
+ "bytes": 7755280,
+ "sha256": "c76af9ab09e5c9e99afdf8cdbbbbe8e25bd16677f3996c881d607d568fb329eb",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
