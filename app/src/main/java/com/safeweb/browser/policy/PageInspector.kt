@@ -406,7 +406,7 @@ object PageInspector {
         return if ("/partners.html" in paths && "/extras.html" in paths) "partners-extras" else null
     }
 
-    private val DOMAIN_TITLE = Regex("^[a-z0-9][a-z0-9-]*(\\.[a-z0-9-]+)+\\.[a-z]{2,}$")
+    private val DOMAIN_TITLE = Regex("^[a-z0-9][a-z0-9-]*(\\.[a-z0-9-]+)*\\.[a-z]{2,}$")
 
     private val SECOND_LEVEL = setOf(
         "co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "mil", "sch", "ltd",
