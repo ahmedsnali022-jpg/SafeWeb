@@ -28,6 +28,8 @@ data class DownloadRecord(
     val savedUri: String? = null,
     /** How many connections the transfer is using right now, for the screen to show. */
     val connections: Int = 0,
+    /** Where the finished file landed, in words a person can read. */
+    val folder: String = "",
 ) {
     enum class State { QUEUED, RUNNING, PAUSED, DONE, FAILED, CANCELED }
 
@@ -37,6 +39,7 @@ data class DownloadRecord(
         put("etag", etag ?: JSONObject.NULL); put("lastModified", lastModified ?: JSONObject.NULL)
         put("acceptRanges", acceptRanges); put("error", error ?: JSONObject.NULL)
         put("savedUri", savedUri ?: JSONObject.NULL); put("connections", connections)
+        put("folder", folder)
         put("parts", JSONArray().apply {
             for (p in parts) put(JSONObject().apply {
                 put("index", p.index); put("start", p.start); put("end", p.end); put("done", p.done)
@@ -67,6 +70,7 @@ data class DownloadRecord(
                 error = json.optString("error").takeIf { it.isNotEmpty() && it != "null" },
                 savedUri = json.optString("savedUri").takeIf { it.isNotEmpty() && it != "null" },
                 connections = json.optInt("connections", 0),
+                folder = json.optString("folder", ""),
             )
         }
 

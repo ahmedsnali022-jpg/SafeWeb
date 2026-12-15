@@ -273,6 +273,21 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         super.onCreate(savedInstanceState)
         injector.inject(this)
 
+        // A download runs as a foreground service, and from Android 13 its progress is only
+        // shown once this permission is granted. Without it the transfer runs invisibly.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            runCatching {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(
+                        this, android.Manifest.permission.POST_NOTIFICATIONS,
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    androidx.core.app.ActivityCompat.requestPermissions(
+                        this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4713,
+                    )
+                }
+            }
+        }
+
         // TODO: add back bottom bar support
         /*if (userPreferences.bottomBar) {
             setContentView(R.layout.activity_main_btm)

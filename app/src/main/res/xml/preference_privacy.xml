@@ -87,6 +87,10 @@
             android:title="@string/only_clear"
             android:summary="@string/only_clear_summary"/>
     <Preference
+        android:key="download_folder"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_downloads_folder"/>
+    <Preference
         android:key="app_lock"
         android:singleLineTitle="false"
         android:title="@string/app_lock"/>

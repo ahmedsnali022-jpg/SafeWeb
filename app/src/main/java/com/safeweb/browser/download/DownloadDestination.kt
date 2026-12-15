@@ -34,8 +34,10 @@ object DownloadDestination {
     private const val KEY_MODE = "destination_mode"
     private const val KEY_TREE = "destination_tree"
 
+    // The public folder is the default because a file he cannot find is a file he does not
+    // have: on Android 11 and later the app folder is invisible to every file manager.
     fun mode(context: Context): String =
-        prefs(context).getString(KEY_MODE, APP)?.takeIf { it in setOf(APP, PUBLIC, TREE) } ?: APP
+        prefs(context).getString(KEY_MODE, PUBLIC)?.takeIf { it in setOf(APP, PUBLIC, TREE) } ?: PUBLIC
 
     fun tree(context: Context): Uri? =
         prefs(context).getString(KEY_TREE, null)?.takeIf { it.isNotBlank() }?.let(Uri::parse)
@@ -50,6 +52,17 @@ object DownloadDestination {
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The folder a finished file lands in, in words a person can read. */
+    fun label(context: Context): String = when (mode(context)) {
+        PUBLIC -> "Download/SafeWeb"
+        TREE -> tree(context)?.lastPathSegment?.substringAfter(':') ?: "Download/SafeWeb"
+        else -> stagingDir(context).absolutePath
+    }
+
+    /** Moves a finished file out of the app folder and into the public Downloads folder. */
+    fun moveToPublic(context: Context, file: File, name: String, mime: String): Uri? =
+        runCatching { toPublic(context, file, name, mime) }.getOrNull()
 
     /** The folder the downloader writes into before anything is moved. */
     fun stagingDir(context: Context): File =

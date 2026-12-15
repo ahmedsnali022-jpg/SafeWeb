@@ -52,6 +52,20 @@ class PrivacySettingsFragment : AbstractSettingsFragment() {
                 onClick = ::showPasswordPicker
         )
 
+        // The folder the downloads screen writes to, and the three choices that sit there.
+        clickableDynamicPreference(
+                preference = "download_folder",
+                summary = com.safeweb.browser.download.DownloadDestination.label(requireContext()),
+                onClick = {
+                    startActivity(
+                        android.content.Intent(
+                            requireContext(),
+                            com.cookiegames.smartcookie.download.DownloadActivity::class.java,
+                        )
+                    )
+                }
+        )
+
         clickablePreference(preference = SETTINGS_CLEARCACHE, onClick = this::clearCache)
         clickablePreference(preference = SETTINGS_CLEARHISTORY, onClick = this::clearHistoryDialog)
         clickablePreference(preference = SETTINGS_CLEARCOOKIES, onClick = this::clearCookiesDialog)

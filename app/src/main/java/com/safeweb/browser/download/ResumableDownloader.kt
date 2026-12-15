@@ -299,7 +299,9 @@ class ResumableDownloader : Service() {
     private fun finish(record: DownloadRecord, target: File) {
         val store = DownloadStore(this)
         val uri = DownloadDestination.publish(this, target, record.name, record.mime)
-        store.saved(record.id, uri?.toString())
+        val saved = store.saved(record.id, uri?.toString())
+        // Where it went, written with the record so the screen can say it without guessing.
+        if (saved != null) store.update(saved.copy(folder = DownloadDestination.label(this)))
         notifyState(record.id, 100)
     }
 

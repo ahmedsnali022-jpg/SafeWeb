@@ -255,7 +255,10 @@ class PopUpClass {
                 "share" -> IntentUtils(activity).shareUrl(currentUrl, currentView?.title) // 2 - Share
                 "print" -> currentView!!.webView?.let { currentView.createWebPagePrint(it) } // 3 - Print
                 "history" -> view.context.startActivity(Intent(view.context, HistoryActivity::class.java)) // 4 - History
-                "downloads" -> currentView?.loadDownloadsPage() // 5 - Download
+                // The resumable downloader writes its records to the app's own store, and the
+                // legacy in-tab page reads a different one, so this opens the screen that reads
+                // what was actually written.
+                "downloads" -> view.context.startActivity(Intent(view.context, com.cookiegames.smartcookie.download.DownloadActivity::class.java)) // 5 - Download
                 "find_in_page" -> activity.findInPage() // 6 - Find in Page
                 "copy_link" -> {
                     if (currentUrl != null && !currentUrl.isSpecialUrl()) { // 7 - Copy link

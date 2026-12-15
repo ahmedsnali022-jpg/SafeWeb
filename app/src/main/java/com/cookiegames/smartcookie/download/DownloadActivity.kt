@@ -216,6 +216,14 @@ class DownloadActivity : AppCompatActivity() {
         card.isFocusable = true
         card.addView(label(com.safeweb.browser.download.DownloadNames.decode(record.name), 17, true, Gravity.START))
         card.addView(label(stateText(record), 13, false, Gravity.START))
+        // Where the file went. The line is its own tap target so it can open the folder while
+        // the row itself still opens the file.
+        val folder = record.folder.ifBlank { DownloadDestination.label(this) }
+        val folderLine = label(getString(R.string.safeweb_downloads_save_to, folder), 12, false, Gravity.START).apply {
+            setTextColor(0xFF8AB4F8.toInt())
+            if (record.state == DownloadRecord.State.DONE) setOnClickListener { openFolder() }
+        }
+        card.addView(folderLine)
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = percent(record)
@@ -228,6 +236,9 @@ class DownloadActivity : AppCompatActivity() {
         }
         if (record.state == DownloadRecord.State.DONE) {
             actions.addView(button(getString(R.string.safeweb_downloads_open)) { open(record) })
+            if (DownloadDestination.mode(this) == DownloadDestination.APP) {
+                actions.addView(button(getString(R.string.safeweb_downloads_move)) { moveToPublic(record) })
+            }
             // Tapping anywhere on the row opens the file, so the button is an affordance and
             // never the only thing that can be hit.
             card.setOnClickListener { open(record) }
@@ -260,6 +271,45 @@ class DownloadActivity : AppCompatActivity() {
         }
         if (actions.childCount > 0) card.addView(actions)
         return card
+    }
+
+    /** Opens the folder the finished files go to, in whatever file manager he has. */
+    private fun openFolder() {
+        val target = when (DownloadDestination.mode(this)) {
+            DownloadDestination.PUBLIC -> Uri.parse(
+                "content://com.android.externalstorage.documents/document/primary%3ADownload%2FSafeWeb",
+            )
+            DownloadDestination.TREE -> DownloadDestination.tree(this)
+            else -> null
+        }
+        if (target == null) {
+            toast(getString(R.string.safeweb_downloads_folder_app))
+            return
+        }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(target, "vnd.android.document/directory")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(intent, getString(R.string.safeweb_downloads_open_folder)))
+        }.onFailure { toast(getString(R.string.safeweb_downloads_folder_app)) }
+    }
+
+    /** Takes a finished file out of the app folder and puts it where he can see it. */
+    private fun moveToPublic(record: DownloadRecord) {
+        val file = File(DownloadDestination.stagingDir(this), record.name)
+        if (!file.exists()) {
+            toast(getString(R.string.safeweb_downloads_folder_app))
+            return
+        }
+        val uri = DownloadDestination.moveToPublic(this, file, record.name, record.mime)
+        if (uri == null) {
+            toast(getString(R.string.safeweb_downloads_folder_app))
+            return
+        }
+        store.update(record.copy(savedUri = uri.toString(), folder = "Download/SafeWeb"))
+        toast(getString(R.string.safeweb_downloads_save_to, "Download/SafeWeb"))
+        refreshSoon()
     }
 
     private fun refreshSoon() {

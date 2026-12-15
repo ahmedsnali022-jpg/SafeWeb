@@ -732,6 +732,10 @@
     <string name="prot_copy_crash">نسخ</string>
     <string name="prot_copied">اتنسخ</string>
     <string name="safeweb_downloads_title">التنزيلات</string>
+    <string name="safeweb_downloads_folder">مجلد التنزيلات</string>
+    <string name="safeweb_downloads_folder_app">جوه مجلد التطبيق، والتطبيقات التانية مش شايفاه</string>
+    <string name="safeweb_downloads_open_folder">افتح المجلد</string>
+    <string name="safeweb_downloads_move">انقله لمجلد التنزيلات</string>
     <string name="safeweb_downloads_empty">مفيش حاجة اتحملت لسه.</string>
     <string name="safeweb_downloads_open">دوس عشان تفتح</string>
     <string name="safeweb_downloads_running">بيتحمل</string>
