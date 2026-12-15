@@ -856,7 +856,7 @@
     <string name="safeweb_downloads_save_to">Save to: %1$s</string>
     <string name="safeweb_downloads_change">Change</string>
     <string name="safeweb_downloads_folder">Download folder</string>
-    <string name="safeweb_downloads_folder_app">Inside the app's own folder, which other apps cannot see</string>
+    <string name="safeweb_downloads_folder_app">Inside the app folder, which other apps cannot see</string>
     <string name="safeweb_downloads_open_folder">Open folder</string>
     <string name="safeweb_downloads_move">Move to Downloads</string>
     <string name="safeweb_downloads_dest_app">This app\'s folder</string>

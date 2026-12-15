@@ -74,6 +74,9 @@ object ProxyPlatformRule {
         // free-name services still open, and the two developer platforms that hand out names.
         // None of them is a destination in its own right.
         "ccwu.cc", "easterndns.com", "backname.io", "lovestoblog.com", "hf.space", "deno.net",
+        // Verified in a browser 2026-12-15: the apex wildcards to base44.onrender.com and the
+        // subdomains serve a browser-in-browser with its own address bar.
+        "base44.app",
     )
 
     /**
