@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-15T10:40:00Z",
- "entries": 837593,
- "bytes": 6700744,
- "sha256": "cba5f8867ac7bf32ee02888475fbdc5c669960a00458d9032c4fb08afbe9cd52",
+ "entries": 837584,
+ "bytes": 6700672,
+ "sha256": "8b4d653898232c16c9c77cd079b2c0cdfda15522050e6dd6f9fa3578d9f8a703",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -1057,7 +1057,7 @@
  },
  "shared_hosting_round": {
   "date": "2026-12-15",
-  "added": 21,
-  "allow_removed": 9
+  "added": 35,
+  "allow_removed": 18
  }
 }

@@ -15,7 +15,7 @@ Table build times (from each table's own stats file):
   adult-suspect     2026-12-11T07:07:53Z
   ads               2026-12-11T07:56:13Z
 
-Packaged from a clean working tree at commit a5d8b5e2: that commit is exactly the state packaged.
+Packaged from a clean working tree on top of commit dd3a4b78, the build-271 tree, with the build-272 changes applied.
 The tables above are from the build times listed, not from this commit.
 
 Shipped binaries (entries = bytes / 8):
@@ -27,11 +27,11 @@ Shipped binaries (entries = bytes / 8):
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
-  hard-block-h64.bin         1,877,356 entries      15,018,848 B
+  hard-block-h64.bin         1,877,412 entries      15,019,296 B
   name-rule-allow-h64.bin     19 entries         152 B
-  safe-domains-h64.bin      837,593 entries      6,700,744 B
-  shared-hosting-h64.bin    4,944 entries      39,552 B
-  total                                   23,818,496 B
+  safe-domains-h64.bin      837,584 entries      6,700,672 B
+  shared-hosting-h64.bin    4,958 entries      39,664 B
+  total                                   23,818,984 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -366,15 +366,15 @@ sha256:
 95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e      145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  caecfcb4d5f965b126c42c51ec58060c1bea4a8857a2bd2671e3a533319c158d   15018848  tables/hard-block-h64.bin
+  67c5b0bb656fda965f589da0032fdf23b57d7ac45b62baea67c6ee8937c452c6   15019296  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
   dd7628d1ac8bcf65754d5b6edb42cf32a34d16a23f146ebb3b7fef82a8f038e7   383688  tables/known-h64.bin
   7d5df1150400fd06a4f857ea8623c3ee9387788954718c3d50ead77a6dcc20e2   152  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  cba5f8867ac7bf32ee02888475fbdc5c669960a00458d9032c4fb08afbe9cd52   6700744  tables/safe-domains-h64.bin
+  8b4d653898232c16c9c77cd079b2c0cdfda15522050e6dd6f9fa3578d9f8a703   6700672  tables/safe-domains-h64.bin
   db6f393cc5f4220a2c783cb8cd0cb4653542357c63d5fd4f62acac89a8196962     10436  tables/safe-domains-stats.json
-  0e0d75bad4ad7610201845770f8f3ba865bb5761a3daf9c6fa48127c1bb01484   39552  tables/shared-hosting-h64.bin
+  277f5e4067d2fe5d96694d571830e3a8671254cc0a37e131d62e2bf615a94fa5   39664  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
 
@@ -383,11 +383,13 @@ its .eg entries, and the Egypt seed in tools/known-egypt-seed.txt.
 
 What changed on 2026-12-15, in this table and in the two beside it.
 
-safe-domains is 969,410 -> 837,602 entries in two steps. First the language cut the owner
+safe-domains is 969,410 -> 837,584 entries in three steps. First the language cut the owner
 chose (level 1): every ccTLD outside the Arabic, English, European and neutral groups is
 dropped, plus .pl, which is 131,764 entries. Then the proxy-shell removals: the 48-domain
 Byet/iFastNet and free-hosting set and the four repurposed school and company domains, 44 of
 which were still in the table after the cut (5v.pl and cba.pl had already gone with .pl).
+Nine more came off as shared-hosting doors, and fourteen hosting platforms and gateways
+(the optional section of the sweep, settled by the owner's no-hosting rule) closed the rest.
 The 48 domains are refused as pages by ProxyPlatformRule.families; the four are in the hard
 block, so no password opens them. theworkpc.com also came off known-h64.bin, which returns
 ALLOW on its own, and those four were added to hard-block-h64.bin.
