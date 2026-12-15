@@ -144,6 +144,14 @@ class PolicyGate(context: Context) {
                     else emptyForbidden()
                 }
 
+                // A brand name in front of a domain that has nothing to do with it, as in
+                // google.com.net.rotinwest.com. Asked on the page only, never on an asset.
+                if (BrandWordRule.hit(host) != null) {
+                    if (!navigation) blockedOnPage.incrementAndGet()
+                    return if (navigation) htmlResponse(page(host, uri, NavBlockReason.PROXY))
+                    else emptyForbidden()
+                }
+
                 // A site he blocked for good does not load inside other pages either.
                 if (!navigation && lock.isPermanentlyBlocked(host)) {
                     blockedOnPage.incrementAndGet()
@@ -287,6 +295,7 @@ class PolicyGate(context: Context) {
         // The platform a proxy is built on, refused as a page. Asked here and nowhere else, so
         // a script or an image a real site loads from the same host is untouched.
         if (ProxyPlatformRule.hit(host) != null) return NavBlockReason.PROXY
+        if (BrandWordRule.hit(host) != null) return NavBlockReason.PROXY
         // The proxy signature shapes: a scheme in a path, a stock asset path, a control or
         // transport endpoint, or a named parameter holding an absolute URL. Asked before any
         // allowance, because a proxied page is not the site it claims to be.

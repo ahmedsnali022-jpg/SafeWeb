@@ -1099,11 +1099,11 @@ class SmartCookieWebClient(
     }
 
     private fun continueLoadingUrl(webView: WebView, url: String, headers: Map<String, String>): Boolean {
+        // A data: document and a javascript: bookmarklet are not pages this browser loads: the
+        // first is a document nobody vetted and the second runs code in whatever page is open.
         if (!URLUtil.isNetworkUrl(url)
                 && !URLUtil.isFileUrl(url)
-                && !URLUtil.isAboutUrl(url)
-                && !URLUtil.isDataUrl(url)
-                && !URLUtil.isJavaScriptUrl(url)) {
+                && !URLUtil.isAboutUrl(url)) {
             webView.stopLoading()
             return true
         }
@@ -1551,8 +1551,12 @@ class SmartCookieWebClient(
      */
     private fun refuseScheme(url: String): Boolean {
         val scheme = runCatching { Uri.parse(url).scheme?.lowercase() }.getOrNull() ?: return false
+        // javascript: is refused with everything else: he has no use for a bookmarklet in the
+        // address bar, and it is the one scheme that runs inside a page the policy already
+        // judged. data: and blob: documents are refused here too, and stay available as
+        // subresources (an image or a font), which is where real sites use them.
         return when (scheme) {
-            "http", "https", "about", "file", "javascript", "content", "safeweb",
+            "http", "https", "about", "file", "content", "safeweb",
             "mailto", "tel", "sms", "smsto", "mmsto" -> false
             else -> true
         }
@@ -1577,6 +1581,13 @@ class SmartCookieWebClient(
      * navigate, the reason is on screen.
      */
     fun refuseNavigation(view: WebView, url: String, onProceed: () -> Unit): Boolean {
+        val lower = url.lowercase()
+        if (lower.startsWith("data:") || lower.startsWith("blob:") || lower.startsWith("javascript:")) {
+            val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+                ?: url.substringBefore(':')
+            showRefusal(view, host, url, NavBlockReason.SCHEME)
+            return true
+        }
         if (!url.startsWith("http://") && !url.startsWith("https://")) return false
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
         val reason = gate.navigationVerdict(url)
@@ -1762,6 +1773,19 @@ class SmartCookieWebClient(
                 // The cost is close to zero because no ordinary page defines any of these
                 // names, which is why this one rule is allowed to outrank an allowance.
                 if (verdict.proxyGlobal.isNotEmpty()) {
+                    showPolicyPage(view, url, NavBlockReason.PROXY)
+                    return@evaluateJavascript
+                }
+                // A page wearing another trusted site's name, and the shell's own navigation.
+                // Neither yields to the allowlist: an allowlisted host serving a proxy shell is
+                // exactly what they were built for, and the first fetch is already spent.
+                if (host != null &&
+                    PageInspector.brandTitleReason(verdict, host) { h -> policy.explicitlyAllowed(h) } != null
+                ) {
+                    showPolicyPage(view, url, NavBlockReason.PROXY)
+                    return@evaluateJavascript
+                }
+                if (PageInspector.partnersExtrasReason(verdict) != null) {
                     showPolicyPage(view, url, NavBlockReason.PROXY)
                     return@evaluateJavascript
                 }

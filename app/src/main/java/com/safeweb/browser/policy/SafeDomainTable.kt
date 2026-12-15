@@ -246,7 +246,9 @@ class BrowserPolicy(
         if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) return Decision.BLOCK
         // A bait word in front of a stranger's domain. Asked about a host nothing else knows,
         // so a real service on its own listed domain is never touched.
-        if (!explicitlyAllowed(host, false) && BaitWordRule.hit(host) != null) return Decision.BLOCK
+        if (!explicitlyAllowed(host, false) &&
+            (BaitWordRule.hit(host) != null || BaitWordRule.hitRegistrable(host) != null)
+        ) return Decision.BLOCK
         // One adult list flagging a site is a decision, not a setting: a stored allow does
         // not open it, and nothing on the block page can make one. The password gives a
         // short pass that is never written down.
@@ -306,7 +308,9 @@ class BrowserPolicy(
         if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) {
             return NavBlockReason.RANDOM_SUBDOMAIN
         }
-        if (!explicitlyAllowed(host, false) && BaitWordRule.hit(host) != null) {
+        if (!explicitlyAllowed(host, false) &&
+            (BaitWordRule.hit(host) != null || BaitWordRule.hitRegistrable(host) != null)
+        ) {
             return NavBlockReason.BAIT_WORD
         }
         // Mechanism before every allowlist. A page host is never a page, whatever the

@@ -210,7 +210,11 @@ class DownloadActivity : AppCompatActivity() {
         }
         // A record made before the fix still carries the server's percent codes, so the name is
         // decoded for display while the file is looked for under the name it was actually saved as.
-        card.addView(label(com.safeweb.browser.download.DownloadNames.decode(record.name), 15, true, Gravity.START))
+        // The whole row is the target, not a small link: he reads the name first and taps it.
+        card.minimumHeight = dp(56)
+        card.isClickable = true
+        card.isFocusable = true
+        card.addView(label(com.safeweb.browser.download.DownloadNames.decode(record.name), 17, true, Gravity.START))
         card.addView(label(stateText(record), 13, false, Gravity.START))
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
@@ -224,6 +228,12 @@ class DownloadActivity : AppCompatActivity() {
         }
         if (record.state == DownloadRecord.State.DONE) {
             actions.addView(button(getString(R.string.safeweb_downloads_open)) { open(record) })
+            // Tapping anywhere on the row opens the file, so the button is an affordance and
+            // never the only thing that can be hit.
+            card.setOnClickListener { open(record) }
+        } else {
+            card.setOnClickListener(null)
+            card.isClickable = false
         }
         when (record.state) {
             DownloadRecord.State.RUNNING, DownloadRecord.State.QUEUED -> {
@@ -330,10 +340,11 @@ class DownloadActivity : AppCompatActivity() {
     private fun button(text: String, onClick: () -> Unit): Button =
         Button(this).apply {
             this.text = text
-            textSize = 12f
-            minHeight = 0
-            minimumHeight = 0
-            setPadding(dp(12), dp(2), dp(12), dp(2))
+            textSize = 14f
+            minHeight = dp(48)
+            minimumHeight = dp(48)
+            minWidth = dp(96)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
             setOnClickListener { onClick() }
         }
 

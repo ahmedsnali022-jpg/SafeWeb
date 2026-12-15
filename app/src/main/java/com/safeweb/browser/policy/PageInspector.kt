@@ -126,6 +126,8 @@ object PageInspector {
         val vettedLinks: List<String> = emptyList(),
         /** og:site_name, the name the page gives itself. */
         val siteName: String = "",
+        /** Same-host link paths, for the shapes that live in a site's own navigation. */
+        val paths: List<String> = emptyList(),
     ) {
         val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() && frameHosts.isEmpty()
 
@@ -235,12 +237,16 @@ object PageInspector {
       }
     } catch (e) {}
     var vl = [];
+    var pp = [];
     try {
+      var own = location.hostname.toLowerCase();
       var as = d.querySelectorAll('a[href]');
       for (var i = 0; i < as.length && i < 400; i++) {
         try {
-          var hh = new URL(as[i].href, d.baseURI).hostname.toLowerCase();
+          var uu = new URL(as[i].href, d.baseURI);
+          var hh = uu.hostname.toLowerCase();
           if (/(^|\.)(gov|edu)$/.test(hh) || /\.(gov|edu|ac|sci|mil)\.eg$/.test(hh)) { vl.push(hh); }
+          if (pp.length < 60 && (hh === own || hh.endsWith('.' + own))) { pp.push(uu.pathname.toLowerCase()); }
         } catch (e) {}
       }
     } catch (e) {}
@@ -263,6 +269,7 @@ object PageInspector {
       md: md,
       vl: vl.slice(0, 40),
       sn: siteName.substring(0, 200),
+      pp: pp,
       ti: title.substring(0, 500),
       me: meta.substring(0, 2000),
       s: hostsOf('script[src]'),
@@ -301,6 +308,7 @@ object PageInspector {
                 schemaTypes = strings(json, "ld") + strings(json, "md"),
                 vettedLinks = strings(json, "vl"),
                 siteName = json.optString("sn", ""),
+                paths = strings(json, "pp"),
             )
         } catch (e: Exception) {
             emptyVerdict(url)
@@ -365,6 +373,56 @@ object PageInspector {
     }
 
     /**
+     * A page that titles itself with another site's name.
+     *
+     * The shell found on 2026-12-15 titled itself "Study.com" while being served from a school
+     * district domain, and the second family cloaked itself as "calculator - Google Search".
+     * The test is deliberately exact: the whole title has to be a domain name, that domain has
+     * to be one the tables already trust, and it has to be a different site from the one
+     * serving the page. A title that merely mentions a brand does not fire, because real pages
+     * do that constantly and a false positive here costs him the password prompt on a page he
+     * uses.
+     *
+     * It does not yield to the allowlist, because an allowlisted host serving a proxy is the
+     * case it was built for. The cost is that it acts after the page has loaded: it closes the
+     * page, it does not stop the first fetch.
+     */
+    fun brandTitleReason(verdict: Verdict, pageHost: String?, allowed: (String) -> Boolean): String? {
+        val host = pageHost?.lowercase()?.trimEnd('.') ?: return null
+        val title = verdict.title.trim().trim(' ', '.', ',', '|', '-', '_', ':', ';', '"', '\'').lowercase()
+        if (title.isEmpty() || title.length > 120) return null
+        if (!DOMAIN_TITLE.matches(title)) return null
+        val claimed = registrableDomain(title) ?: return null
+        if (claimed == registrableDomain(host)) return null
+        return if (allowed(claimed)) claimed else null
+    }
+
+    /**
+     * The shell's own navigation: /partners.html and /extras.html on the same host, both of
+     * them. Structural rather than a word, so editing the page's text does not defeat it.
+     */
+    fun partnersExtrasReason(verdict: Verdict): String? {
+        val paths = verdict.paths.map { it.substringBefore('?').substringBefore('#') }.toSet()
+        return if ("/partners.html" in paths && "/extras.html" in paths) "partners-extras" else null
+    }
+
+    private val DOMAIN_TITLE = Regex("^[a-z0-9][a-z0-9-]*(\\.[a-z0-9-]+)+\\.[a-z]{2,}$")
+
+    private val SECOND_LEVEL = setOf(
+        "co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "mil", "sch", "ltd",
+    )
+
+    /** The registrable domain, close enough for comparing two hostnames. */
+    private fun registrableDomain(host: String): String? {
+        val labels = host.trimEnd('.').split('.')
+        if (labels.size < 2) return null
+        if (labels.size >= 3 && labels[labels.size - 2] in SECOND_LEVEL && labels.last().length == 2) {
+            return labels.takeLast(3).joinToString(".")
+        }
+        return labels.takeLast(2).joinToString(".")
+    }
+
+    /**
      * Installs the change watcher. A page that injects its content after load is looked at
      * again, up to [MAX_RECHECKS] times and no more often than
      * [RECHECK_MIN_INTERVAL_MS], by calling the bridge. Nothing the page can send travels
@@ -408,6 +466,13 @@ object PageInspector {
       var GuardedWS = function(url, protocols) {
         var host = hostOf(url);
         if (host && !allowed(host)) { throw new Error('SafeWeb: websocket host not allowed'); }
+        // The tunnel a proxy keeps open is a socket on its own host, which the host check
+        // above has already allowed. The path is the part a rename does not change.
+        var path = '';
+        try { path = new URL(String(url), location.href).pathname || ''; } catch (e) { path = ''; }
+        if (path && window.SafeWeb && window.SafeWeb.blockedPath && window.SafeWeb.blockedPath(path)) {
+          throw new Error('SafeWeb: proxy tunnel refused');
+        }
         return protocols === undefined ? new RealWS(url) : new RealWS(url, protocols);
       };
       GuardedWS.prototype = RealWS.prototype;

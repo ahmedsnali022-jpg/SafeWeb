@@ -55,6 +55,21 @@ object ProxyPlatformRule {
         "duckdns.org", "ddns.net", "dynu.net", "dynv6.net", "no-ip.org", "hopto.org",
         "zapto.org", "sytes.net", "myftp.org", "servebeer.com", "servehttp.com", "afraid.org",
         "myddns.me", "ddo.jp", "remote.it", "giize.com", "prose.com", "field.cftc-devoteam.one.pl",
+        // The Byet/iFastNet free-hosting family, confirmed 2026-12-15 by DNS and by each
+        // domain's own page: one company with a long tail of reseller domains. Two of them
+        // (fwh.is, page.gd) were found serving an open proxy shell on the allowlist.
+        "byet.host", "byethost.com", "epizy.com", "rf.gd", "42web.io", "free.nf", "fwh.is",
+        "page.gd", "wuaze.com", "kesug.com", "infy.uk", "great-site.net", "10001mb.com",
+        "22web.net", "22web.org", "unaux.com", "byethost3.com", "byethost4.com", "byethost5.com",
+        "byethost10.com", "byethost11.com", "byethost12.com", "byethost13.com", "byethost14.com",
+        "byethost18.com", "byethost22.com", "byethost24.com", "byethost31.com", "byethost32.com",
+        "byethost33.com", "infinityfree.net", "infinityfree.com", "ifastnet.com",
+        "myownfreehost.net",
+        // Free hosting that serves arbitrary files, so a proxy can live on it. None of these
+        // is a destination in its own right.
+        "freewebhostingarea.com", "x10hosting.com", "awardspace.com", "freehostia.com",
+        "heliohost.org", "altervista.org", "cba.pl", "5v.pl", "mobirise.site", "freeddns.org",
+        "4everland.app", "stackblitz.com", "stackblitz.io", "is-a.dev",
     )
 
     /**

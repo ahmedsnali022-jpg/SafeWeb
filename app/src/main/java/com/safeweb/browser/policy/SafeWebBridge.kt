@@ -28,6 +28,21 @@ class SafeWebBridge(
         }
     }
 
+    /**
+     * A request path that only a proxy front end asks for. The tunnel a proxy keeps open is a
+     * socket on its own allowed host, so the host check above cannot see it; the path is the
+     * one part of it that a rename does not touch.
+     */
+    @JavascriptInterface
+    fun blockedPath(path: String?): Boolean {
+        val p = path ?: return false
+        return try {
+            ProxyClass.pathHit(p) != null
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     @JavascriptInterface
     fun recheck() {
         try {

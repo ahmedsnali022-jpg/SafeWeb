@@ -44,6 +44,12 @@ object ProxyClass {
     )
 
     private val CACHE_HOSTS = setOf(
+        "r.jina.ai",
+        "api.codetabs.com",
+        "thingproxy.freeboard.io",
+        "cors.isomorphic-git.org",
+        "api.scrapingant.com",
+        "api.scraperapi.com",
         "webcache.googleusercontent.com",
         "cache.google.com",
         "cc.bingj.com",
@@ -91,6 +97,8 @@ object ProxyClass {
         "/controller.inject.js",
         "/rammerhead.js", "/hammerhead.js", "/worker-hammerhead.js", "/transport-worker.js",
         "/service/gateway",
+        "/controller/controller.api.js",
+        "/assets/js/proxy.js",
     )
 
     private val PROXY_PREFIXES = listOf(

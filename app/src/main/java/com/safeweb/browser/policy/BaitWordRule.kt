@@ -55,4 +55,25 @@ object BaitWordRule {
         if (flat.contains(label)) return null
         return label
     }
+
+    /**
+     * The same word inside the registrable domain itself, which is the Fast & Sleek shape:
+     * the front end is served from a domain whose own name carries the word, so the leftmost
+     * label is innocent and the rule above never fires. A domain that is nothing but the word
+     * (education.com, school.net) is left alone, because that is the site's own name and not
+     * something stacked on top of anything.
+     */
+    fun hitRegistrable(host: String): String? {
+        val h = host.lowercase(Locale.US).trimEnd('.')
+        val labels = h.split('.')
+        if (labels.size < 2) return null
+        val name = labels.takeLast(2)
+        if (labels.size == 2 && name.first() in WORDS) return null
+        for (label in name) {
+            for (token in label.split('-', '_')) {
+                if (token in WORDS) return token
+            }
+        }
+        return null
+    }
 }
