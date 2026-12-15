@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-15T10:40:00Z",
- "entries": 837584,
- "bytes": 6700672,
- "sha256": "8b4d653898232c16c9c77cd079b2c0cdfda15522050e6dd6f9fa3578d9f8a703",
+ "entries": 837541,
+ "bytes": 6700328,
+ "sha256": "491a3a231a72b5e8e2d9ae19d16ff94e176963283c1ec4f586a8b3fa852dbb2c",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -994,7 +994,8 @@
   "removed": 131764,
   "before": 969410,
   "after_cut": 837646,
-  "residual_unattributed_hashes": 35
+  "residual_unattributed_hashes": 0,
+  "residual_closed": "2026-12-15, owner rule: unattributable entries are blocked"
  },
  "proxy_shell_removals": {
   "date": "2026-12-15",

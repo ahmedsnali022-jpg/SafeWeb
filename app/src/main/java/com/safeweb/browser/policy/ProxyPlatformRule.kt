@@ -70,6 +70,10 @@ object ProxyPlatformRule {
         "freewebhostingarea.com", "x10hosting.com", "awardspace.com", "freehostia.com",
         "heliohost.org", "altervista.org", "cba.pl", "5v.pl", "mobirise.site", "freeddns.org",
         "4everland.app", "stackblitz.com", "stackblitz.io", "is-a.dev",
+        // From the 2026-12-15 harvest pass: the DNSHE and Backname reseller tails, the largest
+        // free-name services still open, and the two developer platforms that hand out names.
+        // None of them is a destination in its own right.
+        "ccwu.cc", "easterndns.com", "backname.io", "lovestoblog.com", "hf.space", "deno.net",
     )
 
     /**
