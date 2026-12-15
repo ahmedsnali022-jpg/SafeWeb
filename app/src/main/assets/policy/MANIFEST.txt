@@ -383,13 +383,14 @@ its .eg entries, and the Egypt seed in tools/known-egypt-seed.txt.
 
 What changed on 2026-12-15, in this table and in the two beside it.
 
-safe-domains is 969,410 -> 837,584 entries in three steps. First the language cut the owner
+safe-domains is 969,410 -> 837,549 entries in four steps. First the language cut the owner
 chose (level 1): every ccTLD outside the Arabic, English, European and neutral groups is
 dropped, plus .pl, which is 131,764 entries. Then the proxy-shell removals: the 48-domain
 Byet/iFastNet and free-hosting set and the four repurposed school and company domains, 44 of
 which were still in the table after the cut (5v.pl and cba.pl had already gone with .pl).
 Nine more came off as shared-hosting doors, and fourteen hosting platforms and gateways
-(the optional section of the sweep, settled by the owner's no-hosting rule) closed the rest.
+(the optional section of the sweep, settled by the owner's no-hosting rule) closed the rest. The
+last step is the 27 unattributable site hashes described below.
 The 48 domains are refused as pages by ProxyPlatformRule.families; the four are in the hard
 block, so no password opens them. theworkpc.com also came off known-h64.bin, which returns
 ALLOW on its own, and those four were added to hard-block-h64.bin.
