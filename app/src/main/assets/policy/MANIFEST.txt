@@ -26,12 +26,12 @@ Shipped binaries (entries = bytes / 8):
   adult-confirmed-h64.bin    906 entries      7,248 B
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
-  essentials-h64.bin           18,133 entries        145,064 B
+  essentials-h64.bin           18,134 entries        145,072 B
   hard-block-h64.bin         1,877,414 entries      15,019,312 B
   name-rule-allow-h64.bin     19 entries         152 B
-  safe-domains-h64.bin      837,541 entries      6,700,328 B
+  safe-domains-h64.bin      837,549 entries      6,700,392 B
   shared-hosting-h64.bin    4,958 entries      39,664 B
-  total                                   23,818,648 B
+  total                                   23,818,720 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -363,7 +363,7 @@ sha256:
   74b61c7616af1f063e4e0a775e7340df5aeb4b920e652222235fc0af020a53c8         176  tables/arab-cctl-h64.bin
   cd89ef90ecc033cec7f5f90cf8c9282f0427911067c28f8f50bda162d8b62a7b       86605  tables/arab-cctl-stats.json
   b0188c18a81ef82277efc072d66aa17fd56f3e5147e507c69f416dec211df80f          66  tables/arab-cctl.txt
-  49d9f8656d16db3ef9f78e0871cf251d2aee1d0131e021187931b4418c10947b   145064  tables/essentials-h64.bin
+  95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e   145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
   dc48302257db13f09820c856c40c00a749c8ab3845b7771a58ebe46e0e156b11   15019312  tables/hard-block-h64.bin
@@ -372,7 +372,7 @@ sha256:
   7d5df1150400fd06a4f857ea8623c3ee9387788954718c3d50ead77a6dcc20e2   152  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  491a3a231a72b5e8e2d9ae19d16ff94e176963283c1ec4f586a8b3fa852dbb2c   6700328  tables/safe-domains-h64.bin
+  3d51389b3f1e7372013166e52c580bae3ec68c97f8f7c1e87fbaefa418aadb26   6700392  tables/safe-domains-h64.bin
   db6f393cc5f4220a2c783cb8cd0cb4653542357c63d5fd4f62acac89a8196962     10436  tables/safe-domains-stats.json
   277f5e4067d2fe5d96694d571830e3a8671254cc0a37e131d62e2bf615a94fa5   39664  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
@@ -394,10 +394,12 @@ The 48 domains are refused as pages by ProxyPlatformRule.families; the four are 
 block, so no password opens them. theworkpc.com also came off known-h64.bin, which returns
 ALLOW on its own, and those four were added to hard-block-h64.bin.
 
-The 35 unattributable hashes are now closed as well. They could not be matched to a domain
-string from any source on hand, so the owner's rule was applied literally: whatever cannot be
-handled gets blocked. They came out of safe-domains, and the one of them that sat in essentials
-came out of that table too, so it drops to the password or countdown gate like the other 34. The
-limit is recorded here rather than hidden: with no domain string there is no way to check whether
-a parent of one of those hashes is still allowlisted, and the app opens a host when any parent of
-it is allowed, so a host whose parent remains in the table would still open.
+The 35 unattributable hashes, resolved. Eight of them turned out to be the bare namespace
+grants that open whole institutional spaces (gov, edu, mil, ac, sch, k12, nhs and edu.ae), which
+is why they carry no hostname: they are labels, not sites. Those eight are restored, because
+removing them would close every government, military, health and university site in the countries
+that use them, and that is not what "block what cannot be handled" was aimed at. The other 27 are
+site hostnames and are closed: they came out of safe-domains and drop to the password or countdown
+gate. The limit is recorded here rather than hidden: with no domain string there is no way to check
+whether a parent of one of those 27 hashes is still allowlisted, and the app opens a host when any
+parent of it is allowed, so a host whose parent remains in the table would still open.
