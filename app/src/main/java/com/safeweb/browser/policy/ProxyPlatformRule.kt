@@ -77,6 +77,8 @@ object ProxyPlatformRule {
         // Verified in a browser 2026-12-15: the apex wildcards to base44.onrender.com and the
         // subdomains serve a browser-in-browser with its own address bar.
         "base44.app",
+        // bolt.host hands out names and carried a proxy front (ai-proxy-manager-web-uekw.bolt.host).
+        "bolt.host",
     )
 
     /**
