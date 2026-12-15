@@ -27,11 +27,11 @@ Shipped binaries (entries = bytes / 8):
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
-  hard-block-h64.bin         1,877,414 entries      15,019,312 B
+  hard-block-h64.bin         1,877,438 entries      15,019,504 B
   name-rule-allow-h64.bin     19 entries         152 B
-  safe-domains-h64.bin      837,549 entries      6,700,392 B
+  safe-domains-h64.bin      837,574 entries      6,700,592 B
   shared-hosting-h64.bin    4,958 entries      39,664 B
-  total                                   23,818,720 B
+  total                                   23,819,112 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -366,13 +366,13 @@ sha256:
   95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e   145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  dc48302257db13f09820c856c40c00a749c8ab3845b7771a58ebe46e0e156b11   15019312  tables/hard-block-h64.bin
+  4a94c2f90bec53990c95239fcdd8f535b4cc88c0fa3a6c1664a0fd2fbeab7cb5   15019504  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
-  2d50931d95fa525821895f1dfe6cdb30ab44f4d896104f0cb2385c7783e16138   383672  tables/known-h64.bin
+  4177512b147a10679cae6fd916f319164391c767207f1917f3567af1229dc85f   383664  tables/known-h64.bin
   7d5df1150400fd06a4f857ea8623c3ee9387788954718c3d50ead77a6dcc20e2   152  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  3d51389b3f1e7372013166e52c580bae3ec68c97f8f7c1e87fbaefa418aadb26   6700392  tables/safe-domains-h64.bin
+  31f71586572109aa388a2b61865660ca864807ea93eb6ace7a9c1cef385805db   6700592  tables/safe-domains-h64.bin
   db6f393cc5f4220a2c783cb8cd0cb4653542357c63d5fd4f62acac89a8196962     10436  tables/safe-domains-stats.json
   277f5e4067d2fe5d96694d571830e3a8671254cc0a37e131d62e2bf615a94fa5   39664  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
@@ -395,12 +395,11 @@ The 48 domains are refused as pages by ProxyPlatformRule.families; the four are 
 block, so no password opens them. theworkpc.com also came off known-h64.bin, which returns
 ALLOW on its own, and those four were added to hard-block-h64.bin.
 
-The 35 unattributable hashes, resolved. Eight of them turned out to be the bare namespace
-grants that open whole institutional spaces (gov, edu, mil, ac, sch, k12, nhs and edu.ae), which
-is why they carry no hostname: they are labels, not sites. Those eight are restored, because
-removing them would close every government, military, health and university site in the countries
-that use them, and that is not what "block what cannot be handled" was aimed at. The other 27 are
-site hostnames and are closed: they came out of safe-domains and drop to the password or countdown
-gate. The limit is recorded here rather than hidden: with no domain string there is no way to check
-whether a parent of one of those 27 hashes is still allowlisted, and the app opens a host when any
-parent of it is allowed, so a host whose parent remains in the table would still open.
+The 35 unattributable hashes, resolved and all restored. Eight were bare namespace grants
+(gov, edu, mil, ac, sch, k12, nhs, edu.ae). The other 27 were named afterwards from the build's
+own sources: twenty-six are ordinary Egyptian sites, including 57357.org, seifpharmacies.com,
+evapharma.com, minapharm.com, mafmarket.com, seoudimarket.com, gafinet.org, madrasa.org,
+flat6labs.com, egyptinnovate.com, ragabsons.com and ahramonline.com, and the twenty-seventh is the
+`health` namespace grant. Build 277 removed all 27 in error, which gated those sites and the whole
+.health space; this build restores them. The attribution failure was a column error in reading the
+Majestic list, not a property of the names.

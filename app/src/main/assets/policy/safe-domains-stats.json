@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-15T10:40:00Z",
- "entries": 837549,
- "bytes": 6700392,
- "sha256": "3d51389b3f1e7372013166e52c580bae3ec68c97f8f7c1e87fbaefa418aadb26",
+ "entries": 837574,
+ "bytes": 6700592,
+ "sha256": "31f71586572109aa388a2b61865660ca864807ea93eb6ace7a9c1cef385805db",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -994,8 +994,8 @@
   "removed": 131764,
   "before": 969410,
   "after_cut": 837646,
-  "residual_unattributed_hashes": 27,
-  "residual_closed": "2026-12-15: 27 site hashes closed; the 8 namespace grants among the 35 were identified and kept"
+  "residual_unattributed_hashes": 0,
+  "residual_closed": "2026-12-15: all 35 named and restored; 277 removed 27 of them in error"
  },
  "proxy_shell_removals": {
   "date": "2026-12-15",
