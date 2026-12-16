@@ -877,6 +877,16 @@
     <string name="safeweb_downloads_dest_public">Phone Downloads folder</string>
     <string name="safeweb_downloads_dest_tree">Chosen folder</string>
     <string name="safeweb_downloads_choose_folder">Choose a folder\u2026</string>
+    <string name="safeweb_downloads_clear">Clear</string>
+    <string name="safeweb_downloads_clear_title">Clear the downloads list?</string>
+    <string name="safeweb_downloads_clear_list_only">Clear the list only</string>
+    <string name="safeweb_downloads_clear_files">Delete the files too</string>
+    <string name="safeweb_downloads_clear_confirm_title">Delete the files?</string>
+    <string name="safeweb_downloads_clear_confirm">Delete %1$d files from %2$s? This cannot be undone.</string>
+    <string name="safeweb_downloads_clear_running">%1$d download is still running and will be kept.</string>
+    <string name="safeweb_downloads_clear_done">Cleared %1$d.</string>
+    <string name="safeweb_downloads_clear_partial">Cleared %1$d. Deleted %2$d files, %3$d were already gone.</string>
+    <string name="safeweb_downloads_clear_none">Nothing to clear yet.</string>
     <string name="safeweb_downloads_pick_folder_title">Where should downloads be saved?</string>
     <string name="safeweb_downloads_connections">%1$d connections</string>
     <string name="safeweb_downloads_missing">%1$s is no longer on the phone.</string>

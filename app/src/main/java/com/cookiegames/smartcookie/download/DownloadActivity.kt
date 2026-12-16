@@ -100,7 +100,7 @@ class DownloadActivity : AppCompatActivity() {
 
     private fun render() {
         root.removeAllViews()
-        root.addView(label(getString(R.string.safeweb_downloads_title), 22, true, Gravity.START))
+        root.addView(header())
         root.addView(destinationRow())
         val records = store.all().sortedByDescending { it.state == DownloadRecord.State.RUNNING }
         if (records.isEmpty()) {
@@ -135,6 +135,109 @@ class DownloadActivity : AppCompatActivity() {
                 quietTicks[record.id] = 0
             }
         }
+    }
+
+    /**
+     * Title on the left, Clear on the right, and Clear only exists when there is something to
+     * clear. It is a plain text button, not an icon: the word is the affordance.
+     */
+    private fun header(): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(
+            label(getString(R.string.safeweb_downloads_title), 22, true, Gravity.START),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        if (store.all().isNotEmpty()) {
+            row.addView(button(getString(R.string.safeweb_downloads_clear)) { askClear() })
+        }
+        return row
+    }
+
+    /**
+     * Clearing can mean two very different things, so it asks instead of choosing: the list, or
+     * the list and the files. A running or queued download is never touched, because a transfer
+     * that disappears mid-flight is how a file goes missing with no explanation.
+     */
+    private fun askClear() {
+        val records = store.all()
+        val kept = records.count {
+            it.state == DownloadRecord.State.RUNNING || it.state == DownloadRecord.State.QUEUED
+        }
+        if (records.isEmpty()) {
+            toast(getString(R.string.safeweb_downloads_clear_none))
+            return
+        }
+        val options = arrayOf(
+            getString(R.string.safeweb_downloads_clear_list_only),
+            getString(R.string.safeweb_downloads_clear_files),
+        )
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.safeweb_downloads_clear_title)
+            .setItems(options) { _, which -> if (which == 0) clear(false) else confirmDelete() }
+            .setNegativeButton(android.R.string.cancel, null)
+        if (kept > 0) builder.setMessage(getString(R.string.safeweb_downloads_clear_running, kept))
+        builder.show()
+    }
+
+    private fun confirmDelete() {
+        val files = store.all().count {
+            it.state != DownloadRecord.State.RUNNING && it.state != DownloadRecord.State.QUEUED
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.safeweb_downloads_clear_confirm_title)
+            .setMessage(
+                getString(R.string.safeweb_downloads_clear_confirm, files, destinationName()),
+            )
+            .setPositiveButton(R.string.safeweb_downloads_clear_files) { _, _ -> clear(true) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * Clears every record that is not moving. With deleteFiles it also removes the file SafeWeb
+     * itself saved, and in both cases the .part files, which is where the storage actually sits.
+     */
+    private fun clear(deleteFiles: Boolean) {
+        val cleared = store.all().filter {
+            it.state != DownloadRecord.State.RUNNING && it.state != DownloadRecord.State.QUEUED
+        }
+        if (cleared.isEmpty()) {
+            toast(getString(R.string.safeweb_downloads_clear_running, 1))
+            return
+        }
+        var deleted = 0
+        var alreadyGone = 0
+        for (record in cleared) {
+            partsFor(record.id).forEach { it.delete() }
+            if (!deleteFiles) continue
+            val gone = runCatching {
+                val uri = record.savedUri
+                when {
+                    !uri.isNullOrBlank() ->
+                        contentResolver.delete(android.net.Uri.parse(uri), null, null) > 0
+                    else -> File(DownloadDestination.stagingDir(this), record.name).delete()
+                }
+            }.getOrDefault(false)
+            if (gone) deleted++ else alreadyGone++
+        }
+        store.remove(cleared.map { it.id })
+        toast(
+            if (alreadyGone > 0) {
+                getString(R.string.safeweb_downloads_clear_partial, cleared.size, deleted, alreadyGone)
+            } else {
+                getString(R.string.safeweb_downloads_clear_done, cleared.size)
+            },
+        )
+        refreshSoon()
+    }
+
+    /** The scratch files a download leaves in the app folder while it runs. */
+    private fun partsFor(id: String): List<File> {
+        val dir = File(filesDir, "parts")
+        return dir.listFiles()?.filter { it.name.startsWith("$id.") } ?: emptyList()
     }
 
     private fun destinationRow(): LinearLayout {

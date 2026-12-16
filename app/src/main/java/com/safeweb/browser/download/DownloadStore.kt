@@ -54,6 +54,13 @@ class DownloadStore(context: Context) {
     fun markQueued(id: String) = setState(id, DownloadRecord.State.QUEUED)
     fun pause(id: String) = setState(id, DownloadRecord.State.PAUSED)
     fun cancel(id: String) = setState(id, DownloadRecord.State.CANCELED)
+
+    /** Drops these records from the list. The files are the caller's business, not the store's. */
+    fun remove(ids: Collection<String>) {
+        val gone = ids.toSet()
+        if (gone.isEmpty()) return
+        write(read().filterNot { it.id in gone })
+    }
     fun done(id: String) = setState(id, DownloadRecord.State.DONE)
 
     /** Records where a finished file was moved to, so the screen opens the moved file. */

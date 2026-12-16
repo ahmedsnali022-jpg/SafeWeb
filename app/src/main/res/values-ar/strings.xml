@@ -752,6 +752,16 @@
     <string name="safeweb_downloads_move">انقله لمجلد التنزيلات</string>
     <string name="safeweb_downloads_empty">مفيش حاجة اتحملت لسه.</string>
     <string name="safeweb_downloads_open">دوس عشان تفتح</string>
+    <string name="safeweb_downloads_clear">مسح</string>
+    <string name="safeweb_downloads_clear_title">تمسح قائمة التنزيلات؟</string>
+    <string name="safeweb_downloads_clear_list_only">امسح القائمة بس</string>
+    <string name="safeweb_downloads_clear_files">امسح الملفات كمان</string>
+    <string name="safeweb_downloads_clear_confirm_title">تمسح الملفات؟</string>
+    <string name="safeweb_downloads_clear_confirm">هيتمسح %1$d ملف من %2$s. مش هينفع ترجعهم تاني.</string>
+    <string name="safeweb_downloads_clear_running">فيه %1$d تنزيل شغال دلوقتي وهيفضل زي ما هو.</string>
+    <string name="safeweb_downloads_clear_done">اتمسح %1$d.</string>
+    <string name="safeweb_downloads_clear_partial">اتمسح %1$d. اتمسح %2$d ملف، و%3$d كانوا متشالين قبل كده.</string>
+    <string name="safeweb_downloads_clear_none">مفيش حاجة تتمسح.</string>
     <string name="safeweb_downloads_running">بيتحمل</string>
     <string name="safeweb_downloads_queued">مستني يبدأ</string>
     <string name="safeweb_downloads_paused">متوقف مؤقتًا</string>
