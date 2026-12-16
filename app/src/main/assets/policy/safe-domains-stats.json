@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
  "built": "2026-12-15T10:40:00Z",
- "entries": 837574,
- "bytes": 6700592,
- "sha256": "31f71586572109aa388a2b61865660ca864807ea93eb6ace7a9c1cef385805db",
+ "entries": 837838,
+ "bytes": 6702704,
+ "sha256": "e434227762266ced33e71b8f65e02b46e802138fc69a45d0c846f70bb4517a9c",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -329,7 +329,7 @@
  ],
  "tranco_depth": 50000,
  "dating_class": {
-  "entries": 28,
+  "entries": 837838,
   "names": [
    "tinder.com",
    "grindr.com",
@@ -359,10 +359,12 @@
    "coffeemeetsbagel.com",
    "millionairematch.com",
    "sugardaddymeet.com"
-  ]
+  ],
+  "bytes": 6702704,
+  "sha256": "e434227762266ced33e71b8f65e02b46e802138fc69a45d0c846f70bb4517a9c"
  },
  "random_chat_class": {
-  "entries": 14,
+  "entries": 837838,
   "names": [
    "omegle.com",
    "ome.tv",
@@ -378,7 +380,9 @@
    "chatous.com",
    "talkwithstranger.com",
    "dirtyroulette.com"
-  ]
+  ],
+  "bytes": 6702704,
+  "sha256": "e434227762266ced33e71b8f65e02b46e802138fc69a45d0c846f70bb4517a9c"
  },
  "namespace_grants": [
   "gov",
