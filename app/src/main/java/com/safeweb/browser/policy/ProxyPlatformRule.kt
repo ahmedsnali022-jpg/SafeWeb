@@ -38,6 +38,28 @@ object ProxyPlatformRule {
         // on alwaysdata.net, and an encrypted relay to OpenAI on modal.run. The allowlist entry
         // for the two that had one comes off in the same change.
         "tilde.team", "alwaysdata.net", "modal.run",
+        // The 16 December closing list: remote browsers, cloud testing grids, browser isolation,
+        // watch-party cloud browsers, a YouTube front-end and Google's own proxy redirector.
+        // Seventeen of these are already in hard-block and are repeated here so one class holds
+        // them; softr.app and the Google redirector are the two this change actually closes.
+        "browserbase.com",
+        "steel.dev",
+        "anchorbrowser.io",
+        "notte.cc",
+        "testingbot.com",
+        "crossbrowsertesting.com",
+        "saucelabs.com",
+        "browserstack.com",
+        "lambdatest.com",
+        "kasmweb.com",
+        "authentic8.com",
+        "onworks.net",
+        "puffin.com",
+        "watchparty.me",
+        "kosmi.io",
+        "piped.kavin.rocks",
+        "uberproxy-pen-redirect.corp.google.com",
+        "softr.app",
         "hop.sh", "buglloc.com", "nar0.com", "tcadmin.net", "cprapid.com", "sslip.io",
         "xip.io", "lvh.me", "vcap.me", "localtest.me", "srv.us",
         // The same providers under their own second-level names, all of them seen in the sweep
