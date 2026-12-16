@@ -155,7 +155,15 @@ class LocalSocks5(
 
             val upstream = Socket()
             try {
-                protect(upstream)
+                // A socket that the platform did not protect goes back into the tunnel and loops:
+                // the dial then hangs until the timeout with no explanation. Refusing it here is
+                // the difference between a dead connection and a dead phone.
+                if (!protect(upstream)) {
+                    Log.w(TAG, "cannot protect the upstream socket; refusing $name:$targetPort")
+                    reply(output, 0x01)
+                    try { upstream.close() } catch (inner: Exception) { }
+                    return
+                }
                 connectBounded(upstream, name, targetPort, DIAL_TIMEOUT_MS)
             } catch (e: Exception) {
                 Log.w(TAG, "dial $name:$targetPort failed: ${e.javaClass.simpleName}")
@@ -190,7 +198,12 @@ class LocalSocks5(
             ),
         )
         output.flush()
-        val upstream = java.net.DatagramSocket().also { protect(it) }
+        val upstream = java.net.DatagramSocket()
+        if (!protect(upstream)) {
+            Log.w(TAG, "cannot protect the DNS socket; every lookup would loop back into the tunnel")
+            try { upstream.close() } catch (e: Exception) { }
+            return
+        }
         val buffer = ByteArray(4096)
         relay.soTimeout = 60_000
         try {
@@ -205,16 +218,17 @@ class LocalSocks5(
                 val parsed = parseUdpRequest(data) ?: continue
                 if (parsed.port != 53) continue                // UDP is DNS only
                 val payload = parsed.payload
-                val name = DnsPacket.questionName(payload, payload.size) ?: continue
+                // A question this parser cannot read is not a reason to drop the lookup: it goes
+                // upstream untouched, so an unusual record type still resolves.
+                val name = DnsPacket.questionName(payload, payload.size)
                 val answer = try {
-                    if (blocked(name)) {
-                        DnsPacket.nxdomain(payload, payload.size)
-                    } else {
-                        forwardDns(upstream, payload)
+                    when {
+                        name != null && blocked(name) -> DnsPacket.nxdomain(payload, payload.size)
+                        else -> forwardDns(upstream, payload)
                     }
                 } catch (e: Exception) {
                     null
-                } ?: continue
+                } ?: DnsPacket.servfail(payload, payload.size) ?: continue
                 val wrapped = wrapUdpRequest(data, parsed.headerLength, answer)
                 relay.send(
                     java.net.DatagramPacket(wrapped, wrapped.size, packet.address, packet.port),

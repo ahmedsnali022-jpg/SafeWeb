@@ -19,6 +19,7 @@ object DnsPacket {
     private const val TYPE_A = 1
     private const val TYPE_AAAA = 28
     private const val RCODE_NXDOMAIN = 3
+    private const val RCODE_SERVFAIL = 2
 
     /** True when the packet is a query (QR bit clear) and long enough to hold a header. */
     fun isQuery(packet: ByteArray, length: Int): Boolean {
@@ -81,6 +82,22 @@ object DnsPacket {
         System.arraycopy(query, 0, out, 0, end)
         out[2] = ((query[2].toInt() or 0x80) and 0xFF).toByte()   // QR = 1, opcode kept
         out[3] = ((query[3].toInt() and 0xF0) or RCODE_NXDOMAIN).toByte()
+        out[4] = 0; out[5] = 0    // ANCOUNT
+        out[6] = 0; out[7] = 0    // NSCOUNT
+        out[8] = 0; out[9] = 0    // ARCOUNT
+        // The question follows the copied bytes; type and class are copied with it.
+        System.arraycopy(query, end, out, end, 4)
+        return out
+    }
+
+    fun servfail(query: ByteArray, length: Int): ByteArray? {
+        // A failure the resolver can act on. Dropping the packet instead leaves every app on the
+        // phone waiting on a lookup that never answers.
+        val end = questionEnd(query, length) ?: return null
+        val out = ByteArray(end + 4)
+        System.arraycopy(query, 0, out, 0, end)
+        out[2] = ((query[2].toInt() or 0x80) and 0xFF).toByte()   // QR = 1, opcode kept
+        out[3] = ((query[3].toInt() and 0xF0) or RCODE_SERVFAIL).toByte()
         out[4] = 0; out[5] = 0    // ANCOUNT
         out[6] = 0; out[7] = 0    // NSCOUNT
         out[8] = 0; out[9] = 0    // ARCOUNT

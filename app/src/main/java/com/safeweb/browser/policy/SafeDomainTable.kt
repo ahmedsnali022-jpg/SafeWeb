@@ -302,6 +302,31 @@ class BrowserPolicy(
     fun explicitlyAllowed(host: String, userAllowed: Boolean = false): Boolean =
         essentials.matches(host) || arabCctl.matches(host) || allow.matches(host) || userAllowed
 
+    /**
+     * The block classes alone, with no default deny.
+     *
+     * This is what the phone-wide tunnel asks. [navigationDecision] ends in NOT_LISTED for any
+     * host the allowlist does not carry, which is right for the browser because it can show a
+     * password gate. A tunnel has no gate: asking it the navigation question refused every host
+     * on the phone and left the whole device with no internet, which is exactly what build 284
+     * did the moment the filter came on.
+     */
+    fun classBlocked(host: String): Boolean {
+        if (host.isEmpty()) return true
+        if (hardBlocked(host)) return true
+        if (!explicitlyAllowed(host, false) && RandomSubdomainRule.hit(host) != null) return true
+        if (!explicitlyAllowed(host, false) &&
+            (BaitWordRule.hit(host) != null || BaitWordRule.hitRegistrable(host) != null)
+        ) return true
+        if (sharedHosting.matches(host)) return true
+        if (isAdultPlatform(host)) return true
+        if (isDating(host)) return true
+        if (isRandomChat(host)) return true
+        if (isSuspect(host)) return true
+        if (nameMatched(host)) return true
+        return false
+    }
+
     /** Same order as [decide], but says why. */
     fun navigationDecision(host: String, userAllowed: Boolean = false): NavBlockReason {
         if (hardBlocked(host)) return NavBlockReason.HARD_BLOCKED

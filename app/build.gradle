@@ -100,13 +100,15 @@ android {
         }
         beta {
             dimension 'capabilities'
+            // The package keeps "beta" so the build installs over the one on his phone; what he
+            // sees does not. He asked for a normal name, not a test build.
             applicationId 'com.safeweb.browser.beta'
-            resValue "string", "app_name", "SafeWeb beta"
+            resValue "string", "app_name", "SafeWeb"
             // Every build must carry a versionCode higher than the last, or the installer has
             // no reason to treat it as an update and some OEM installers refuse it outright with
             // a generic parse error. The CI run number is monotonic, so it is the version code.
             versionCode (project.findProperty("safewebBuildNumber")?.toString()?.toInteger() ?: 16)
-            versionName "17.0-beta4"
+            versionName "17.0"
         }
     }
 

@@ -204,6 +204,21 @@ class ProtectionActivity : AppCompatActivity() {
                 // Every branch says something on screen. A tap that does nothing cannot be
                 // diagnosed from a screenshot, and this row failed that way once already.
                 try {
+                    if (state == SafeWebVpnService.STATE_ON ||
+                        state == SafeWebVpnService.STATE_REPLACED ||
+                        state == SafeWebVpnService.STATE_FAILED
+                    ) {
+                        // Turning the phone-wide filter off is the one action on this screen that
+                        // must cost the password: without it the switch that closes every app's
+                        // route is also the way around the password. A wrong or cancelled entry
+                        // leaves the tunnel exactly as it was.
+                        askPassword {
+                            SafeWebVpnService.stop(this)
+                            toast(getString(R.string.safeweb_vpn_stopped))
+                            recreate()
+                        }
+                        return@row
+                    }
                     val prepare = android.net.VpnService.prepare(this)
                     if (prepare != null) {
                         toast(getString(R.string.safeweb_vpn_asking))

@@ -41,6 +41,7 @@ class SafeWebVpnService : VpnService() {
 
     companion object {
         private const val TAG = "SafeWebVpn"
+        const val ACTION_STOP = "com.safeweb.vpn.STOP"
         private const val TUN_ADDRESS = "10.111.222.1"
         private const val TUN_ADDRESS_V6 = "fd00:1:fd00:1:fd00:1:fd00:1"
         private const val CHANNEL = "safeweb_vpn"
@@ -93,6 +94,20 @@ class SafeWebVpnService : VpnService() {
          * one used to take the whole process down while he was turning the filter on. A failure
          * now records "failed" and the status row says so; the app stays up.
          */
+        /**
+         * Turns the filter off. Reached only through the password prompt on Protection: the
+         * switch that closes every app's route must not be the one control on that screen that
+         * opens without the password.
+         */
+        fun stop(context: Context) {
+            runCatching {
+                val intent = Intent(context, SafeWebVpnService::class.java).apply { action = ACTION_STOP }
+                context.startService(intent)
+            }.onFailure { t ->
+                recordFailure(context, "stop refused: ${t.javaClass.simpleName}: ${t.message}")
+            }
+        }
+
         fun start(context: Context): Boolean {
             val intent = Intent(context, SafeWebVpnService::class.java)
             return try {
@@ -123,6 +138,13 @@ class SafeWebVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Nothing in this path may throw out of the service: an exception here kills the process
         // while he is trying to protect the phone, which reads to him as the app being broken.
+        if (intent?.action == ACTION_STOP) {
+            closeTunnel()
+            recordState(this, STATE_OFF)
+            stopForeground(true)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         return try {
             startForeground(NOTIFICATION_ID, notification())
             // establish() talks to the platform and can block while the interface comes up. On
@@ -327,12 +349,25 @@ class SafeWebVpnService : VpnService() {
     }
 
     /** The same decision the browser makes, asked about a bare host name. */
+    /**
+     * What the tunnel refuses.
+     *
+     * The block classes only: adult, proxy, shared hosting, the name rules and the proxy
+     * platforms. A host the allowlist does not carry is NOT refused here. The browser can show a
+     * password gate for an unknown site; a tunnel cannot, and asking the browser's navigation
+     * question refused every host on the phone, so build 284 left him with no internet at all the
+     * moment the filter came on. This layer exists to close the routes, not to hold every app to
+     * the allowlist.
+     *
+     * If the policy is not loaded yet the answer is "not blocked", deliberately: a filter that
+     * cannot judge must not take the phone's connectivity with it.
+     */
     private fun isBlocked(host: String): Boolean {
         if (host.isEmpty()) return true
         val state = DomainPolicy.state(applicationContext)
-        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy ?: return true
-        val allowed = LockState.get(applicationContext).isAllowed(host)
-        return policy.navigationDecision(host, allowed) != NavBlockReason.NONE
+        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy ?: return false
+        if (policy.classBlocked(host)) return true
+        return ProxyPlatformRule.hit(host) != null
     }
 
     private fun closeTunnel() {
