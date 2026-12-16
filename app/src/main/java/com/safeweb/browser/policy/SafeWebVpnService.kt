@@ -46,6 +46,10 @@ class SafeWebVpnService : VpnService() {
         private const val TUN_ADDRESS_V6 = "fd00:1:fd00:1:fd00:1:fd00:1"
         private const val CHANNEL = "safeweb_vpn"
         private const val NOTIFICATION_ID = 71
+        /** The descriptor MTU, and the same number is written into the tunnel config. */
+        private const val MTU = 1500
+        /** The resolver the tunnel carries; the filter answers it from the tables. */
+        private const val DNS_UPSTREAM = "1.1.1.1"
         private const val PREFS = "safeweb_vpn"
         private const val KEY_STATE = "state"
 
@@ -237,11 +241,24 @@ class SafeWebVpnService : VpnService() {
             .setSession(getString(R.string.safeweb_vpn_session))
             .addAddress(TUN_ADDRESS, 32)
             .addAddress(TUN_ADDRESS_V6, 128)
-            .addDnsServer(TUN_ADDRESS)
+            // A real resolver, not our own tunnel address. A packet addressed to the interface's
+            // own address is delivered locally by the kernel and never enters the tunnel, so
+            // pointing DNS at TUN_ADDRESS meant no query ever reached the filter: every app on the
+            // phone failed to resolve anything, which is what "connected and the internet is dead"
+            // looked like in builds 284 and 285. This is how the upstream reference app does it.
+            .addDnsServer(DNS_UPSTREAM)
             .addRoute("0.0.0.0", 0)
             .addRoute("::", 0)
-            .setBlocking(true)
+            // Non-blocking, matching the reference: the tunnel polls the descriptor.
+            .setBlocking(false)
+            // The descriptor's MTU has to be the one the native side is told, or every packet
+            // larger than the default is dropped on the way back to the app.
+            .setMtu(MTU)
             .setMetered(false)
+        // SafeWeb's own sockets stay out of the tunnel: the browser filters itself with the same
+        // tables, and keeping its traffic out removes any chance of a loop between the app and its
+        // own listener.
+        runCatching { builder.addDisallowedApplication(packageName) }
         val established = try {
             builder.establish()
         } catch (e: Exception) {
@@ -287,7 +304,7 @@ class SafeWebVpnService : VpnService() {
         file.writeText(
             """
             tunnel:
-              mtu: 8500
+              mtu: $MTU
               ipv4: $TUN_ADDRESS
               ipv6: '$TUN_ADDRESS_V6'
               icmp: 'off'
