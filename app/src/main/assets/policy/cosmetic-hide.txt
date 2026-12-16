@@ -309,3 +309,33 @@ almasryalyoum.com##.ad-img-container
 almasryalyoum.com##.sp-sponsored-action-viewport
 almasryalyoum.com##[id^="div-gpt-ad-"]
 almasryalyoum.com##[id^="google_ads_iframe"]
+! Google search: the sponsored block above and beside the organic results. Written by hand for
+! these hosts because the compiled list drops a site-scoped rule whose selector carries no ad
+! word, and Google's containers are deliberately obfuscated. data-text-ad and the #tads and
+! #bottomads containers have been stable for years; the class names rotate, so they are listed
+! but nothing depends on them. A rule for google.com does not reach google.com.eg, which is why
+! the four hosts are written out.
+google.com##[data-text-ad]
+google.com##.uEierd
+google.com##.commercial-unit-mobile-top
+google.com##.commercial-unit-desktop-top
+google.com##.commercial-unit-desktop-rhs
+google.com###tads
+google.com###bottomads
+google.com###tadsb
+google.com.eg##[data-text-ad]
+google.com.eg##.uEierd
+google.com.eg##.commercial-unit-mobile-top
+google.com.eg##.commercial-unit-desktop-top
+google.com.eg##.commercial-unit-desktop-rhs
+google.com.eg###tads
+google.com.eg###bottomads
+google.com.eg###tadsb
+google.co.uk##[data-text-ad]
+google.co.uk##.uEierd
+google.co.uk###tads
+google.co.uk###bottomads
+google.com.sa##[data-text-ad]
+google.com.sa##.uEierd
+google.com.sa###tads
+google.com.sa###bottomads
