@@ -33,6 +33,11 @@ object ProxyPlatformRule {
         "ipv64.net", "ipv64.de", "wan64.de", "nas64.de", "ooguy.com", "free.nf", "us.to",
         "dedyn.io", "dns.navy", "dyndns.berlin", "eu.org", "info.gf", "qzz.io", "segso.net",
         "nip.io", "ipq.co", "local-ip.co", "local-ip.sh", "traefik.me", "devns.me", "qip.sh",
+        // Hosts that hand a page to anyone, found carrying forwarding software on 16 December:
+        // a SwiperProxy instance on a tilde.team user page, an Outline/Shadowsocks/VLESS key page
+        // on alwaysdata.net, and an encrypted relay to OpenAI on modal.run. The allowlist entry
+        // for the two that had one comes off in the same change.
+        "tilde.team", "alwaysdata.net", "modal.run",
         "hop.sh", "buglloc.com", "nar0.com", "tcadmin.net", "cprapid.com", "sslip.io",
         "xip.io", "lvh.me", "vcap.me", "localtest.me", "srv.us",
         // The same providers under their own second-level names, all of them seen in the sweep
