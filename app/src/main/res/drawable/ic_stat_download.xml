@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status-bar glyph for a download in flight. A plain down arrow into a tray, drawn as a
+     single-colour vector so the system can tint it the way it tints every other small icon. The
+     framework's own arrow was used before, which made SafeWeb's downloads look like the system
+     download manager's. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11,3h2v9.17l3.59,-3.58L18,10l-6,6l-6,-6l1.41,-1.41L11,12.17V3z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,18h14v2H5z" />
+</vector>

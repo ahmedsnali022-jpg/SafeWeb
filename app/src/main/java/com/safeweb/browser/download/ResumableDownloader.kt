@@ -367,14 +367,49 @@ class ResumableDownloader : Service() {
 
     private fun notifyState(id: String, percent: Int) {
         val record = DownloadStore(this).find(id) ?: return
-        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .notify(NOTIFICATION_ID, notification(record, percent))
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (percent == 100) {
+            // A finished download gets its own id and is dismissible, so it does not vanish when
+            // the next download takes the foreground notification, and tapping it opens the list
+            // where the row opens the file.
+            manager.notify(
+                DONE_ID_BASE + (id.hashCode() and 0x0FFF),
+                NotificationCompat.Builder(this, CHANNEL)
+                    .setContentTitle(record.name)
+                    .setContentText(getString(R.string.download_done))
+                    .setSmallIcon(R.drawable.ic_stat_download)
+                    .setContentIntent(openDownloads())
+                    .setAutoCancel(true)
+                    .build(),
+            )
+            return
+        }
+        manager.notify(NOTIFICATION_ID, notification(record, percent))
+    }
+
+    /** Where a tap on a download notification lands: the screen that lists every download. */
+    private fun openDownloads(): PendingIntent {
+        val intent = Intent().apply {
+            setClassName(
+                packageName,
+                "com.cookiegames.smartcookie.download.DownloadActivity",
+            )
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        return PendingIntent.getActivity(
+            this, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 
     private fun notification(record: DownloadRecord, percent: Int): Notification {
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setContentTitle(record.name)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.ic_stat_download)
+            // Tapping the download goes back to the screen that lists it. Without this the
+            // notification was a dead end: it said a download was running and gave no way to
+            // reach it.
+            .setContentIntent(openDownloads())
             .setOngoing(percent in 0..99)
         when (percent) {
             100 -> builder.setContentText(getString(R.string.download_done))
@@ -419,6 +454,9 @@ class ResumableDownloader : Service() {
 
         private const val CHANNEL = "safeweb_downloads"
         private const val NOTIFICATION_ID = 4711
+
+        /** Finished downloads each get their own notification id, clear of the foreground one. */
+        private const val DONE_ID_BASE = 4720
         private const val BUFFER = 64 * 1024
         private const val MIN_SEGMENT = 256L * 1024
         private const val MAX_SEGMENT = 8L * 1024 * 1024
