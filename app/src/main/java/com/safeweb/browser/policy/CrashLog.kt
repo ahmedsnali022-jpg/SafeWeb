@@ -69,6 +69,24 @@ object CrashLog {
         File(context.filesDir, FILE).writeText(text.take(LIMIT))
     }
 
+    /**
+     * A failure that is not an exception, written where the readout already looks.
+     *
+     * The tunnel is the case this exists for: it can refuse to start without throwing, and the
+     * reason used to live only in a preference, which is lost the moment he reinstalls. A line
+     * in this file survives, so the next time it fails the string can be read off the phone
+     * instead of guessed at.
+     */
+    fun record(context: Context, text: String) {
+        runCatching {
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            val line = "$stamp  $text\n"
+            val file = File(context.filesDir, FILE)
+            val previous = if (file.exists()) file.readText() else ""
+            file.writeText((previous + line).takeLast(LIMIT))
+        }
+    }
+
     /** The last crash, or null when there has not been one. */
     fun read(context: Context): String? {
         val file = File(context.filesDir, FILE)
