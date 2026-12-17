@@ -50,6 +50,41 @@ class LocalSocks5(
     var lastError: String? = null
         private set
     private var server: ServerSocket? = null
+
+    /**
+     * Which name an address was resolved from, so a SOCKS request that carries an address can be
+     * judged by the hostname rules. The tunnel speaks in addresses: the app has already resolved
+     * the name before the packet reaches us, so without this map every rule that keys on a name
+     * sees "34.149.226.178" and matches nothing. Entries expire; a stale address must not keep an
+     * old verdict.
+     */
+    private val nameForAddress = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+    private val nameTtlMs = 10 * 60_000L
+
+    private fun remember(name: String, addresses: List<String>) {
+        if (addresses.isEmpty()) return
+        val expires = System.currentTimeMillis() + nameTtlMs
+        for (address in addresses) nameForAddress[address] = name to expires
+        if (nameForAddress.size > 1024) {
+            val now = System.currentTimeMillis()
+            nameForAddress.entries.removeIf { it.value.second < now }
+        }
+    }
+
+    private fun isAddress(host: String): Boolean =
+        host.isNotEmpty() && (host[0].isDigit() || host.contains(':')) && runCatching {
+            InetAddress.getByName(host).hostAddress == host || host.contains(':')
+        }.getOrDefault(false)
+
+    /** The name this address was resolved from, or null when nothing saw it resolved. */
+    private fun nameOf(address: String): String? {
+        val hit = nameForAddress[address] ?: return null
+        if (hit.second < System.currentTimeMillis()) {
+            nameForAddress.remove(address)
+            return null
+        }
+        return hit.first
+    }
     private val workers = java.util.Collections.synchronizedSet(HashSet<Thread>())
 
     fun start(): Boolean {
@@ -150,7 +185,17 @@ class LocalSocks5(
             }
 
             val name = host.lowercase().trimEnd('.')
-            if (blocked(name)) {
+            // The request carries the address the app already resolved, so the name rules can
+            // only see it through the DNS answers this same relay passed a moment earlier.
+            val resolved = if (isAddress(name)) nameOf(name) else null
+            val judged = resolved ?: name
+            val verdict = when {
+                blocked(judged) -> "blocked"
+                resolved == null && isAddress(name) -> "allowed-no-name"
+                else -> "allowed"
+            }
+            log("check $name${if (resolved != null) " ($resolved)" else ""} -> $verdict")
+            if (verdict == "blocked") {
                 log("refuse $name:$targetPort reason=blocked-class")
                 // "Connection not allowed by ruleset": the app fails at once, with a reason.
                 reply(output, 0x02)
@@ -211,51 +256,99 @@ class LocalSocks5(
         // Same reasoning as the TCP dial: protected when the platform allows it, and not fatal
         // when it does not, because the app is excluded from its own tunnel.
         log("dns socket protect=${protect(upstream)}")
-        val buffer = ByteArray(4096)
+        val buffer = ByteArray(65535)
         var firstDatagram = false
-        relay.soTimeout = 60_000
+        var clientAddress: java.net.InetAddress? = null
+        var clientPort = 0
+        // Short waits on both sockets so one loop can serve both directions. A flow that needs
+        // more than this is a stalled flow, and the next datagram moves it on.
+        relay.soTimeout = 200
+        upstream.soTimeout = 200
         try {
             while (running && !client.isClosed) {
                 val packet = java.net.DatagramPacket(buffer, buffer.size)
-                try {
+                val got = try {
                     relay.receive(packet)
+                    true
+                } catch (e: java.net.SocketTimeoutException) {
+                    false
                 } catch (e: Exception) {
                     log("udp drop: receive threw ${e.javaClass.simpleName}")
-                    continue
+                    false
                 }
-                val data = packet.data.copyOf(packet.length)
-                if (!firstDatagram) {
-                    firstDatagram = true
-                    log("first udp datagram len=${data.size} head=${TunnelLog.head(data)}")
-                }
-                val parsed = parseUdpRequest(data)
-                if (parsed == null) {
-                    log("udp drop: parse null, head=${TunnelLog.head(data)}")
-                    continue
-                }
-                if (parsed.port != 53) {
-                    log("udp drop: port ${parsed.port} not 53, host=${parsed.host}")
-                    continue
-                }
-                val payload = parsed.payload
-                // A question this parser cannot read is not a reason to drop the lookup: it goes
-                // upstream untouched, so an unusual record type still resolves.
-                val name = DnsPacket.questionName(payload, payload.size)
-                val answer = try {
-                    when {
-                        name != null && blocked(name) -> DnsPacket.nxdomain(payload, payload.size)
-                        else -> forwardDns(upstream, payload)
+                if (got) {
+                    clientAddress = packet.address
+                    clientPort = packet.port
+                    val data = packet.data.copyOf(packet.length)
+                    if (!firstDatagram) {
+                        firstDatagram = true
+                        log("first udp datagram len=${data.size} head=${TunnelLog.head(data)}")
                     }
-                } catch (e: Exception) {
-                    log("udp drop: answer threw ${e.javaClass.simpleName}")
-                    null
-                } ?: (DnsPacket.servfail(payload, payload.size)
-                    ?: run { log("udp drop: no answer and no servfail, head=${TunnelLog.head(data)}"); null })
-                    ?: continue
-                val wrapped = wrapUdpRequest(data, parsed.headerLength, answer)
-                relay.send(
-                    java.net.DatagramPacket(wrapped, wrapped.size, packet.address, packet.port),
-                )
+                    val parsed = parseUdpRequest(data)
+                    if (parsed == null) {
+                        log("udp drop: parse null, head=${TunnelLog.head(data)}")
+                    } else if (blocked(parsed.host)) {
+                        // The same name decision as the TCP path: a blocked name gets nothing.
+                        log("udp drop: blocked ${parsed.host}:${parsed.port}")
+                    } else if (parsed.port == 53) {
+                        val payload = parsed.payload
+                        // A question this parser cannot read is not a reason to drop the lookup:
+                        // it goes upstream untouched, so an unusual record type still resolves.
+                        val name = DnsPacket.questionName(payload, payload.size)
+                        val answer = try {
+                            when {
+                                name != null && blocked(name) -> DnsPacket.nxdomain(payload, payload.size)
+                                else -> forwardDns(upstream, payload)
+                            }
+                        } catch (e: Exception) {
+                            log("udp drop: answer threw ${e.javaClass.simpleName}")
+                            null
+                        } ?: (DnsPacket.servfail(payload, payload.size)
+                            ?: run { log("udp drop: no answer and no servfail, head=${TunnelLog.head(data)}"); null })
+                        if (answer != null) {
+                            // Remember what the name resolved to, so the connections that follow
+                            // can be judged by it.
+                            if (name != null) {
+                                val addresses = DnsPacket.addressAnswers(answer, answer.size)
+                                if (addresses.isNotEmpty()) {
+                                    remember(name, addresses)
+                                    log("dns $name -> ${addresses.joinToString(",")}")
+                                }
+                            }
+                            val wrapped = wrapUdpRequest(data, parsed.headerLength, answer)
+                            relay.send(java.net.DatagramPacket(wrapped, wrapped.size, packet.address, packet.port))
+                        }
+                    } else {
+                        // Everything that is not DNS is relayed onward rather than discarded.
+                        // QUIC, STUN and WebRTC live here, and dropping them broke calls and
+                        // anything that does not fall back to TCP.
+                        try {
+                            val target = InetSocketAddress(InetAddress.getByName(parsed.host), parsed.port)
+                            upstream.send(java.net.DatagramPacket(parsed.payload, parsed.payload.size, target))
+                            log("udp forward ${parsed.host}:${parsed.port} ${parsed.payload.size}B")
+                        } catch (e: Exception) {
+                            log("udp forward failed ${parsed.host}:${parsed.port} ${e.javaClass.simpleName}")
+                        }
+                    }
+                }
+                // Answers on the way back, from any destination this association has used.
+                val from = clientAddress ?: continue
+                while (true) {
+                    val reply = java.net.DatagramPacket(buffer, buffer.size)
+                    try {
+                        upstream.receive(reply)
+                    } catch (e: java.net.SocketTimeoutException) {
+                        break
+                    } catch (e: Exception) {
+                        break
+                    }
+                    val source = reply.address?.hostAddress ?: continue
+                    val payload = reply.data.copyOf(reply.length)
+                    val wrapped = wrapUdpReply(source, reply.port, payload)
+                    runCatching {
+                        relay.send(java.net.DatagramPacket(wrapped, wrapped.size, from, clientPort))
+                    }
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "udp associate ended: ${e.javaClass.simpleName}")
@@ -263,6 +356,24 @@ class LocalSocks5(
             try { relay.close() } catch (e: Exception) { }
             try { upstream.close() } catch (e: Exception) { }
         }
+    }
+
+    /**
+     * A reply wrapped for the client: the reserved bytes, then the address the answer came from,
+     * then the payload. This is the same shape the request carries, with the source instead of the
+     * destination, which is what the client matches a reply against.
+     */
+    private fun wrapUdpReply(host: String, port: Int, payload: ByteArray): ByteArray {
+        val address = runCatching { InetAddress.getByName(host) }.getOrNull()
+        val header = when {
+            address is java.net.Inet4Address -> byteArrayOf(0, 0, 0, 0x01) + address.address
+            address is java.net.Inet6Address -> byteArrayOf(0, 0, 0, 0x04) + address.address
+            else -> {
+                val name = host.toByteArray(Charsets.UTF_8)
+                byteArrayOf(0, 0, 0, 0x03, name.size.toByte()) + name
+            }
+        }
+        return header + byteArrayOf(((port shr 8) and 0xFF).toByte(), (port and 0xFF).toByte()) + payload
     }
 
     /** host, port, payload, header length, from a SOCKS5 UDP request datagram. */

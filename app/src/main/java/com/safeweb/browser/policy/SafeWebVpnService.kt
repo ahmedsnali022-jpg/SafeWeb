@@ -393,10 +393,34 @@ class SafeWebVpnService : VpnService() {
     private fun isBlocked(host: String): Boolean {
         if (host.isEmpty()) return true
         val state = DomainPolicy.state(applicationContext)
-        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy ?: return false
+        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy ?: run {
+            // A filter that is on and judging nothing is worse than one that is off, because he
+            // believes he is protected. This says so in the log and on the row, once per state
+            // change rather than once per connection.
+            if (!policyMissingLogged) {
+                policyMissingLogged = true
+                TunnelLog.line(this, "POLICY NOT LOADED: the filter is passing every host")
+                recordFailure(this, "policy not loaded: the filter is passing every host")
+            }
+            return false
+        }
+        if (!policyReadyLogged) {
+            policyReadyLogged = true
+            TunnelLog.line(
+                this,
+                "policy loaded: allow=${policy.allowCount} hard=${policy.hardBlockCount} " +
+                    "shared=${policy.sharedHostingCount}",
+            )
+        }
         if (policy.classBlocked(host)) return true
         return ProxyPlatformRule.hit(host) != null
     }
+
+    @Volatile
+    private var policyMissingLogged = false
+
+    @Volatile
+    private var policyReadyLogged = false
 
     private fun closeTunnel() {
         try { TProxyService.TProxyStopService() } catch (e: Throwable) { }

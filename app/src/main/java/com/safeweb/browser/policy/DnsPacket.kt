@@ -1,5 +1,7 @@
 package com.safeweb.browser.policy
 
+import java.net.InetAddress
+
 /**
  * The DNS bytes the phone's own filter has to read and write.
  *
@@ -110,5 +112,52 @@ object DnsPacket {
     fun isAddressQuery(packet: ByteArray, length: Int): Boolean {
         val type = questionType(packet, length)
         return type == TYPE_A || type == TYPE_AAAA
+    }
+
+    /**
+     * The addresses a response carries, for the map that lets a TCP destination be judged by the
+     * name it was resolved from. The tunnel speaks in addresses: the SOCKS request carries the
+     * IP the app already resolved, so without this map no hostname rule can ever see a page.
+     */
+    fun addressAnswers(packet: ByteArray, length: Int): List<String> {
+        val start = questionEnd(packet, length) ?: return emptyList()
+        if (length < 12) return emptyList()
+        val answers = ((packet[6].toInt() and 0xFF) shl 8) or (packet[7].toInt() and 0xFF)
+        if (answers <= 0) return emptyList()
+        var off = start
+        val out = ArrayList<String>(answers)
+        repeat(answers) {
+            off = skipName(packet, off, length) ?: return out
+            if (off + 10 > length) return out
+            val type = ((packet[off].toInt() and 0xFF) shl 8) or (packet[off + 1].toInt() and 0xFF)
+            val rdlen = ((packet[off + 8].toInt() and 0xFF) shl 8) or (packet[off + 9].toInt() and 0xFF)
+            off += 10
+            if (off + rdlen > length) return out
+            when {
+                type == 1 && rdlen == 4 -> out.add(
+                    "${packet[off].toInt() and 0xFF}.${packet[off + 1].toInt() and 0xFF}." +
+                        "${packet[off + 2].toInt() and 0xFF}.${packet[off + 3].toInt() and 0xFF}",
+                )
+                type == 28 && rdlen == 16 -> runCatching {
+                    out.add(InetAddress.getByAddress(packet.copyOfRange(off, off + 16)).hostAddress)
+                }
+            }
+            off += rdlen
+        }
+        return out
+    }
+
+    /** Walks a name, following compression pointers, and returns the offset after it. */
+    private fun skipName(packet: ByteArray, from: Int, length: Int): Int? {
+        var off = from
+        while (off < length) {
+            val b = packet[off].toInt() and 0xFF
+            when {
+                b == 0 -> return off + 1
+                (b and 0xC0) == 0xC0 -> return off + 2
+                else -> off += 1 + b
+            }
+        }
+        return null
     }
 }
