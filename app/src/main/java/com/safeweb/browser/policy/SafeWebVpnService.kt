@@ -218,14 +218,22 @@ class SafeWebVpnService : VpnService() {
         val endpoint = LocalSocks5(
             port = 0,
             blocked = { host -> isBlocked(host) },
+            log = { line -> TunnelLog.line(this, line) },
             protect = { socket ->
                 try {
-                    when (socket) {
+                    val ok = when (socket) {
                         is java.net.Socket -> protect(socket)
                         is java.net.DatagramSocket -> protect(socket)
                         else -> false
                     }
+                    // Java exposes no errno for this call, so the boolean is the whole answer and
+                    // the log says which kind of socket it was.
+                    if (!ok) {
+                        TunnelLog.line(this, "protect=false for ${socket.javaClass.simpleName}")
+                    }
+                    ok
                 } catch (e: Exception) {
+                    TunnelLog.line(this, "protect threw ${e.javaClass.simpleName}: ${e.message}")
                     false
                 }
             },
@@ -259,6 +267,7 @@ class SafeWebVpnService : VpnService() {
         // tables, and keeping its traffic out removes any chance of a loop between the app and its
         // own listener.
         runCatching { builder.addDisallowedApplication(packageName) }
+        TunnelLog.line(this, "establish: mtu=$MTU dns=$DNS_UPSTREAM v4=$TUN_ADDRESS v6=$TUN_ADDRESS_V6")
         val established = try {
             builder.establish()
         } catch (e: Exception) {
@@ -275,6 +284,7 @@ class SafeWebVpnService : VpnService() {
             return
         }
         tun = established
+        TunnelLog.line(this, "descriptor established fd=${established.fd}, socks on ${endpoint.boundPort}")
 
         val config = writeConfig(endpoint.boundPort)
         val started = try {
@@ -284,6 +294,7 @@ class SafeWebVpnService : VpnService() {
             recordFailure(this, "the tunnel library threw ${e.javaClass.simpleName}: ${e.message}")
             false
         }
+        TunnelLog.line(this, "TProxyStartService -> $started")
         if (!started) {
             if (failureReason(this) == null) {
                 recordFailure(this, "the tunnel library refused to start (it returned false)")
@@ -313,7 +324,7 @@ class SafeWebVpnService : VpnService() {
               address: 127.0.0.1
               udp: 'udp'
             misc:
-              log-level: warn
+              log-level: debug
             """.trimIndent(),
         )
         return file

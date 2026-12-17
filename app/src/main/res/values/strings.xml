@@ -836,6 +836,14 @@
     <string name="safeweb_vpn_state_replaced">Off: another app took the VPN slot</string>
     <string name="safeweb_vpn_state_failed">Off: could not start</string>
     <string name="safeweb_vpn_stopped">Filter off. The password was asked because this switch closes every app.</string>
+    <string name="safeweb_tunnel_log_row">Tunnel log</string>
+    <string name="safeweb_tunnel_log_detail">What the filter did, last few hundred lines</string>
+    <string name="safeweb_tunnel_log_title">Tunnel log</string>
+    <string name="safeweb_tunnel_log_copy">Copy</string>
+    <string name="safeweb_tunnel_log_copied">Copied</string>
+    <string name="safeweb_tunnel_log_clear">Clear</string>
+    <string name="safeweb_tunnel_log_cleared">Cleared</string>
+    <string name="safeweb_tunnel_log_empty">Nothing recorded yet. Turn the filter on, then come back.</string>
     <string name="safeweb_vpn_detail">Every connection from every app is checked against the same lists this browser uses, by the name it asks for. A blocked site fails at once, the way a typo does.</string>
     <string name="prot_countdown">Countdown for an unlisted site</string>
     <string name="prot_countdown_value">%1$d days</string>

@@ -32,6 +32,8 @@ class LocalSocks5(
     private val blocked: (String) -> Boolean,
     private val protect: (Any) -> Boolean,
     private val port: Int = 1080,
+    /** Every decision this listener makes, for the diagnostic build. Never a request body. */
+    private val log: (String) -> Unit = {},
 ) {
 
     private companion object {
@@ -84,6 +86,7 @@ class LocalSocks5(
                 if (running) Log.w(TAG, "accept ended: ${e.javaClass.simpleName}")
                 break
             }
+            log("accept from ${client.inetAddress?.hostAddress}:${client.port}")
             val thread = Thread({ handle(client) }, "safeweb-socks-conn")
             thread.isDaemon = true
             workers.add(thread)
@@ -148,6 +151,7 @@ class LocalSocks5(
 
             val name = host.lowercase().trimEnd('.')
             if (blocked(name)) {
+                log("refuse $name:$targetPort reason=blocked-class")
                 // "Connection not allowed by ruleset": the app fails at once, with a reason.
                 reply(output, 0x02)
                 return
@@ -159,6 +163,7 @@ class LocalSocks5(
                 // the dial then hangs until the timeout with no explanation. Refusing it here is
                 // the difference between a dead connection and a dead phone.
                 if (!protect(upstream)) {
+                    log("protect FAILED for $name:$targetPort, refusing")
                     Log.w(TAG, "cannot protect the upstream socket; refusing $name:$targetPort")
                     reply(output, 0x01)
                     try { upstream.close() } catch (inner: Exception) { }
@@ -166,11 +171,13 @@ class LocalSocks5(
                 }
                 connectBounded(upstream, name, targetPort, DIAL_TIMEOUT_MS)
             } catch (e: Exception) {
+                log("dial FAILED $name:$targetPort ${e.javaClass.simpleName}: ${e.message}")
                 Log.w(TAG, "dial $name:$targetPort failed: ${e.javaClass.simpleName}")
                 reply(output, 0x05)
                 try { upstream.close() } catch (inner: Exception) { }
                 return
             }
+            log("dial ok $name:$targetPort direct")
             reply(output, 0x00)
             client.soTimeout = 0
             pump(client, upstream)
@@ -190,6 +197,7 @@ class LocalSocks5(
     private fun udpAssociate(client: Socket, output: OutputStream) {
         val relay = java.net.DatagramSocket(0, InetAddress.getByName("127.0.0.1"))
         val replyPort = relay.localPort
+        log("udp associate opened relay=127.0.0.1:$replyPort")
         // Success, with the relay's own address so hev knows where to send datagrams.
         output.write(
             byteArrayOf(
@@ -205,6 +213,7 @@ class LocalSocks5(
             return
         }
         val buffer = ByteArray(4096)
+        var firstDatagram = false
         relay.soTimeout = 60_000
         try {
             while (running && !client.isClosed) {
@@ -212,11 +221,23 @@ class LocalSocks5(
                 try {
                     relay.receive(packet)
                 } catch (e: Exception) {
+                    log("udp drop: receive threw ${e.javaClass.simpleName}")
                     continue
                 }
                 val data = packet.data.copyOf(packet.length)
-                val parsed = parseUdpRequest(data) ?: continue
-                if (parsed.port != 53) continue                // UDP is DNS only
+                if (!firstDatagram) {
+                    firstDatagram = true
+                    log("first udp datagram len=${data.size} head=${TunnelLog.head(data)}")
+                }
+                val parsed = parseUdpRequest(data)
+                if (parsed == null) {
+                    log("udp drop: parse null, head=${TunnelLog.head(data)}")
+                    continue
+                }
+                if (parsed.port != 53) {
+                    log("udp drop: port ${parsed.port} not 53, host=${parsed.host}")
+                    continue
+                }
                 val payload = parsed.payload
                 // A question this parser cannot read is not a reason to drop the lookup: it goes
                 // upstream untouched, so an unusual record type still resolves.
@@ -227,8 +248,11 @@ class LocalSocks5(
                         else -> forwardDns(upstream, payload)
                     }
                 } catch (e: Exception) {
+                    log("udp drop: answer threw ${e.javaClass.simpleName}")
                     null
-                } ?: DnsPacket.servfail(payload, payload.size) ?: continue
+                } ?: (DnsPacket.servfail(payload, payload.size)
+                    ?: run { log("udp drop: no answer and no servfail, head=${TunnelLog.head(data)}"); null })
+                    ?: continue
                 val wrapped = wrapUdpRequest(data, parsed.headerLength, answer)
                 relay.send(
                     java.net.DatagramPacket(wrapped, wrapped.size, packet.address, packet.port),

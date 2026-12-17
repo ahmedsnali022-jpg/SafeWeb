@@ -233,6 +233,11 @@ class ProtectionActivity : AppCompatActivity() {
                 }
             }
         )
+        // The evidence, where he can reach it while the phone is offline: a plain text screen he
+        // can screenshot or copy, written by the tunnel itself.
+        card.addView(row(getString(R.string.safeweb_tunnel_log_row), getString(R.string.safeweb_tunnel_log_detail)) {
+            showTunnelLog()
+        })
         card.addView(
             TextView(this).apply {
                 text = getString(R.string.safeweb_vpn_detail)
@@ -252,6 +257,33 @@ class ProtectionActivity : AppCompatActivity() {
             SafeWebVpnService.start(this)
             recreate()
         }
+    }
+
+    /** The tunnel's own log, as a scrollable text he can screenshot or copy. */
+    private fun showTunnelLog() {
+        val text = TunnelLog.read(this).ifBlank { getString(R.string.safeweb_tunnel_log_empty) }
+        val view = TextView(this).apply {
+            this.text = text
+            textSize = 11f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(24, 24, 24, 24)
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(view) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.safeweb_tunnel_log_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.safeweb_tunnel_log_copy) { _, _ ->
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SafeWeb tunnel log", text))
+                toast(getString(R.string.safeweb_tunnel_log_copied))
+            }
+            .setNeutralButton(R.string.safeweb_tunnel_log_clear) { _, _ ->
+                TunnelLog.clear(this)
+                toast(getString(R.string.safeweb_tunnel_log_cleared))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun passwordSection() {
