@@ -35,6 +35,9 @@ class SmartCookieChromeClient(
         private val smartCookieView: SmartCookieView
 ) : WebChromeClient(), WebRtcPermissionsView {
 
+    private val MAX_WINDOWS_PER_TAB = 5
+
+
     private val geoLocationPermissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     private val uiController: UIController
     @Inject internal lateinit var faviconModel: FaviconModel
@@ -159,13 +162,34 @@ class SmartCookieChromeClient(
                     Unit
         })
 
+    /**
+     * A page that asks for a window gets a tab.
+     *
+     * This used to answer false to every request, and with multiple windows off the WebView
+     * never asked in the first place, so window.open returned null and a page that then wrote
+     * to the window it never got did nothing at all: that is the sign-in button that ignored a
+     * tap. The new tab is created the ordinary way, so the address bar, the tab list, back, and
+     * above all the policy decide it like any other tab.
+     *
+     * A cap, because a page opening windows in a loop is not signing anybody in: five per tab is
+     * more than any real flow needs, and the sixth request is refused exactly as every request
+     * used to be.
+     */
     override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean,
                                 resultMsg: Message): Boolean {
-        // SafeWeb: no window is ever created, whoever asks for it. Returning false refuses
-        // the request; with setSupportMultipleWindows(false) this is normally not reached at
-        // all, and a tapped target=_blank link loads in the current tab instead.
-        return false
+        if (windowsOpened >= MAX_WINDOWS_PER_TAB) return false
+        return try {
+            windowsOpened++
+            uiController.onCreateWindow(resultMsg)
+            true
+        } catch (t: Throwable) {
+            // A request that cannot become a tab is refused, not left hanging.
+            false
+        }
     }
+
+    /** Windows this tab has opened. A page that needs more than a handful is not a sign-in. */
+    private var windowsOpened = 0
 
     override fun onCloseWindow(window: WebView) = uiController.onCloseWindow(smartCookieView)
 

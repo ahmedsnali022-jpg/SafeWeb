@@ -376,10 +376,12 @@ class SmartCookieView(
 
         settings.blockNetworkImage = userPreferences.blockImagesEnabled
 
-        // SafeWeb: pop-ups are refused. With multiple windows off the WebView never asks
-        // for a new window, and a link the user tapped that carries target=_blank opens
-        // in the tab he is already on instead of being swallowed.
-        settings.setSupportMultipleWindows(false)
+        // SafeWeb: a page that asks for a window gets one, as a tab. With this off the WebView
+        // never asks at all and window.open returns null, so a sign-in page that opens its form
+        // in a popup tapped into nothing: "Continue with email" on Pinterest did exactly that.
+        // The chrome client turns each request into a tab, and that tab is an ordinary tab, so
+        // the same policy decides what may load in it.
+        settings.setSupportMultipleWindows(true)
 
         settings.useWideViewPort = userPreferences.useWideViewPortEnabled
         settings.loadWithOverviewMode = userPreferences.overviewModeEnabled
