@@ -1,13 +1,16 @@
 package com.safeweb.browser.download
 
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.Uri
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
@@ -303,6 +306,8 @@ class ResumableDownloader : Service() {
         // Where it went, written with the record so the screen can say it without guessing.
         if (saved != null) store.update(saved.copy(folder = DownloadDestination.label(this)))
         notifyState(record.id, 100)
+        // The download list is part of the state the copies carry.
+        com.safeweb.browser.policy.StateVault.requestSave(this)
     }
 
     private fun merge(record: DownloadRecord, target: File) {
@@ -369,22 +374,65 @@ class ResumableDownloader : Service() {
         val record = DownloadStore(this).find(id) ?: return
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (percent == 100) {
-            // A finished download gets its own id and is dismissible, so it does not vanish when
-            // the next download takes the foreground notification, and tapping it opens the list
-            // where the row opens the file.
-            manager.notify(
-                DONE_ID_BASE + (id.hashCode() and 0x0FFF),
-                NotificationCompat.Builder(this, CHANNEL)
-                    .setContentTitle(record.name)
-                    .setContentText(getString(R.string.download_done))
-                    .setSmallIcon(R.drawable.ic_stat_download)
-                    .setContentIntent(openDownloads())
-                    .setAutoCancel(true)
-                    .build(),
-            )
+            // A finished download gets its own id, on its own channel, so it is not grouped under
+            // a low-importance channel that never made a sound and can be dismissed on its own.
+            // The running notification is left alone: it belongs to the foreground service, and
+            // cancelling it under a service that is still running is how a download in the queue
+            // gets killed with it. The service removes it when it stops.
+            manager.notify(DONE_ID_BASE + (id.hashCode() and 0x0FFF), doneNotification(record))
             return
         }
         manager.notify(NOTIFICATION_ID, notification(record, percent))
+    }
+
+    /**
+     * "Download finished", with the file's name, where it landed, and a tap that opens the file
+     * itself. When nothing on the phone claims the type, the tap lands on the download list
+     * instead of doing nothing.
+     */
+    private fun doneNotification(record: DownloadRecord): Notification {
+        val folder = record.folder.ifBlank { DownloadDestination.label(this) }
+        return NotificationCompat.Builder(this, DONE_CHANNEL)
+            .setContentTitle(record.name)
+            .setContentText(getString(R.string.download_done))
+            .setSubText(folder)
+            .setSmallIcon(R.drawable.ic_stat_download)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(openFile(record))
+            .setAutoCancel(true)
+            .build()
+    }
+
+    /**
+     * A tap that opens the finished file. The grant is on the intent and in its ClipData, which
+     * is what actually carries it to whichever viewer answers.
+     */
+    private fun openFile(record: DownloadRecord): PendingIntent {
+        val uri = record.savedUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            ?: DownloadDestination.fileFor(this, record.name)?.let { file ->
+                runCatching {
+                    androidx.core.content.FileProvider.getUriForFile(
+                        this, "$packageName.fileprovider", file,
+                    )
+                }.getOrNull()
+            }
+        if (uri != null) {
+            val type = record.mime.takeIf { it.isNotBlank() }
+                ?: runCatching { contentResolver.getType(uri) }.getOrNull()
+                ?: "*/*"
+            val view = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, type)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                clipData = ClipData.newRawUri(record.name, uri)
+            }
+            if (packageManager.queryIntentActivities(view, 0).isNotEmpty()) {
+                return PendingIntent.getActivity(
+                    this, DONE_ID_BASE + (record.id.hashCode() and 0x0FFF), view,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
+        }
+        return openDownloads()
     }
 
     /** Where a tap on a download notification lands: the screen that lists every download. */
@@ -439,9 +487,50 @@ class ResumableDownloader : Service() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.download_channel), NotificationManager.IMPORTANCE_LOW)
         )
+        doneChannel(manager)
+    }
+
+    /**
+     * The finished-download channel, on its own id and at default importance, so the notification
+     * shows in the status bar and makes a sound. It cannot share the running channel: an app can
+     * never raise a channel's importance after it is created, and the running one is deliberately
+     * quiet.
+     */
+    private fun doneChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        doneChannel(getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+    }
+
+    private fun doneChannel(manager: NotificationManager) {
+        manager.createNotificationChannel(
+            NotificationChannel(
+                DONE_CHANNEL,
+                getString(R.string.download_channel_done),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+        )
     }
 
     companion object {
+        /**
+         * Android 13 and later silently drop every notification an app was never allowed to post,
+         * and the permission was never asked for, which is why a finished download said nothing.
+         * Asked where it makes sense: at the moment he starts a download.
+         */
+        fun askForNotificationPermission(activity: Activity) {
+            if (Build.VERSION.SDK_INT < 33) return
+            val granted = activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted) return
+            runCatching {
+                androidx.core.app.ActivityCompat.requestPermissions(
+                    activity,
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    REQUEST_NOTIFICATIONS,
+                )
+            }
+        }
+
         const val ACTION_START = "com.safeweb.download.START"
         const val ACTION_PAUSE = "com.safeweb.download.PAUSE"
         const val ACTION_RESUME = "com.safeweb.download.RESUME"
@@ -457,6 +546,9 @@ class ResumableDownloader : Service() {
 
         /** Finished downloads each get their own notification id, clear of the foreground one. */
         private const val DONE_ID_BASE = 4720
+        private const val REQUEST_NOTIFICATIONS = 4721
+        /** Finished downloads: their own channel, at default importance, so they are noticed. */
+        private const val DONE_CHANNEL = "download_finished"
         private const val BUFFER = 64 * 1024
         private const val MIN_SEGMENT = 256L * 1024
         private const val MAX_SEGMENT = 8L * 1024 * 1024

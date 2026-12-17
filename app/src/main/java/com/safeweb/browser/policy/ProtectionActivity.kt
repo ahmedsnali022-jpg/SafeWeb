@@ -81,7 +81,6 @@ class ProtectionActivity : AppCompatActivity() {
         downloadsCard()
         passwordSection()
         waitingRow()
-        blockedSection()
         allowedSection()
         wordsSection()
     }
@@ -212,38 +211,6 @@ class ProtectionActivity : AppCompatActivity() {
                 startActivity(Intent(this, WaitingActivity::class.java))
             }
         )
-        root.addView(card)
-    }
-
-    /** The blocked list: his own blocks, with a way to remove each one. */
-    private fun blockedSection() {
-        val card = card()
-        card.addView(label(getString(R.string.prot_blocked_title), 15, true, Gravity.END))
-        val blocks = UserBlockList.get(this)
-        val entries = blocks.entries()
-        if (entries.isEmpty()) {
-            card.addView(label(getString(R.string.prot_blocked_empty), 13, false, Gravity.END))
-        }
-        for (entry in entries) {
-            card.addView(
-                row(entry.domain, getString(R.string.prot_added, entry.added)) {
-                    // Behind the password: removing his own block is opening a site he closed.
-                    askPassword {
-                        AlertDialog.Builder(this)
-                            .setMessage(getString(R.string.prot_remove_confirm, entry.domain))
-                            .setPositiveButton(R.string.prot_remove) { _, _ ->
-                                blocks.remove(entry.domain)
-                                build()
-                            }
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show()
-                    }
-                }
-            )
-        }
-        for (problem in blocks.problems()) {
-            card.addView(label(problem, 12, false, Gravity.END))
-        }
         root.addView(card)
     }
 

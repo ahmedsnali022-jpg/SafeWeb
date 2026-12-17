@@ -109,6 +109,11 @@ class LightningDownloadListener(context: Activity) : DownloadListener {
     }
 
     private fun triggerDownload(url: String, userAgent: String, contentDisposition: String, mimetype: String, downloadSize: String, fileName: String) {
+        // SafeWeb: the finished-download notification is a notification, and Android 13 drops
+        // every one of them for an app that never asked. Asked here, when it is about to matter.
+        runCatching {
+            com.safeweb.browser.download.ResumableDownloader.askForNotificationPermission(mActivity)
+        }
         val checkBoxView = View.inflate(mActivity, R.layout.download_dialog, null)
         val checkBox = checkBoxView.findViewById<View>(R.id.checkbox) as CheckBox
         checkBox.setOnCheckedChangeListener { buttonView, isChecked ->

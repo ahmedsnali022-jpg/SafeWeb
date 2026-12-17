@@ -111,6 +111,7 @@ class UserTermList private constructor(private val context: Context) {
                 Log.w(TAG, "cannot write user terms to ${file.absolutePath}: ${e.message}")
             }
         }
+        StateVault.requestSave(context)
     }
 
     private fun files(): List<File> {

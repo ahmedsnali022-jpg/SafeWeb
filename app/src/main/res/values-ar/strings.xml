@@ -449,6 +449,7 @@
     <string name="show_ssl">إظهار مربعات حوار تحذير SSL</string>
     <string name="warn">قم بتغيير هذا فقط إذا كنت تعرف ماذا تفعل!</string>
     <string name="download_channel">التنزيلات</string>
+    <string name="download_channel_done">تنزيلات خلصت</string>
     <string name="download_description">معلومات عن التقدم في التنزيل</string>
     <string name="download_to_sd">تحميل إلى بطاقة SD</string>
     <string name="legacy_download_manager">استخدام مدير التحميل المتكامل</string>

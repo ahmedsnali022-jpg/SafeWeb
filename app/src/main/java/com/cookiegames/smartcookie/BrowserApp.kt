@@ -36,6 +36,10 @@ class BrowserApp : Application() {
 
     lateinit var applicationComponent: AppComponent
 
+    /** Held so the preference listeners are not collected: a weak reference would go quiet. */
+    private val vaultListeners =
+        ArrayList<android.content.SharedPreferences.OnSharedPreferenceChangeListener>()
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         if (BuildConfig.DEBUG && Build.VERSION.SDK_INT < 21) {
@@ -45,6 +49,12 @@ class BrowserApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // SafeWeb: before anything reads a preference. A data clear or a reinstall leaves this
+        // install with no settings at all, and the copies kept outside the app folder are what
+        // put them back. A preferences file written after it was opened is a file Android has
+        // already cached, so this cannot wait for a background thread.
+        com.safeweb.browser.policy.StateVault.restoreIfNeeded(this)
 
         // SafeWeb: first, so a crash after this point is written down rather than showing him a
         // dialog with nothing behind it.
@@ -113,6 +123,35 @@ class BrowserApp : Application() {
                 else AppCompatDelegate.MODE_NIGHT_YES
         )
 
+        // SafeWeb: the copies are checked on every launch and rewritten when one was removed or
+        // left stale, so a cleaning app deleting one of them is repaired on the next start.
+        // Off the main thread: it reads the preferences files off the disk.
+        Thread {
+            com.safeweb.browser.policy.StateVault.verifyAndHeal(this)
+        }.apply { isDaemon = true; name = "safeweb-vault" }.start()
+
+        // SafeWeb: every preference change is a change to those copies, and so is leaving the
+        // app. The listeners are held here on purpose: SharedPreferences keeps only a weak
+        // reference, and a collected listener is a change that is never copied.
+        for (name in VAULT_PREF_FILES) {
+            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                com.safeweb.browser.policy.StateVault.requestSave(applicationContext)
+            }
+            getSharedPreferences(name, 0).registerOnSharedPreferenceChangeListener(listener)
+            vaultListeners.add(listener)
+        }
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {
+                com.safeweb.browser.policy.StateVault.flush(applicationContext)
+            }
+            override fun onActivitySaveInstanceState(activity: Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
+
         // SafeWeb: no first-run seeding. Upstream copied a set of default bookmarks into the
         // database the first time the app started; a single-purpose browser starts empty.
         if (buildInfo.buildType == BuildType.DEBUG) {
@@ -139,6 +178,17 @@ class BrowserApp : Application() {
 
     companion object {
         private const val TAG = "BrowserApp"
+
+        /** Every preferences file the app writes a setting into. */
+        private val VAULT_PREF_FILES = listOf(
+            "settings",
+            "com.cookiegames.smartcookie",
+            "ad_block_settings",
+            "developer_settings",
+            "safeweb_downloads",
+            "safeweb-recent",
+            "myPref",
+        )
 
         init {
             AppCompatDelegate.setCompatVectorFromResourcesEnabled(Build.VERSION.SDK_INT == Build.VERSION_CODES.KITKAT)

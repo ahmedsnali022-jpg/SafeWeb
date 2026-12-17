@@ -1,5 +1,6 @@
 package com.cookiegames.smartcookie.download
 
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -478,6 +479,15 @@ class DownloadActivity : AppCompatActivity() {
         launch(uri, record.mime)
     }
 
+    /**
+     * Hands the file to whichever app opens its type.
+     *
+     * Three things had to be true for the tap to work, and none of them were: the intent has to
+     * carry the uri in its ClipData, which is what a viewer actually receives, the chooser has to
+     * carry the read grant itself, and the grant has to be given to each viewer by name, because
+     * a chooser does not pass it on. Without a viewer the tap now says so instead of doing
+     * nothing.
+     */
     private fun launch(uri: Uri, mime: String) {
         val type = mime.takeIf { it.isNotBlank() }
             ?: runCatching { contentResolver.getType(uri) }.getOrNull()
@@ -485,8 +495,25 @@ class DownloadActivity : AppCompatActivity() {
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, type)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            clipData = ClipData.newRawUri("download", uri)
         }
-        runCatching { startActivity(Intent.createChooser(intent, getString(R.string.safeweb_downloads_open))) }
+        val viewers = runCatching { packageManager.queryIntentActivities(intent, 0) }.getOrDefault(emptyList())
+        if (viewers.isEmpty()) {
+            toast(getString(R.string.safeweb_downloads_cant_open))
+            return
+        }
+        for (viewer in viewers) {
+            runCatching {
+                grantUriPermission(
+                    viewer.activityInfo.packageName,
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
+        // Straight to ACTION_VIEW, not through a chooser: the phone then opens it with the app
+        // he set as the default for that type, and only asks when there is no default.
+        runCatching { startActivity(intent) }
             .onFailure { toast(getString(R.string.safeweb_downloads_cant_open)) }
     }
 

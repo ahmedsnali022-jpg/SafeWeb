@@ -64,6 +64,10 @@ object DownloadDestination {
     fun moveToPublic(context: Context, file: File, name: String, mime: String): Uri? =
         runCatching { toPublic(context, file, name, mime) }.getOrNull()
 
+    /** The finished file itself, when it is still in the app folder, or null. */
+    fun fileFor(context: Context, name: String): File? =
+        File(stagingDir(context), name).takeIf { it.isFile }
+
     /** The folder the downloader writes into before anything is moved. */
     fun stagingDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "Downloads").apply { mkdirs() }

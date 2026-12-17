@@ -721,6 +721,9 @@ class LockState private constructor(private val context: Context) {
                 Log.w(TAG, "cannot write lock state to ${file.absolutePath}: ${e.message}")
             }
         }
+        // The password, the counters and the lists also go into the copies that survive a data
+        // clear and a reinstall, alongside the preferences and his block list.
+        StateVault.requestSave(context)
     }
 
     private fun readFile(file: File): Snapshot? {

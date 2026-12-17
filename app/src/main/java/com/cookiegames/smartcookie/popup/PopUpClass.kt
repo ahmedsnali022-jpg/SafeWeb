@@ -73,8 +73,9 @@ class PopUpClass {
     lateinit var allowListModel: AllowListModel
 
     /**
-     * "Block this site": the exact host he is looking at goes on his own block list, the one
-     * Protection shows with a remove row. Not behind the password: it closes a site rather than
+     * "Block this site": the exact host he is looking at goes on his own block list. That list
+     * is shown nowhere and has no way to take an entry back, which is what he asked for: the
+     * block stays, the site does not. Not behind the password: it closes a site rather than
      * opening one. The confirmation says what it will do before it does it.
      */
     private fun blockCurrentSite(activity: BrowserActivity, url: String?, done: () -> Unit) {

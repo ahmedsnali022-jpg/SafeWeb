@@ -21,11 +21,15 @@ import java.util.Locale
  * ads.example.com blocks example.com, and with it every sibling. [add] returns the domain
  * it actually wrote so the confirmation can name it before he agrees.
  *
+ * Nothing shows this list and nothing can take a block off it: he asked for the sites he
+ * closed to be invisible, and for there to be no list that could open one again. The file is
+ * still read at the hard-block point, so every entry still holds.
+ *
  * A file that cannot be read, or a line that makes no sense, must not take the rest of the
- * blocking down with it: every readable line still applies, and [problems] carries the rest
- * so the blocked list can say what it could not use instead of hiding it.
+ * blocking down with it: every readable line still applies, and [problems] carries the rest so
+ * a failure is recorded rather than swallowed.
  */
-class UserBlockList private constructor(private val file: File) {
+class UserBlockList private constructor(private val file: File, private val context: Context) {
 
     class Entry(val domain: String, val added: String)
 
@@ -111,16 +115,6 @@ class UserBlockList private constructor(private val file: File) {
         return domain
     }
 
-    @Synchronized
-    fun remove(domain: String): Boolean {
-        if (!loaded) load()
-        val clean = domain.lowercase().trimEnd('.')
-        if (!hashes.remove(fnv(clean))) return false
-        entries.removeAll { it.domain == clean }
-        write()
-        return true
-    }
-
     private fun write() {
         val body = StringBuilder()
         body.append("# SafeWeb: sites blocked by hand from the shield. One domain per line.\n")
@@ -136,6 +130,9 @@ class UserBlockList private constructor(private val file: File) {
             Log.e(TAG, "user block list not written", e)
             problems.add("تعذر حفظ قائمة الحجب اليدوية: ${e.javaClass.simpleName}")
         }
+        // His own blocks are part of the state the copies carry, so a data clear does not
+        // quietly reopen a site he closed.
+        StateVault.requestSave(context)
     }
 
     companion object {
@@ -149,7 +146,7 @@ class UserBlockList private constructor(private val file: File) {
             instance?.let { return it }
             synchronized(UserBlockList::class.java) {
                 instance?.let { return it }
-                val list = UserBlockList(File(context.applicationContext.filesDir, FILE_NAME))
+                val list = UserBlockList(File(context.applicationContext.filesDir, FILE_NAME), context.applicationContext)
                 list.load()
                 instance = list
                 return list
