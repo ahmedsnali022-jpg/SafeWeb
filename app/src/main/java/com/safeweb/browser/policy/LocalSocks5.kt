@@ -159,16 +159,17 @@ class LocalSocks5(
 
             val upstream = Socket()
             try {
-                // A socket that the platform did not protect goes back into the tunnel and loops:
-                // the dial then hangs until the timeout with no explanation. Refusing it here is
-                // the difference between a dead connection and a dead phone.
-                if (!protect(upstream)) {
-                    log("protect FAILED for $name:$targetPort, refusing")
-                    Log.w(TAG, "cannot protect the upstream socket; refusing $name:$targetPort")
-                    reply(output, 0x01)
-                    try { upstream.close() } catch (inner: Exception) { }
-                    return
-                }
+                // Protect first, before the socket is bound or connected: that is the only order
+                // in which the platform can bind it to the underlying network.
+                //
+                // A false here is not fatal, and that is deliberate. SafeWeb is excluded from its
+                // own tunnel (addDisallowedApplication), so the app's sockets are already outside
+                // the VPN by UID and the platform refuses to protect a socket it is not carrying.
+                // His log on build 287 shows exactly that: protect=false on every dial while the
+                // listener received every connection. Refusing the dial on a false is what turned
+                // that into a dead phone, so the result is recorded and the dial goes ahead.
+                val protected = protect(upstream)
+                log("dial $name:$targetPort protect=$protected")
                 connectBounded(upstream, name, targetPort, DIAL_TIMEOUT_MS)
             } catch (e: Exception) {
                 log("dial FAILED $name:$targetPort ${e.javaClass.simpleName}: ${e.message}")
@@ -207,11 +208,9 @@ class LocalSocks5(
         )
         output.flush()
         val upstream = java.net.DatagramSocket()
-        if (!protect(upstream)) {
-            Log.w(TAG, "cannot protect the DNS socket; every lookup would loop back into the tunnel")
-            try { upstream.close() } catch (e: Exception) { }
-            return
-        }
+        // Same reasoning as the TCP dial: protected when the platform allows it, and not fatal
+        // when it does not, because the app is excluded from its own tunnel.
+        log("dns socket protect=${protect(upstream)}")
         val buffer = ByteArray(4096)
         var firstDatagram = false
         relay.soTimeout = 60_000
