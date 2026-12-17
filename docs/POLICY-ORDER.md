@@ -209,25 +209,14 @@ encrypted file outside app data whose name is derived from the device identifier
 Clear storage the app finds it, checks the tag and restores before the first screen. Any
 failure comes up locked rather than open.
 
-## The phone-wide filter, and what it costs him
+## The phone-wide filter is out (16 December 2026)
 
-Route B is a full tunnel. hev-socks5-tunnel turns flows into SOCKS5 requests, `LocalSocks5`
-answers them and refuses a blocked name with "not allowed by ruleset", so the failure is
-immediate. The hostname arrives per connection, which is why the filter holds whatever the
-app's resolver did.
+The local VPN filter was removed at his request: with it on, his connection was too slow to use.
+What went with it: the VpnService, the in-process SOCKS relay, the DNS packet handling, the native
+tunnel library, the tunnel log and the card on Protection. What stays is the browser, which is where
+the same tables are enforced: default deny, the password gate, the countdown, the block classes,
+downloads, and the allowlist and hard-block tables themselves, unchanged.
 
-Two costs, written down so they are not discovered:
-
-- **UDP 443 is refused.** That is what forces a browser onto TCP, where the name is readable in
-  the CONNECT request. A client that does not fall back to TCP fails rather than passes. In
-  practice that is browsers and most apps; a game or a video call that is QUIC-only over UDP
-  will not work while the filter is on.
-- **The watchdog gives up after one restart.** If the native side stops answering twice in a
-  row, the service stops and records "off: could not start". From his side that means: the
-  status row says the filter is off, and before lockdown the phone works normally (fail-open),
-  after lockdown the phone has no network until the service comes back. The status row is the
-  only thing that tells him which of those he is in, which is why it sits at the top of
-  Protection.
 
 ## Waiting is gone
 

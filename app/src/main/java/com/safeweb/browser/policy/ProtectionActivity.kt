@@ -80,7 +80,6 @@ class ProtectionActivity : AppCompatActivity() {
         tableCard()
         downloadsCard()
         passwordSection()
-        vpnSection()
         waitingRow()
         blockedSection()
         allowedSection()
@@ -133,13 +132,6 @@ class ProtectionActivity : AppCompatActivity() {
                     append("\n\n")
                     append(EngineStats.summary())
                     append("\n\n")
-                    // this@ProtectionActivity, not this: inside buildString the receiver is the
-                    // StringBuilder.
-                    append("Tunnel: ").append(SafeWebVpnService.state(this@ProtectionActivity))
-                    SafeWebVpnService.failureReason(this@ProtectionActivity)?.let {
-                        append(" (").append(it).append(")")
-                    }
-                    append("\n\n")
                     append(getString(R.string.prot_ad_engine, AdBlock.failures))
                     append('\n')
                     append(AdBlock.heapSummary())
@@ -183,108 +175,9 @@ class ProtectionActivity : AppCompatActivity() {
         return column
     }
 
-    /**
-     * The phone-wide filter, first thing on the screen: if it is off he should not have to go
-     * looking for the reason.
-     */
-    private fun vpnSection() {
-        val card = card()
-        val state = SafeWebVpnService.state(this)
-        // The reason is on the row, not only in the summary: a switch that says "could not start"
-        // and nothing else is the state this row was in on his phone for hours.
-        val reason = SafeWebVpnService.failureReason(this)
-        val stateText = (when (state) {
-            SafeWebVpnService.STATE_ON -> getString(R.string.safeweb_vpn_state_on)
-            SafeWebVpnService.STATE_REPLACED -> getString(R.string.safeweb_vpn_state_replaced)
-            SafeWebVpnService.STATE_FAILED -> getString(R.string.safeweb_vpn_state_failed)
-            else -> getString(R.string.safeweb_vpn_state_off)
-        }) + if (state == SafeWebVpnService.STATE_FAILED && !reason.isNullOrBlank()) "\n$reason" else ""
-        card.addView(
-            row(getString(R.string.safeweb_vpn_row), stateText) {
-                // Every branch says something on screen. A tap that does nothing cannot be
-                // diagnosed from a screenshot, and this row failed that way once already.
-                try {
-                    if (state == SafeWebVpnService.STATE_ON ||
-                        state == SafeWebVpnService.STATE_REPLACED ||
-                        state == SafeWebVpnService.STATE_FAILED
-                    ) {
-                        // Turning the phone-wide filter off is the one action on this screen that
-                        // must cost the password: without it the switch that closes every app's
-                        // route is also the way around the password. A wrong or cancelled entry
-                        // leaves the tunnel exactly as it was.
-                        askPassword {
-                            SafeWebVpnService.stop(this)
-                            toast(getString(R.string.safeweb_vpn_stopped))
-                            recreate()
-                        }
-                        return@row
-                    }
-                    val prepare = android.net.VpnService.prepare(this)
-                    if (prepare != null) {
-                        toast(getString(R.string.safeweb_vpn_asking))
-                        startActivityForResult(prepare, VPN_REQUEST)
-                    } else {
-                        toast(getString(R.string.safeweb_vpn_starting))
-                        SafeWebVpnService.start(this)
-                        recreate()
-                    }
-                } catch (t: Throwable) {
-                    toast(getString(R.string.safeweb_vpn_failed, t.javaClass.simpleName))
-                }
-            }
-        )
-        // The evidence, where he can reach it while the phone is offline: a plain text screen he
-        // can screenshot or copy, written by the tunnel itself.
-        card.addView(row(getString(R.string.safeweb_tunnel_log_row), getString(R.string.safeweb_tunnel_log_detail)) {
-            showTunnelLog()
-        })
-        card.addView(
-            TextView(this).apply {
-                text = getString(R.string.safeweb_vpn_detail)
-                setPadding(0, 0, 0, 24)
-            }
-        )
-        root.addView(card)
-    }
 
-    private companion object {
-        const val VPN_REQUEST = 4201
-    }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == VPN_REQUEST && resultCode == RESULT_OK) {
-            SafeWebVpnService.start(this)
-            recreate()
-        }
-    }
 
-    /** The tunnel's own log, as a scrollable text he can screenshot or copy. */
-    private fun showTunnelLog() {
-        val text = TunnelLog.read(this).ifBlank { getString(R.string.safeweb_tunnel_log_empty) }
-        val view = TextView(this).apply {
-            this.text = text
-            textSize = 11f
-            typeface = android.graphics.Typeface.MONOSPACE
-            setTextIsSelectable(true)
-            setPadding(24, 24, 24, 24)
-        }
-        val scroll = android.widget.ScrollView(this).apply { addView(view) }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.safeweb_tunnel_log_title)
-            .setView(scroll)
-            .setPositiveButton(R.string.safeweb_tunnel_log_copy) { _, _ ->
-                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SafeWeb tunnel log", text))
-                toast(getString(R.string.safeweb_tunnel_log_copied))
-            }
-            .setNeutralButton(R.string.safeweb_tunnel_log_clear) { _, _ ->
-                TunnelLog.clear(this)
-                toast(getString(R.string.safeweb_tunnel_log_cleared))
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
 
     private fun passwordSection() {
         val card = card()
