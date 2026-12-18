@@ -27,11 +27,11 @@ Shipped binaries (entries = bytes / 8):
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
-  hard-block-h64.bin         1,877,443 entries      15,019,544 B
+  hard-block-h64.bin         1,879,582 entries      15,036,656 B
   name-rule-allow-h64.bin     19 entries         152 B
-  safe-domains-h64.bin      837,837 entries        6,702,696 B
+  safe-domains-h64.bin      837,836 entries        6,702,688 B
   shared-hosting-h64.bin    4,958 entries      39,664 B
-  total                                   23,821,256 B
+  total                                   23,838,360 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -366,14 +366,14 @@ sha256:
   95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e   145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  a2d88b9186bb31107a3ff940742c9f0ac86c047e358dd3a7a968b88c8c68eccb   15019544  tables/hard-block-h64.bin
+  b96d873f2f42d8cb78b8dee7f92798a8b6f1e3486ab5044c48652f034b05de3f   15036656  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
   4177512b147a10679cae6fd916f319164391c767207f1917f3567af1229dc85f   383664  tables/known-h64.bin
   7d5df1150400fd06a4f857ea8623c3ee9387788954718c3d50ead77a6dcc20e2   152  tables/name-rule-allow-h64.bin
   a8ee427441ba29259fc2a48056e30d06cde23f591b0c316a654e8264913aef9c        1034  tables/name-rule-allow-stats.json
   b1d286536c7731296f6b3c46aa96c0d71cf79df3ff9dcf981d872a9149f5eb3c         342  tables/name-rule-allow.txt
-  b0b7f30f7fd2df8db11397c0f21d668cd5bd7305c54992ee9af1dacdc2abf054   6702696  tables/safe-domains-h64.bin
-  d24c6f7af11e6364cb5a0fc115ab1a4dcc829e27cf88e6b4b15522b258645496   24704  tables/safe-domains-stats.json
+  0a8865019750dabb381e5fc465c3734ab2f52e5b0e2e5c24e73eb822e7a6f245   6702688  tables/safe-domains-h64.bin
+  f3715a9ec397635614a67533ec676a351051b9563bb15e6eb32ab407cb7bca85   24704  tables/safe-domains-stats.json
   277f5e4067d2fe5d96694d571830e3a8671254cc0a37e131d62e2bf615a94fa5   39664  tables/shared-hosting-h64.bin
   6922680501ca20aef21abd9c6edf0d42d5540b20005cdaedb36e4286b91ceba3        1045  tables/shared-hosting-stats.json
   80705284625524b53ad8d455f7e97917e550f8c0d18b4198115eac03e0d3d1ed       73266  tables/shared-hosting.txt
@@ -424,3 +424,7 @@ safe-domains 837,836 -> 837,837 entries.
 Harvest pass (onion and i2p closed by name): 2 domains added to the hard block (1,877,437 -> 1,877,439 entries).
 
 Harvest pass (DoH endpoints): 4 domains added to the hard block (1,877,439 -> 1,877,443 entries).
+
+Harvest pass (school-proxy harvest 2026-12-18): 2,139 domains added to the hard block (1,877,443 -> 1,879,582 entries).
+
+Allowlist: dpdns.org removed (837,837 -> 837,836 entries) so the family row closes it as a page like the other free-name providers.

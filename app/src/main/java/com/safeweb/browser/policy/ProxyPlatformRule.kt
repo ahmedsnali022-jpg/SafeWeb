@@ -106,6 +106,9 @@ object ProxyPlatformRule {
         "base44.app",
         // bolt.host hands out names and carried a proxy front (ai-proxy-manager-web-uekw.bolt.host).
         "bolt.host",
+        // From the 2026-12-18 harvest: a free DDNS provider with 34 deployments under it, on no
+        // other list, so every page under it opened. Its own row closes the whole family.
+        "dpdns.org",
     )
 
     /**
