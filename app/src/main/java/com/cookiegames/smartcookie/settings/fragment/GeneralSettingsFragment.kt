@@ -202,6 +202,12 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
                 onCheckChange = { userPreferences.hideUrlBarOnScroll = it }
         )
 
+        switchPreference(
+                preference = SETTINGS_DESKTOP_DEFAULT,
+                isChecked = userPreferences.desktopModeDefault,
+                onCheckChange = { userPreferences.desktopModeDefault = it }
+        )
+
     }
 
     // ---- the rows this screen shows -------------------------------------------------
@@ -809,6 +815,7 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_START_PAGE = "start_page"
         private const val SETTINGS_START_BACKGROUND = "start_page_background"
         private const val SETTINGS_HIDE_URL_BAR = "hideUrlBarOnScroll"
+        private const val SETTINGS_DESKTOP_DEFAULT = "desktop_mode_default"
         private const val REQUEST_START_BACKGROUND = 4401
         private const val SETTINGS_ALL_TABS = "load_tabs"
         private const val SETTINGS_TRANSLATE = "translate"

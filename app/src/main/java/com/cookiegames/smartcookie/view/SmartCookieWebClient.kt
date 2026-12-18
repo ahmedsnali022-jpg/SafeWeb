@@ -407,6 +407,12 @@ class SmartCookieWebClient(
         // Again once the page settles: a page that builds itself in pieces has no head to
         // append to at the first call, and the script refuses to add a second copy.
         injectCosmetic(view)
+        // A desktop page laid out for a phone-width viewport is unreadable, so the viewport is
+        // widened to a desktop width and the page is left to scroll and zoom like one. The
+        // script is idempotent, so a page that finishes more than once is not widened twice.
+        if (smartCookieView.toggleDesktop) {
+            view.evaluateJavascript(setWidenView.provideJs(activity), null)
+        }
         recordTiming(view, url)
         // SafeWeb: the word filter. The visible text is read once the page has loaded, matched
         // against the bundled list and the user's own words, and a hit closes the page with the
@@ -624,9 +630,6 @@ class SmartCookieWebClient(
 
     override fun onLoadResource(view: WebView?, url: String?) {
         //TODO: explore whether this fixes patchy js load on cached reload
-        if(smartCookieView.toggleDesktop){
-            view?.evaluateJavascript(setWidenView.provideJs(activity), null)
-        }
         if(userPreferences.cookieBlockEnabled){
             view?.evaluateJavascript(cookieBlock.provideJs(activity), null)
         }
@@ -1044,6 +1047,10 @@ class SmartCookieWebClient(
         shouldOverrideLoading(view, url) || super.shouldOverrideUrlLoading(view, url)
 
     private fun shouldOverrideLoading(view: WebView, url: String): Boolean {
+        // The site may be one he set to desktop mode, and the user agent has to be right before
+        // the request leaves or the site answers with its phone page.
+        smartCookieView.applyUserAgent(url)
+
         // SafeWeb block-page links (password, countdown, AI, back). These never load.
         if (handleSafeWebUrl(view, url)) {
             return true

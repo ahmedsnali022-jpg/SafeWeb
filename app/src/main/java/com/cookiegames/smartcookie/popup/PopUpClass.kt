@@ -206,6 +206,15 @@ class PopUpClass {
                 MenuDividerClass(),
                 MenuItemClass("find_in_page", R.string.action_find, R.drawable.ic_search, true),
                 MenuItemClass("copy_link", R.string.dialog_copy_link, R.drawable.ic_content_copy_black, true),
+                // The title carries the state, because a menu item that only says "Desktop mode"
+                // leaves him guessing whether the page he is looking at is already desktop.
+                MenuItemClass(
+                        "desktop_mode",
+                        if (currentView?.toggleDesktop == true) R.string.safeweb_menu_desktop_on
+                        else R.string.safeweb_menu_desktop_off,
+                        R.drawable.ic_action_desktop,
+                        currentUrl?.isSpecialUrl() == false
+                ),
                 MenuItemClass("block_site", R.string.safeweb_menu_block_site, R.drawable.ic_block, true),
                 MenuDividerClass(),
                 MenuItemClass("add_to_homepage", R.string.action_add_to_homescreen, R.drawable.ic_round_smartphone, true),
@@ -268,6 +277,13 @@ class PopUpClass {
                     }
                 }
                 "block_site" -> blockCurrentSite(activity, currentUrl) { currentView?.reload() }
+                "desktop_mode" -> {
+                    val nowOn = currentView?.toggleDesktopMode() == true
+                    activity.snackbar(
+                            if (nowOn) R.string.safeweb_menu_desktop_on
+                            else R.string.safeweb_desktop_off_toast
+                    )
+                }
                 "add_to_homepage" -> {
                     if (currentView != null
                             && currentView.url.isNotBlank()

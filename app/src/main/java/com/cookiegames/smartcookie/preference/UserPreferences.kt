@@ -200,6 +200,12 @@ class UserPreferences @Inject constructor(
     /** Hide the strip while the page scrolls down, and bring it back on the first scroll up. */
     var hideUrlBarOnScroll by preferences.booleanPreference(HIDE_URL_BAR, true)
 
+    /**
+     * Desktop mode for pages that have no choice of their own. A site he switched on or off
+     * keeps his answer; this only decides the rest.
+     */
+    var desktopModeDefault by preferences.booleanPreference(DESKTOP_MODE_DEFAULT, false)
+
     /** Start page: ours, or ours with nothing on it. Never a third-party page. */
     var startPageBlank by preferences.booleanPreference(START_PAGE_BLANK, false)
 
@@ -521,4 +527,5 @@ private const val STACK_FROM_BOTTOM = "stackFromBottom"
 private const val DRAWER_OFFSET = "drawerOffset"
 private const val APP_LANGUAGE = "appLanguage"
 private const val HIDE_URL_BAR = "hideUrlBarOnScroll"
+private const val DESKTOP_MODE_DEFAULT = "desktopModeDefault"
 private const val START_PAGE_BLANK = "startPageBlank"

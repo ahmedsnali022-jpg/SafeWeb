@@ -655,6 +655,11 @@
     <string name="safeweb_review_shorten">Wait one hour instead</string>
     <string name="safeweb_review_shorten_note">The password shortens the wait on this site to one hour. It can be done once for a site, and the site stays closed until the hour is up.</string>
     <string name="safeweb_menu_block_site">Block this site</string>
+    <string name="safeweb_menu_desktop_off">Desktop mode</string>
+    <string name="safeweb_menu_desktop_on">Desktop mode is on for this site</string>
+    <string name="safeweb_desktop_off_toast">Desktop mode is off for this site</string>
+    <string name="safeweb_desktop_default">Desktop mode for new pages</string>
+    <string name="safeweb_desktop_default_summary">Pages open as desktop pages until you turn it off for a site.</string>
     <string name="safeweb_menu_block_message">%1$s goes on your own block list: it will not open on this phone, and it will not load inside other pages either. You can remove it later from Protection. The block page itself cannot undo it.</string>
     <string name="safeweb_menu_block_confirm">Block it</string>
     <string name="safeweb_menu_block_done">%1$s is blocked.</string>

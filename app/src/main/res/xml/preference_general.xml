@@ -41,4 +41,10 @@
         android:key="hideUrlBarOnScroll"
         android:singleLineTitle="false"
         android:title="@string/safeweb_hide_url_bar" />
+
+    <SwitchPreference
+        android:key="desktop_mode_default"
+        android:singleLineTitle="false"
+        android:summary="@string/safeweb_desktop_default_summary"
+        android:title="@string/safeweb_desktop_default" />
 </androidx.preference.PreferenceScreen>

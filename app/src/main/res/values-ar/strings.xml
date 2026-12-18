@@ -540,6 +540,11 @@
     <string name="safeweb_review_shorten">استنى ساعة بدل المدة</string>
     <string name="safeweb_review_shorten_note">كلمة السر بتقصّر انتظار الموقع ده لساعة. بتتعمل مرة واحدة للموقع، والموقع بيفضل مقفول لحد ما الساعة تخلص.</string>
     <string name="safeweb_menu_block_site">احجب الموقع ده</string>
+    <string name="safeweb_menu_desktop_off">نسخة الكمبيوتر</string>
+    <string name="safeweb_menu_desktop_on">نسخة الكمبيوتر شغالة على الموقع ده</string>
+    <string name="safeweb_desktop_off_toast">نسخة الكمبيوتر اتقفلت للموقع ده</string>
+    <string name="safeweb_desktop_default">نسخة الكمبيوتر لكل الصفحات</string>
+    <string name="safeweb_desktop_default_summary">الصفحات تفتح بنسخة الكمبيوتر لحد ما تقفلها لموقع معين.</string>
     <string name="safeweb_menu_block_message">%1$s هايتسجل في قائمة الحجب بتاعتك: مش هيفتح على الموبايل ده، ومش هيتحمّل جوه صفحات تانية كمان. تقدر تشيله بعدين من شاشة الحماية. صفحة الحجب نفسها مش بتلغي الحجب.</string>
     <string name="safeweb_menu_block_confirm">احجبه</string>
     <string name="safeweb_menu_block_done">%1$s اتحجب.</string>

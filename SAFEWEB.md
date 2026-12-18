@@ -61,8 +61,18 @@ file and a per-site opt-out.
 
 ## Pop-ups
 
-Pop-ups are refused. `setSupportMultipleWindows(false)` and
-`javaScriptCanOpenWindowsAutomatically=false` mean a page cannot open a window on
-its own, `onCreateWindow` returns false, and the settings toggle is shown disabled.
-A link the user taps that carries `target=_blank` navigates in the tab he is
-already on, so a deliberate tap is not swallowed.
+A page cannot open a window on its own: `javaScriptCanOpenWindowsAutomatically=false`,
+so `window.open()` without a tap is dropped. A window the user's own tap asked for is
+turned into an ordinary tab through the presenter, so the address bar, the tab list,
+back and the policy on what may load all work as they do anywhere else. Five windows per
+tab is the cap; a page that wants more is not signing anybody in.
+
+## Desktop mode
+
+Per site, from the page menu: the item reads "Desktop mode" or "Desktop mode is on for
+this site", and tapping it switches the tab's user agent to a desktop one, writes the
+choice against that site and reloads the page in place. `DesktopMode.kt` holds the
+choice; the desktop agent copies the WebView's own Chrome version instead of a frozen
+string. The site key folds a leading `www.` and nothing else. A page that has no choice
+of its own follows the default at the end of the Browser settings page, which is off
+until he turns it on.

@@ -4,6 +4,7 @@
 
 package com.cookiegames.smartcookie.view
 
+import com.safeweb.browser.desktop.DesktopMode
 import com.safeweb.browser.policy.WebDarkMode
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -30,7 +31,6 @@ import androidx.collection.ArrayMap
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.cookiegames.smartcookie.DeviceCapabilities
-import com.cookiegames.smartcookie.constant.DESKTOP_USER_AGENT
 import com.cookiegames.smartcookie.controller.UIController
 import com.cookiegames.smartcookie.di.DatabaseScheduler
 import com.cookiegames.smartcookie.di.MainScheduler
@@ -116,7 +116,15 @@ class SmartCookieView(
      */
     var invertPage = false
         private set
-    var toggleDesktop = false
+    /**
+     * True when the page on screen is in desktop mode. Read from the per-site choice rather than
+     * kept as a flag of its own, so the wide-viewport script and the menu item cannot disagree
+     * about which mode the page is in.
+     */
+    val toggleDesktop: Boolean
+        get() = DesktopMode.isOn(
+            activity, DesktopMode.siteKeyOf(webView?.url), userPreferences.desktopModeDefault
+        )
     private val webViewHandler = WebViewHandler(this)
 
     /**
@@ -450,24 +458,48 @@ class SmartCookieView(
     }
 
     /**
-     * This method is used to toggle the user agent between desktop and the current preference of
-     * the user.
+     * Flips this site's desktop choice, applies it to the tab and reloads the page in place.
+     *
+     * In place, because the page he is looking at is the page he asked to see as a desktop page;
+     * a new tab would leave the old one behind and lose where he was. Returns the new state, so
+     * the menu can say what the site is now.
      */
-    fun toggleDesktopUA() {
-        if (!toggleDesktop) {
-            webView?.settings?.userAgentString = DESKTOP_USER_AGENT
-        } else {
-            setUserAgentForPreference(userPreferences)
-        }
-
-        toggleDesktop = !toggleDesktop
+    fun toggleDesktopMode(): Boolean {
+        val url = webView?.url ?: return false
+        val key = DesktopMode.siteKeyOf(url) ?: return false
+        val on = !DesktopMode.isOn(activity, key, userPreferences.desktopModeDefault)
+        DesktopMode.set(activity, key, on)
+        applyUserAgent(url)
+        webView?.reload()
+        return on
     }
 
     /**
-     * This method sets the user agent of the current tab based on the user's preference
+     * Sets the user agent the next request from this tab carries for [url]: a desktop one when
+     * the site is in desktop mode, and the user's own choice of phone user agent otherwise.
+     *
+     * The `; wv` token is dropped from the phone agent here as well as at page start, because a
+     * site that sees it knows it is being read inside an app and some of them refuse to sign
+     * anyone in.
+     */
+    fun applyUserAgent(url: String?) {
+        val view = webView ?: return
+        val desktop = DesktopMode.isOn(
+            activity, DesktopMode.siteKeyOf(url), userPreferences.desktopModeDefault
+        )
+        view.settings.userAgentString = if (desktop) {
+            DesktopMode.desktopUserAgent(activity)
+        } else {
+            userPreferences.userAgent(activity.application).replace("; wv", "")
+        }
+    }
+
+    /**
+     * This method sets the user agent of the current tab: the site's own desktop choice when it
+     * has one, and the user's preference otherwise.
      */
     private fun setUserAgentForPreference(userPreferences: UserPreferences) {
-        webView?.settings?.userAgentString = userPreferences.userAgent(activity.application)
+        applyUserAgent(webView?.url)
     }
 
     /**
@@ -828,6 +860,11 @@ class SmartCookieView(
         if (!proxyUtils.isProxyReady(activity)) {
             return
         }
+
+        // Before the request goes out: this site may be one he set to desktop mode, and the
+        // user agent has to be right on the first request or the site answers with its phone
+        // page and the mode only takes effect on a reload he did not ask for.
+        applyUserAgent(url)
 
         if (refuseNavigation(url) { webView?.loadUrl(url, requestHeaders) }) {
             return
