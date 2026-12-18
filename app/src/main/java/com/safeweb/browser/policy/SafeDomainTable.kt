@@ -213,7 +213,7 @@ class BrowserPolicy(
     fun isRandomChat(host: String): Boolean = randomChat?.matches(host) == true
 
     /** The no-exception tables, checked on every single request. */
-    fun hardBlocked(host: String): Boolean = hardBlock.any { it.matches(host) }
+    fun hardBlocked(host: String): Boolean = isAddressHost(host) || hardBlock.any { it.matches(host) }
 
     /**
      * Order matters:
@@ -361,4 +361,37 @@ object AdultNameRule {
         }
         return null
     }
+}
+
+/**
+ * A bare IP address, IPv4 or IPv6.
+ *
+ * No table can hold one: every list here is a list of names, and a proxy on a bare address never
+ * has a name to be listed. It is refused for good rather than sent down the unlisted-site path,
+ * because that path offers the countdown he set for himself, and an address that never resolved a
+ * name is exactly what a rotating proxy farm looks like. Cheap on purpose: this runs on every
+ * request, so the first character that cannot be in an address ends the question.
+ */
+internal fun isAddressHost(host: String): Boolean {
+    var h = host.trim()
+    if (h.startsWith("[")) h = h.removePrefix("[").removeSuffix("]")
+    if (h.isEmpty()) return false
+    if (h.contains(':')) return true
+    var groups = 0
+    var digits = 0
+    for (c in h) {
+        when {
+            c == '.' -> {
+                if (digits == 0) return false
+                groups++
+                digits = 0
+            }
+            c in '0'..'9' -> {
+                digits++
+                if (digits > 3) return false
+            }
+            else -> return false
+        }
+    }
+    return groups == 3 && digits in 1..3
 }

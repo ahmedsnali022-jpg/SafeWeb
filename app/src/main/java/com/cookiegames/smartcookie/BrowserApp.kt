@@ -102,6 +102,11 @@ class BrowserApp : Application() {
             com.safeweb.browser.policy.DomainPolicy.load(applicationContext)
         }.apply { isDaemon = true; name = "safeweb-policy" }.start()
 
+        // SafeWeb: a service worker fetches outside the WebView client, so the same gate is
+        // attached to that path too. Without it a page on an allowed site could register a
+        // worker that fetches a blocked host and serves the answer back, from its cache as well.
+        runCatching { com.safeweb.browser.policy.ServiceWorkerGate.install(this) }
+
         applicationComponent = DaggerAppComponent.builder()
                 .application(this)
                 .buildInfo(createBuildInfo())

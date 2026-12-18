@@ -105,6 +105,28 @@ class PolicyTest {
     }
 
     /**
+     * A bare address is not a site any table can vouch for, and the unlisted-site path would hand
+     * it the countdown he set for himself. It is refused for good instead, page and subresource
+     * alike, because a proxy on a rotating address is exactly what that countdown would open.
+     */
+    @Test
+    fun aBareAddressIsRefusedForGood() {
+        val p = policy()
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("185.199.108.153"))
+        assertEquals(NavBlockReason.HARD_BLOCKED, p.navigationDecision("[2001:db8::1]"))
+        assertEquals(Decision.BLOCK, p.decide("185.199.108.153", isTopLevel = false))
+        assertEquals(Decision.BLOCK, p.decide("2001:db8::1", isTopLevel = true))
+        // A name that happens to start with digits is still a name, and follows the tables.
+        assertEquals(NavBlockReason.NOT_LISTED, p.navigationDecision("123host.example"))
+        assertTrue(isAddressHost("10.0.0.1"))
+        assertTrue(isAddressHost("2001:db8::1"))
+        assertFalse(isAddressHost("10.0.0"))
+        assertFalse(isAddressHost("example.com"))
+        assertFalse(isAddressHost("1.2.3.4.example.com"))
+        assertFalse(isAddressHost(""))
+    }
+
+    /**
      * Pinterest's own CDN carries every script tag and every image on its sign-in page, so the
      * host is vetted the way youtube's asset hosts are. Without this row the page arrives as
      * HTML with no code on it and no button on it does anything, which is what he reported on
