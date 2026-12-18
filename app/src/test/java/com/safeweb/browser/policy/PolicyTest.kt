@@ -104,6 +104,21 @@ class PolicyTest {
         assertEquals(Decision.BLOCK, p.decide("random-nothing-abc123.com", isTopLevel = true))
     }
 
+    /**
+     * Pinterest's own CDN carries every script tag and every image on its sign-in page, so the
+     * host is vetted the way youtube's asset hosts are. Without this row the page arrives as
+     * HTML with no code on it and no button on it does anything, which is what he reported on
+     * 2026-12-17 and again on 2026-12-18.
+     */
+    @Test
+    fun pinterestCdnIsVettedSoItsCodeLoads() {
+        val p = policy()
+        assertTrue(p.explicitlyAllowed("s.pinimg.com", false))
+        assertTrue(p.explicitlyAllowed("i.pinimg.com", false))
+        assertEquals(Decision.ALLOW, p.decide("s.pinimg.com", isTopLevel = false))
+        assertEquals(NavBlockReason.NONE, p.navigationDecision("pinterest.com"))
+    }
+
     // ---- SafeSearch ----------------------------------------------------------------
 
     @Test

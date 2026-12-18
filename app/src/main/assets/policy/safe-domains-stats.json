@@ -1,9 +1,9 @@
 {
  "table": "safe-domains",
- "built": "2026-12-15T10:40:00Z",
- "entries": 837836,
- "bytes": 6702688,
- "sha256": "70a443835f4b5c51cfa00fcbad9037efe639d5464c8455f197bda4586dcf1170",
+ "built": "2026-12-18T16:45:00Z",
+ "entries": 837837,
+ "bytes": 6702696,
+ "sha256": "b0b7f30f7fd2df8db11397c0f21d668cd5bd7305c54992ee9af1dacdc2abf054",
  "split": {
   "institutional_by_namespace": {
    "education": 9686,
@@ -305,8 +305,10 @@
   }
  ],
  "explicit_additions": [
-  "pinterest.com"
+  "pinterest.com",
+  "pinimg.com"
  ],
+ "explicit_additions_note": "pinimg.com added 2026-12-18: Pinterest's own CDN. Every script tag and every image on www.pinterest.com/login/ comes from s.pinimg.com and i.pinimg.com, so the sign-in page arrived with no JavaScript at all. It gets the same treatment youtube's asset hosts get: not a site to browse, only the files a page the tables already allow needs in order to work.",
  "named_additions": [
   "apkpure.com",
   "apkmirror.com",
