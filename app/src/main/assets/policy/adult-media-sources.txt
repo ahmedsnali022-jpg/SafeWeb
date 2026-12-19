@@ -1,0 +1,33 @@
+Adult media, ad and tracker hosts, with the page each was seen on (2026-12-19)
+
+These are not sites. They are the hosts the blocked adult sites serve their pictures, previews
+and ads from, harvested by fetching each site's own home page and reading the hosts it references.
+The table is a hash list and cannot carry a note per row, so the provenance lives here.
+
+Two things worth knowing about the list:
+- The big media CDNs were already in the hard block before this pass (phncdn.com, phprcdn.com,
+  xhcdn.com, xvideos-cdn.com, xnxx-cdn.com, ypncdn.com, dditscdn.com, hellcdn.net, xcdnpro.com,
+  icfcdn.com, cdntrex.com, nv7s.com, g2fame.com, fhgte.com, servitubes.com, sb-cd.com,
+  highwebmedia.com, mmcdn.com, doppiocdn.com, ahcdn.com, aylo.com). What was missing was one
+  site's own CDN and the ad networks the pages pull from.
+- Names that did not resolve in DNS were not added, and no name went in on recollection alone.
+  jasmin-cdn.com, livejasmin-cdn.com, xncdn.com and xvcdn.com were checked and left out.
+
+domain                     seen on                        what it is
+rdtcdn.com                 redtube.com (380 refs)         redtube's own CDN: ei., ei-ph., cdn-docs.
+trafficjunky.com           pornhub, redtube, youporn      ad network on all three
+trafficjunky.net           pornhub.com                    the same network's image host
+trafficfactory.com         xvideos.com, xnxx.com          ad network
+zline0.com                 xvideos.com, xnxx.com          ad/tracker host (s.zline0.com)
+anycash.com                hellporno.com                  ad network
+bannerator.com             porn300.com                    ad network (lnkxt.)
+trfpump.com                porn300.com                    ad network
+payrthesekencerpt.com      hclips.com, upornia.com        rotating tracker
+pytabujofobubi.com         xhamster.com, xhamster.desi    rotating tracker
+fygonotabozyju.com         xhamster.desi                  rotating tracker (cdn.)
+lelylakybyhawu.com         xhamster.desi                  rotating tracker (pxl-eu.)
+hepelu.my                  drtuber.com                    rotating tracker (t.)
+clubelitechat.com          livejasmin.com                 cam offer host
+cam4radio.com              cam4.com                       audio/offer host
+feeliate.com               livejasmin.com                 offer host (offers.)
+bestsafefast.com           hclips.com                     redirect/tracker (tds.)

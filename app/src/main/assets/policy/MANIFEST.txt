@@ -27,11 +27,11 @@ Shipped binaries (entries = bytes / 8):
   adult-suspect-h64.bin         3,650 entries         29,200 B
   arab-cctl-h64.bin                22 entries            176 B
   essentials-h64.bin           18,134 entries        145,072 B
-  hard-block-h64.bin         1,879,582 entries      15,036,656 B
+  hard-block-h64.bin         1,879,599 entries      15,036,792 B
   name-rule-allow-h64.bin     19 entries         152 B
   safe-domains-h64.bin      837,836 entries        6,702,688 B
   shared-hosting-h64.bin    4,958 entries      39,664 B
-  total                                   23,838,360 B
+  total                                   23,838,496 B
 
 The hard block carries the adult union minus the suspect tier, so adult domains
 are blocked as subresources too. adult-confirmed (879) is in the
@@ -366,7 +366,7 @@ sha256:
   95bf42ecf755ab66a96a5bdffb8a384cd261fca20f708fd8b3aecab662d2976e   145072  tables/essentials-h64.bin
   eba74beed37bc6a75b6124dbb6eda42ab1619027b68ca7839576f10b49496029      108857  tables/essentials-stats.json
   eb56e072dd23dec83fb6ae04b78e9e2fc047cedb7605c99956a5c78edd6a24ee      313670  tables/essentials.txt
-  b96d873f2f42d8cb78b8dee7f92798a8b6f1e3486ab5044c48652f034b05de3f   15036656  tables/hard-block-h64.bin
+  1a9726ff1218f98ac898453e4bdbd0fb009ef855d9bf4c5ff47ed6e5c9edad05   15036792  tables/hard-block-h64.bin
   18696aa2792b28d84727645e404a2341b8d7af9f762dc82b947ca0d80b5833e0         810  tables/hard-block-stats.json
   4177512b147a10679cae6fd916f319164391c767207f1917f3567af1229dc85f   383664  tables/known-h64.bin
   7d5df1150400fd06a4f857ea8623c3ee9387788954718c3d50ead77a6dcc20e2   152  tables/name-rule-allow-h64.bin
@@ -428,3 +428,5 @@ Harvest pass (DoH endpoints): 4 domains added to the hard block (1,877,439 -> 1,
 Harvest pass (school-proxy harvest 2026-12-18): 2,139 domains added to the hard block (1,877,443 -> 1,879,582 entries).
 
 Allowlist: dpdns.org removed (837,837 -> 837,836 entries) so the family row closes it as a page like the other free-name providers.
+
+Harvest pass (adult media, ad and tracker hosts 2026-12-19): 17 domains added to the hard block (1,879,582 -> 1,879,599 entries).
