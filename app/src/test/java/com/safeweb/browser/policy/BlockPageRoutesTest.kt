@@ -23,7 +23,6 @@ class BlockPageRoutesTest {
         NavBlockReason.OBJECT_STORAGE,
         NavBlockReason.BAIT_WORD,
         NavBlockReason.RANDOM_SUBDOMAIN,
-        NavBlockReason.WORD,
         NavBlockReason.SCHEME,
     )
 

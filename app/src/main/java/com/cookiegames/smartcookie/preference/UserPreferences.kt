@@ -63,13 +63,10 @@ class UserPreferences @Inject constructor(
     var cosmeticFilterEnabled by preferences.booleanPreference(COSMETIC_FILTER, true)
 
     /** SafeWeb: close a page whose visible text contains a blocked word. */
-    var wordFilterEnabled by preferences.booleanPreference(WORD_FILTER_ENABLED, true)
 
     /** SafeWeb: also use the medium-confidence group of the bundled word list. */
-    var wordFilterMedium by preferences.booleanPreference(WORD_FILTER_MEDIUM, false)
 
     /** SafeWeb: words the user added himself, one per line. */
-    var wordFilterCustom by preferences.stringPreference(WORD_FILTER_CUSTOM, "")
 
     var cookieBlockEnabled by preferences.booleanPreference(COOKIE_BLOCK, false)
 
@@ -431,9 +428,6 @@ private const val WEB_RTC = "webRtc"
 private const val FORCE = "force"
 private const val BLOCK_ADS = "AdBlock"
 private const val COSMETIC_FILTER = "cosmetic_filter"
-private const val WORD_FILTER_ENABLED = "wordFilterEnabled"
-private const val WORD_FILTER_MEDIUM = "wordFilterMedium"
-private const val WORD_FILTER_CUSTOM = "wordFilterCustom"
 private const val LAST_TAB = "lastTab"
 private const val BLOCK_IMAGES = "blockimages"
 private const val CLEAR_CACHE_EXIT = "cache"

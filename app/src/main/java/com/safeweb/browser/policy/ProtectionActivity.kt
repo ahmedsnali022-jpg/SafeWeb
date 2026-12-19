@@ -82,7 +82,6 @@ class ProtectionActivity : AppCompatActivity() {
         passwordSection()
         waitingRow()
         allowedSection()
-        wordsSection()
     }
 
     private fun title() {
@@ -244,56 +243,6 @@ class ProtectionActivity : AppCompatActivity() {
             )
         }
         root.addView(card)
-    }
-
-    /** Words he adds: behind the password, typed twice, counted and never shown again. */
-    private fun wordsSection() {
-        val card = card()
-        val terms = UserTermList.get(this)
-        card.addView(label(getString(R.string.prot_words_title), 15, true, Gravity.END))
-        card.addView(label(getString(R.string.prot_words_count, terms.count()), 13, false, Gravity.END))
-        if (terms.tampered) {
-            card.addView(label(getString(R.string.prot_words_tampered), 12, false, Gravity.END))
-        }
-        card.addView(row(getString(R.string.prot_words_add), getString(R.string.prot_words_add_detail)) {
-            addWord(terms)
-        })
-        root.addView(card)
-    }
-
-    /**
-     * No password: adding a word only ever closes more, and he put the rule plainly. A password
-     * belongs on the actions that open something, not on the ones that close it.
-     */
-    private fun addWord(terms: UserTermList) {
-        addWordNow(terms)
-    }
-
-    private fun addWordNow(terms: UserTermList) {
-        val first = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT }
-        val second = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-            addView(first)
-            addView(second)
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.prot_words_add)
-            .setMessage(R.string.prot_words_twice)
-            .setView(box)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val a = first.text.toString()
-                val b = second.text.toString()
-                if (a.isBlank() || a != b) {
-                    toast(getString(R.string.prot_words_mismatch))
-                    return@setPositiveButton
-                }
-                terms.add(a)
-                build()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     /** Asks for the current password, then the new one twice: a typo here is a lockout. */

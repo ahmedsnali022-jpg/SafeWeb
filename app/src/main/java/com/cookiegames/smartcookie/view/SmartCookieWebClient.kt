@@ -11,7 +11,6 @@ import android.net.Uri
 import com.safeweb.browser.policy.BlockPage
 import com.safeweb.browser.policy.NameAdmitRule
 import com.safeweb.browser.policy.NavBlockReason
-import com.safeweb.browser.words.WordFilterStore
 import android.net.http.SslError
 import android.os.Build
 import android.os.Handler
@@ -59,8 +58,6 @@ import com.safeweb.browser.policy.SiteKindRule
 import com.safeweb.browser.policy.PageInspector
 import com.safeweb.browser.policy.InspectionCost
 import com.safeweb.browser.policy.SafeWebBridge
-import com.safeweb.browser.policy.KeywordData
-import com.safeweb.browser.policy.AccessibilityText
 import com.cookiegames.smartcookie.utils.isSpecialUrl
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.reactivex.Observable
@@ -414,11 +411,9 @@ class SmartCookieWebClient(
             view.evaluateJavascript(setWidenView.provideJs(activity), null)
         }
         recordTiming(view, url)
-        // SafeWeb: the word filter. The visible text is read once the page has loaded, matched
-        // against the bundled list and the user's own words, and a hit closes the page with the
-        // final block page. The site itself is not blacklisted.
-        checkPageText(view, url)
         // SafeWeb: the same page, read as it renders, for the shapes the tables cannot see.
+        // There is no word rule any more: a page is closed for where it is or for what it
+        // serves, never for a word in its text.
         inspectPage(view, url)
 
         if(url.contains(BuildConfig.APPLICATION_ID + "/files/homepage.html")  || url.contains(BuildConfig.APPLICATION_ID + "/files/incognito.html")) {
@@ -657,20 +652,6 @@ class SmartCookieWebClient(
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
         com.safeweb.browser.policy.CrashLog.note("browser", url)
         com.safeweb.browser.policy.EngineStats.reset()
-        // Decided once per page, off the accessibility thread: a host the tables settle is not
-        // walked at all.
-        // Off the UI thread: the answer is a list lookup, but a page load must not wait for it,
-        // and until it arrives nothing is walked.
-        com.safeweb.browser.policy.Inspectable.wanted = false
-        val loadHost = runCatching { Uri.parse(url).host?.lowercase()?.trimEnd('.') }.getOrNull()
-        if (loadHost != null) {
-            Thread({
-                val settled = runCatching {
-                    com.safeweb.browser.policy.LockState.get(activity).isAllowed(loadHost)
-                }.getOrDefault(true)
-                com.safeweb.browser.policy.Inspectable.wanted = !settled
-            }, "inspectable").apply { isDaemon = true }.start()
-        }
         injectCosmetic(view)
         errored = true
         if(isPackageInstalled(activity.resources.getString(R.string.ytdl_package_name), activity.packageManager) && stringContainsItemFromList(url, knownUndetectedVideoUrls)){
@@ -1508,40 +1489,6 @@ class SmartCookieWebClient(
         )
 
     }
-    private fun checkPageText(view: WebView, url: String) {
-        if (!userPreferences.wordFilterEnabled) return
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return
-        view.evaluateJavascript(extractVisibleTextJs()) { raw ->
-            val text = jsonToText(raw)
-            if (text.isEmpty()) return@evaluateJavascript
-            val hit = WordFilterStore.filter(activity, userPreferences).firstMatch(text)
-            if (hit != null) {
-                val host = runCatching { Uri.parse(url).host }.getOrNull() ?: url
-                val page = BlockPage.html(
-                    host = host,
-                    url = url,
-                    reason = NavBlockReason.WORD,
-                    countdownMs = 0L,
-                    hasPassword = false,
-                    tampered = false,
-                )
-                view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
-            }
-        }
-    }
-
-    private fun jsonToText(raw: String?): String {
-        if (raw == null || raw == "null") return ""
-        return runCatching {
-            val value = org.json.JSONTokener(raw).nextValue()
-            if (value is String) value else ""
-        }.getOrDefault("")
-    }
-
-    private fun extractVisibleTextJs(): String =
-        "(function(){try{var b=document.body;if(!b){return '';}var t=b.innerText||'';" +
-            "if(t.length>40000){t=t.substring(0,40000);}return t;}catch(e){return '';}})()"
-
     // ---- SafeWeb: the rendered-page rules ------------------------------------------------
 
     /** The host of the document the WebView is showing, for the subresource and frame rules. */
@@ -1797,26 +1744,6 @@ class SmartCookieWebClient(
                     return@evaluateJavascript
                 }
             }
-            // The words. Four layers: the title, the address' own words, the metadata and
-            // the body, with the accessibility tree's text added to the body because that is
-            // where a cross-origin frame's words arrive. Only text decides here.
-            val filter = KeywordData.filter(activity)
-            val treeText = AccessibilityText.latest()
-            val body = if (treeText == null) verdict.text else verdict.text + " " + treeText
-            val parsed = runCatching { Uri.parse(url) }.getOrNull()
-            val urlText = ((parsed?.path ?: "") + " " + (parsed?.query ?: "")).trim()
-            val scored = filter.score(verdict.title, urlText, verdict.meta, body)
-            if (scored.closed) {
-                val detail = buildString {
-                    append("terms=").append(scored.terms.size)
-                    append(" · density=").append("%.4f".format(scored.density))
-                    if (scored.signals.contains("user=1")) append(" · من قائمتك")
-                    if (treeText != null) append(" · شاملة إطارات")
-                }
-                showContentPage(view, url, detail)
-                return@evaluateJavascript
-            }
-
             // Late content is the common case on a page that loads itself in pieces, so the
             // watcher goes in after the first clean look.
             // A provisional page is never revealed on the strength of being clean. Until a rule
@@ -1855,21 +1782,6 @@ class SmartCookieWebClient(
             hideDecisionCover()
             view.evaluateJavascript(PageInspector.watchScript(), null)
         }
-    }
-
-    /** A page closed for what it said, not for where it was. The evidence goes on the page. */
-    private fun showContentPage(view: WebView, url: String, detail: String) {
-        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: url
-        val page = BlockPage.html(
-            host = host,
-            url = url,
-            reason = NavBlockReason.WORD,
-            countdownMs = 0L,
-            hasPassword = gate.lock().hasPassword(),
-            tampered = gate.lock().tampered(),
-            detail = detail,
-        )
-        view.loadDataWithBaseURL(url, page, "text/html", "utf-8", null)
     }
 
     /**

@@ -110,13 +110,6 @@ object BlockPage {
                             "ويسلمها لك، فالموقع اللي هتقراه مش الموقع اللي المتصفح بيتكلم معاه. " +
                             "مفيش طريق يتعدى الصفحة دي للعنوان ده."
                 )
-            reason == NavBlockReason.WORD ->
-                t(
-                    "This page contains a word on the block list, so the page is closed. The site " +
-                            "itself is not blocked: other pages on it can still open.",
-                    "الصفحة دي فيها كلمة من قائمة الكلمات الممنوعة، فالصفحة اتقفلت. الموقع نفسه " +
-                            "مش محجوب: صفحات تانية عليه ممكن تفتح عادي."
-                )
             reason == NavBlockReason.SHARED_HOSTING ->
                 t(
                     "This is anonymous shared hosting, where anyone can publish a page under " +
@@ -165,7 +158,6 @@ object BlockPage {
             reason == NavBlockReason.ADULT_NAME ||
             reason == NavBlockReason.RANDOM_SUBDOMAIN ||
             reason == NavBlockReason.PROXY ||
-            reason == NavBlockReason.WORD ||
             reason == NavBlockReason.SHELL ||
             reason == NavBlockReason.OBJECT_STORAGE ||
             reason == NavBlockReason.BAIT_WORD ||
@@ -275,16 +267,7 @@ object BlockPage {
         // allowlist it ships. The page's own words are not evidence, so they are not asked.
         // Only the two pages where that check can pass get the button.
         // No check-again button on the not-listed page: he is right that it does nothing he can
-        // use, because the lists only change when the app does. The word page keeps it, where a
-        // page that has since changed its words can pass the second look.
-        if (reason == NavBlockReason.WORD) {
-            actions.append(
-                link(
-                    "safeweb://unlock?cmd=review&host=$encodedHost&u=$encodedUrl",
-                    t("Check this site again", "افحص الموقع ده تاني")
-                )
-            )
-        }
+        // use, because the lists only change when the app does.
         actions.append(link("safeweb://back", t("Go back", "رجوع")))
 
         // The wait is the one thing on this page that changes on its own, so it ticks. The

@@ -115,9 +115,6 @@ enum class NavBlockReason {
     HARD_BLOCKED,
     PROXY,
 
-    /** The page text itself contained a blocked word. The site is not blacklisted. */
-    WORD,
-
     /**
      * A web page served from object storage: a static site in a bucket, which is what the
      * proxy in his corpus was. Permanent, like the other proxy classes, because a bucket that
