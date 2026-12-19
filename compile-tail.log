@@ -1,0 +1,47 @@
+=== compiler errors ===
+
+=== failure ===
+
+=== tail ===
+rray<(out) File!>!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/StateVault.kt:448:21 Condition is always 'true'.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/UserTermList.kt:119:17 'fun getExternalMediaDirs(): Array<(out) File!>!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/WebDarkMode.kt:44:35 'static fun setForceDark(p0: WebSettings, p1: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/WebDarkMode.kt:46:47 'static field FORCE_DARK_ON: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/WebDarkMode.kt:46:84 'static field FORCE_DARK_OFF: Int' is deprecated. Deprecated in Java.
+
+> Task :app:compileScMainDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:dexBuilderScMainDebug
+> Task :app:processScMainDebugJavaRes
+> Task :app:mergeProjectDexScMainDebug
+> Task :app:mergeScMainDebugJavaResource
+
+> Task :app:compileBetaDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:processBetaDebugJavaRes
+> Task :app:mergeBetaDebugJavaResource
+> Task :app:dexBuilderBetaDebug
+> Task :app:packageScMainDebug
+> Task :app:createScMainDebugApkListingFileRedirect
+> Task :app:assembleScMainDebug
+> Task :app:mergeProjectDexBetaDebug
+> Task :app:packageBetaDebug
+> Task :app:createBetaDebugApkListingFileRedirect
+> Task :app:assembleBetaDebug
+
+[Incubating] Problems report is available at: file:///home/runner/work/SafeWeb/SafeWeb/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 41s
+80 actionable tasks: 80 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html
