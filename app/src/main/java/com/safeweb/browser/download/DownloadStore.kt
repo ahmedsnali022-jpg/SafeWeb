@@ -18,6 +18,16 @@ class DownloadStore(context: Context) {
 
     fun all(): List<DownloadRecord> = read()
 
+    /**
+     * The same records, newest first, for the screen.
+     *
+     * The file is append-only: [create] puts a new record at the end and [update] rewrites the
+     * list in place, so the file's own order is the order they were added. Reversing it is
+     * therefore the newest first, with nothing stored to go stale. The queue is not affected:
+     * [nextQueued] reads the file in its own order, so downloads still run oldest first.
+     */
+    fun allNewestFirst(): List<DownloadRecord> = read().asReversed()
+
     fun find(id: String): DownloadRecord? = read().firstOrNull { it.id == id }
 
     fun pending(): List<DownloadRecord> =

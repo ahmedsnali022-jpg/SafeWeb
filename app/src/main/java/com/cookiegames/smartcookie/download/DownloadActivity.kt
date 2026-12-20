@@ -47,6 +47,7 @@ class DownloadActivity : AppCompatActivity() {
 
     private lateinit var store: DownloadStore
     private lateinit var root: LinearLayout
+    private lateinit var scroller: ScrollView
     private val handler = Handler(Looper.getMainLooper())
     private val lastProgress = HashMap<String, Long>()
     private val quietTicks = HashMap<String, Int>()
@@ -69,7 +70,8 @@ class DownloadActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(24))
         }
-        setContentView(ScrollView(this).apply { addView(root) })
+        scroller = ScrollView(this).apply { addView(root) }
+        setContentView(scroller)
     }
 
     override fun onResume() {
@@ -100,15 +102,27 @@ class DownloadActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        // The list is rebuilt while anything is running, once a second. Rebuilding it without
+        // this put the screen back at the top every second, so a long list could not be read
+        // while a download was going. The position is taken before the views go and put back
+        // after the new ones are in.
+        val keepScroll = if (::scroller.isInitialized) scroller.scrollY else 0
         root.removeAllViews()
         root.addView(header())
         root.addView(destinationRow())
-        val records = store.all().sortedByDescending { it.state == DownloadRecord.State.RUNNING }
+        // Newest first, which is what he asked for: a download he just started is at the top,
+        // not under everything he has ever downloaded. Anything still running stays above the
+        // finished ones, so a transfer in progress is never pushed off the first screen.
+        val records = store.allNewestFirst()
+            .sortedByDescending { it.state == DownloadRecord.State.RUNNING }
         if (records.isEmpty()) {
             root.addView(label(getString(R.string.safeweb_downloads_empty), 14, false, Gravity.START))
             return
         }
         for (record in records) root.addView(row(record))
+        if (keepScroll > 0 && ::scroller.isInitialized) {
+            scroller.post { scroller.scrollTo(0, keepScroll) }
+        }
         watchQuiet(records)
     }
 
