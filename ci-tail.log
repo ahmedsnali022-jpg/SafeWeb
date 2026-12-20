@@ -1,0 +1,112 @@
+=== compiler errors and warnings ===
+81:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/MainActivity.kt:69:25 'fun overridePendingTransition(p0: Int, p1: Int): Unit' is deprecated. Deprecated in Java.
+82:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:301:23 'static fun applyIfAvailable(p0: Activity): Unit' is deprecated. Deprecated in Java.
+83:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:422:22 'class PreferenceManager : Any' is deprecated. Deprecated in Java.
+84:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:422:40 'static fun getDefaultSharedPreferences(p0: Context!): SharedPreferences!' is deprecated. Deprecated in Java.
+85:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:777:51 'fun getColor(p0: Int): Int' is deprecated. Deprecated in Java.
+86:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:814:22 'fun setOnNavigationItemSelectedListener(p0: BottomNavigationView.OnNavigationItemSelectedListener?): Unit' is deprecated. Deprecated in Java.
+87:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1180:28 'fun getDefaultDisplay(): Display!' is deprecated. Deprecated in Java.
+88:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1180:48 'fun getMetrics(p0: DisplayMetrics!): Unit' is deprecated. Deprecated in Java.
+89:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1267:73 'static field no: Int' is deprecated. Deprecated in Java.
+90:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1320:51 'fun getDefaultDisplay(): Display!' is deprecated. Deprecated in Java.
+91:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1325:17 'fun getSize(p0: Point!): Unit' is deprecated. Deprecated in Java.
+92:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1397:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+93:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1423:23 'fun onBackPressed(): Unit' is deprecated. Deprecated in Java.
+94:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1434:13 'fun overridePendingTransition(p0: Int, p1: Int): Unit' is deprecated. Deprecated in Java.
+95:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1792:9 'fun startActivityForResult(p0: Intent, p1: Int): Unit' is deprecated. Deprecated in Java.
+96:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:1853:9 'fun startActivityForResult(p0: Intent, p1: Int): Unit' is deprecated. Deprecated in Java.
+97:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2020:23 'var systemUiVisibility: Int' is deprecated. Deprecated in Java.
+98:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2020:45 'static field SYSTEM_UI_FLAG_LAYOUT_STABLE: Int' is deprecated. Deprecated in Java.
+99:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2021:28 'static field SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION: Int' is deprecated. Deprecated in Java.
+100:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2022:28 'static field SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN: Int' is deprecated. Deprecated in Java.
+101:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2023:28 'static field SYSTEM_UI_FLAG_HIDE_NAVIGATION: Int' is deprecated. Deprecated in Java.
+102:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2024:28 'static field SYSTEM_UI_FLAG_FULLSCREEN: Int' is deprecated. Deprecated in Java.
+103:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2025:28 'static field SYSTEM_UI_FLAG_IMMERSIVE_STICKY: Int' is deprecated. Deprecated in Java.
+104:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2027:23 'var systemUiVisibility: Int' is deprecated. Deprecated in Java.
+105:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2027:44 'static field SYSTEM_UI_FLAG_VISIBLE: Int' is deprecated. Deprecated in Java.
+106:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2029:56 'static field FLAG_FULLSCREEN: Int' is deprecated. Deprecated in Java.
+107:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2030:48 'static field FLAG_FULLSCREEN: Int' is deprecated. Deprecated in Java.
+108:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2032:58 'static field FLAG_FULLSCREEN: Int' is deprecated. Deprecated in Java.
+109:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2033:19 'var systemUiVisibility: Int' is deprecated. Deprecated in Java.
+110:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2033:40 'static field SYSTEM_UI_FLAG_VISIBLE: Int' is deprecated. Deprecated in Java.
+111:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2068:17 Condition is always 'false'.
+112:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2068:50 Condition is always 'false'.
+113:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2098:17 Condition is always 'false'.
+114:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/BrowserActivity.kt:2174:17 'fun overridePendingTransition(p0: Int, p1: Int): Unit' is deprecated. Deprecated in Java.
+115:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/activity/ThemableBrowserActivity.kt:76:24 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+116:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/bookmarks/BookmarksDrawerView.kt:94:47 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+117:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/bookmarks/BookmarksDrawerView.kt:95:41 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+118:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/bookmarks/BookmarksDrawerView.kt:295:33 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+119:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/bookmarks/BookmarksDrawerView.kt:301:33 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+120:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/progress/AnimatedProgressBar.kt:158:43 'static fun isLaidOut(p0: View): Boolean' is deprecated. Deprecated in Java.
+121:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/progress/AnimatedProgressBar.kt:254:28 'fun <T : Parcelable!> getParcelable(p0: String?): T?' is deprecated. Deprecated in Java.
+122:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabViewHolder.kt:40:42 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+123:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabViewHolder.kt:41:13 Expression is unused.
+124:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabViewHolder.kt:49:42 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+125:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabViewHolder.kt:51:37 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+126:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabsDesktopAdapter.kt:66:48 'fun getDrawable(p0: Int): Drawable!' is deprecated. Deprecated in Java.
+127:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabsDesktopAdapter.kt:75:48 'fun getDrawable(p0: Int): Drawable!' is deprecated. Deprecated in Java.
+128:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabsDrawerView.kt:48:47 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+129:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/browser/tabs/TabsDrawerView.kt:49:41 'val adapterPosition: Int' is deprecated. Deprecated in Java.
+130:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/database/adblock/Host.kt:8:1 'inline' modifier is deprecated. Use 'value' instead.
+131:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/database/javascript/JavaScriptDatabase.kt:79:40 The corresponding parameter in the supertype 'JavaScriptRepository' is named 'name'. This may cause problems when calling this function with named arguments.
+132:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/di/DiExtensions.kt:26:17 'class Fragment : Any, ComponentCallbacks2, View.OnCreateContextMenuListener' is deprecated. Deprecated in Java.
+133:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/di/DiExtensions.kt:27:14 'val activity: Activity!' is deprecated. Deprecated in Java.
+134:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/download/DownloadActivity.kt:313:23 'fun startActivityForResult(p0: Intent, p1: Int): Unit' is deprecated. Deprecated in Java.
+135:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/download/DownloadHandler.kt:159:29 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+136:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/history/HistoryActivity.kt:120:13 Unnecessary safe call on a non-null receiver of type 'RecyclerView'.
+137:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/history/HistoryActivity.kt:154:52 Unchecked cast of 'Any!' to 'MutableList<HistoryEntry>'.
+138:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/network/NetworkConnectivityModel.kt:27:33 'val activeNetworkInfo: NetworkInfo?' is deprecated. Deprecated in Java.
+139:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/network/NetworkConnectivityModel.kt:27:52 'val isConnected: Boolean' is deprecated. Deprecated in Java.
+140:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/notifications/IncognitoNotification.kt:52:37 'fun isAtLeastS(): Boolean' is deprecated. Android S is a finalized release and this method is no longer necessary. It will be removed in a future release of this library. Instead, use `Build.VERSION.SDK_INT >= 31`.
+141:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/permissions/PermissionsManager.kt:276:26 'fun requestPermissions(p0: Array<(out) String!>, p1: Int): Unit' is deprecated. Deprecated in Java.
+142:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/popup/PopUpClass.kt:306:70 'field locale: Locale!' is deprecated. Deprecated in Java.
+143:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:22:46 'constructor(): PreferenceActivity' is deprecated. Deprecated in Java.
+144:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:22:46 'class PreferenceActivity : ListActivity, PreferenceFragment.OnPreferenceStartFragmentCallback' is deprecated. Deprecated in Java.
+145:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:26:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+146:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:28:9 'fun overridePendingTransition(p0: Int, p1: Int): Unit' is deprecated. Deprecated in Java.
+147:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:31:15 'fun onCreate(p0: Bundle?): Unit' is deprecated. Deprecated in Java.
+148:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:73:13 'fun overridePendingTransition(p0: Int, p1: Int): Unit' is deprecated. Deprecated in Java.
+149:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:77:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+150:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:78:15 'fun onStop(): Unit' is deprecated. Deprecated in Java.
+151:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:82:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+152:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/AppCompatPreferenceActivity.kt:83:15 'fun onDestroy(): Unit' is deprecated. Deprecated in Java.
+153:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/SettingsActivity.kt:68:9 'fun overridePendingTransition(p0: Int, p1: Int): Unit' is deprecated. Deprecated in Java.
+154:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/SettingsActivity.kt:74:17 'fun onBackPressed(): Unit' is deprecated. Deprecated in Java.
+155:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/ThemableSettingsActivity.kt:51:24 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+156:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/activity/ThemableSettingsActivity.kt:53:24 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+157:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/fragment/AdBlockSettingsFragment.kt:165:9 'fun startActivityForResult(p0: Intent!, p1: Int): Unit' is deprecated. Deprecated in Java.
+158:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/fragment/AdBlockSettingsFragment.kt:186:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+159:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/fragment/AdBlockSettingsFragment.kt:207:15 'fun onActivityResult(p0: Int, p1: Int, p2: Intent?): Unit' is deprecated. Deprecated in Java.
+160:w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/settings/fragment/ExportSettingsFragment.kt:168:27 'constructor(): Handler' is deprecated. Deprecated in Java.
+
+=== failure ===
+
+=== tail ===
+adle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+Caused by: java.io.IOException: Error while instrumenting jdk/proxy2/$Proxy7.
+	at org.jacoco.agent.rt.internal_f3994fa.core.instr.Instrumenter.instrumentError(Instrumenter.java:160)
+	at org.jacoco.agent.rt.internal_f3994fa.core.instr.Instrumenter.instrument(Instrumenter.java:110)
+	at org.jacoco.agent.rt.internal_f3994fa.CoverageTransformer.transform(CoverageTransformer.java:92)
+	... 22 more
+Caused by: java.lang.IllegalArgumentException: Unsupported class file major version 65
+	at org.jacoco.agent.rt.internal_f3994fa.asm.ClassReader.<init>(ClassReader.java:196)
+	at org.jacoco.agent.rt.internal_f3994fa.asm.ClassReader.<init>(ClassReader.java:177)
+	at org.jacoco.agent.rt.internal_f3994fa.asm.ClassReader.<init>(ClassReader.java:163)
+	at org.jacoco.agent.rt.internal_f3994fa.core.internal.instr.InstrSupport.classReaderFor(InstrSupport.java:280)
+	at org.jacoco.agent.rt.internal_f3994fa.core.instr.Instrumenter.instrument(Instrumenter.java:76)
+	at org.jacoco.agent.rt.internal_f3994fa.core.instr.Instrumenter.instrument(Instrumenter.java:108)
+	... 23 more
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+[Incubating] Problems report is available at: file:///home/runner/work/SafeWeb/SafeWeb/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 3s
+31 actionable tasks: 16 executed, 15 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html
