@@ -17,9 +17,12 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.cookiegames.smartcookie.R
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -27,10 +30,16 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Downloads with resume, validators and adaptive segmentation.
  *
  * Why it is shaped this way:
- * - More connections only help while the server throttles each one. The count starts at two, is
- *   raised only when the measured aggregate rose by more than ten percent, and stops at four on
- *   mobile data and six on Wi-Fi. Never a fixed sixteen: on a busy cell that trips the host's rate
- *   limit and the radio's scheduler and the speed goes down.
+ * - More connections only help while the server throttles each one. Four ranges run in parallel
+ *   to start, raised toward eight on Wi-Fi only while the measured aggregate keeps rising, and
+ *   capped at four on mobile data. Never a fixed sixteen: on a busy cell that trips the host's
+ *   rate limit and the radio's scheduler and the speed goes down.
+ * - A cut connection is retried on its own with backoff: progress is persisted as bytes land, so
+ *   each attempt asks only for the ranges still missing. Expired links and storage failures are
+ *   not retried; they fail with a sentence he can act on.
+ * - Every hop of every request, redirects included, passes the same policy decision a navigation
+ *   gets, and cookies are taken per URL from the WebView store, so a redirect to a blocked host
+ *   or another site's cookies cannot ride along.
  * - A segment aims at about a quarter of one connection's share, never below 256 KB, so a small
  *   file is not split at all.
  * - Resume keeps the validators: If-Range with the stored ETag, and a 200 where a 206 was asked
@@ -110,9 +119,9 @@ class ResumableDownloader : Service() {
         }
         worker.execute {
             try {
-                transfer(record)
+                transferWithRetry(record)
             } catch (t: Throwable) {
-                DownloadStore(this).fail(record.id, t.message ?: "download failed")
+                DownloadStore(this).fail(record.id, DownloadRetry.describe(t))
                 notifyState(record.id, -1)
             } finally {
                 busy.set(false)
@@ -120,6 +129,50 @@ class ResumableDownloader : Service() {
                 if (next != null) run(next) else stopSelf()
             }
         }
+    }
+
+    /**
+     * One download, retried while the failure looks like the network rather than the file.
+     * Pausing or cancelling stops the loop between attempts; the parts on disk are the resume
+     * state, so a retry never re-fetches a finished range.
+     */
+    private fun transferWithRetry(record: DownloadRecord) {
+        var attempt = 1
+        while (true) {
+            try {
+                transfer(record)
+                return
+            } catch (t: Throwable) {
+                val state = DownloadStore(this).find(record.id)?.state
+                if (state == DownloadRecord.State.PAUSED ||
+                    state == DownloadRecord.State.CANCELED
+                ) return
+                if (!DownloadRetry.isTransient(t) || attempt >= DownloadRetry.MAX_ATTEMPTS) throw t
+                // Wait for the network itself when it is gone, instead of burning attempts
+                // against a dead radio; the backoff still bounds how often we probe.
+                waitForNetworkOrDelay(DownloadRetry.delayMillis(attempt))
+                attempt++
+            }
+        }
+    }
+
+    private fun waitForNetworkOrDelay(delayMs: Long) {
+        val deadline = System.currentTimeMillis() + delayMs
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(minOf(500L, (deadline - System.currentTimeMillis()).coerceAtLeast(1L)))
+        }
+        // If there is still no network, hold here (bounded) until it returns: this is the
+        // "internet cut, then came back" case, and the foreground service keeps us alive.
+        val giveUp = System.currentTimeMillis() + MAX_NETWORK_WAIT_MS
+        while (!hasNetwork() && System.currentTimeMillis() < giveUp) {
+            Thread.sleep(2_000L)
+        }
+    }
+
+    private fun hasNetwork(): Boolean {
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun transfer(initial: DownloadRecord) {
@@ -134,14 +187,26 @@ class ResumableDownloader : Service() {
             return
         }
 
-        val probe = open(record.url, record.userAgent, 0, -1, null)
-        val acceptsRanges = probe.getHeaderField("Accept-Ranges")?.contains("bytes", true) == true
+        // A one-byte range probe: a 206 proves ranges work and Content-Range carries the total,
+        // without pulling the whole file just to ask how big it is. A 200 means no ranges.
+        val probe = open(record.url, record.userAgent, 0, 0, null)
+        val probeStatus = probe.responseCode
+        if (probeStatus != HttpURLConnection.HTTP_PARTIAL && probeStatus != HttpURLConnection.HTTP_OK) {
+            probe.disconnect()
+            throw DownloadHttpException(probeStatus, "probe answered $probeStatus")
+        }
+        val rangeTotal = DownloadRanges.parse(probe.getHeaderField("Content-Range"))?.total ?: -1L
+        val acceptsRanges = probeStatus == HttpURLConnection.HTTP_PARTIAL ||
+            probe.getHeaderField("Accept-Ranges")?.contains("bytes", true) == true
         val etag = probe.getHeaderField("ETag")
         val lastModified = probe.getHeaderField("Last-Modified")
-        val total = probe.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
+        val total = if (rangeTotal > 0) rangeTotal
+        else if (probeStatus == HttpURLConnection.HTTP_OK)
+            probe.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
+        else -1L
         probe.disconnect()
 
-        when (val step = DownloadPlan.plan(record, total, etag, acceptsRanges)) {
+        when (val step = DownloadPlan.plan(record, total, etag, acceptsRanges, lastModified)) {
             is DownloadPlan.Step.SingleStream -> {
                 // No Range on this server: one stream from the beginning, and the UI says so.
                 record = store.update(
@@ -151,6 +216,8 @@ class ResumableDownloader : Service() {
                 return
             }
             is DownloadPlan.Step.Restart -> {
+                // The old parts belong to a different file; they must not survive into the join.
+                record.parts.forEach { partFile(record.id, it.index).delete() }
                 record = store.reset(record.id, total, etag, lastModified)
                 record = store.update(record.copy(acceptRanges = true))
             }
@@ -177,7 +244,17 @@ class ResumableDownloader : Service() {
      */
     private fun transferHls(record: DownloadRecord, target: File) {
         val store = DownloadStore(this)
-        val playlistText = URL(record.url).openStream().bufferedReader().use { it.readText() }
+        val playlistConnection = open(record.url, record.userAgent, 0, -1, null)
+        if (playlistConnection.responseCode != HttpURLConnection.HTTP_OK) {
+            val status = playlistConnection.responseCode
+            playlistConnection.disconnect()
+            throw DownloadHttpException(status, "playlist answered $status")
+        }
+        val playlistText = try {
+            playlistConnection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            playlistConnection.disconnect()
+        }
         when (val parsed = HlsPlaylist.parse(playlistText, record.url)) {
             is HlsPlaylist.Result.Refused -> {
                 store.fail(record.id, parsed.reason)
@@ -192,8 +269,25 @@ class ResumableDownloader : Service() {
                         if (store.find(record.id)?.state == DownloadRecord.State.PAUSED) return
                         val file = partFile(record.id, index)
                         if (!file.exists() || file.length() == 0L) {
-                            URL(segment).openStream().use { input ->
-                                file.outputStream().use { output -> input.copyTo(output) }
+                            // Into a temp name first: a segment cut halfway must not be
+                            // mistaken for a finished one on resume.
+                            val temp = File(file.parentFile, file.name + ".tmp")
+                            val segmentConnection = open(segment, record.userAgent, 0, -1, null)
+                            if (segmentConnection.responseCode != HttpURLConnection.HTTP_OK) {
+                                val status = segmentConnection.responseCode
+                                segmentConnection.disconnect()
+                                throw DownloadHttpException(status, "segment answered $status")
+                            }
+                            try {
+                                segmentConnection.inputStream.use { input ->
+                                    temp.outputStream().use { output -> input.copyTo(output) }
+                                }
+                            } finally {
+                                segmentConnection.disconnect()
+                            }
+                            if (!temp.renameTo(file)) {
+                                temp.copyTo(file, overwrite = true)
+                                temp.delete()
                             }
                         }
                         file.inputStream().use { input ->
@@ -213,29 +307,60 @@ class ResumableDownloader : Service() {
         }
     }
 
-    /** Several ranges at once, each into its own part file, merged in order at the end. */
+    /**
+     * Several ranges at once, each into its own part file, merged in order at the end.
+     *
+     * The ranges in one wave really do run in parallel threads; an earlier shape fetched them
+     * one after another, which made the connection count a label rather than a speed. The wave
+     * size adapts: it grows while the aggregate rate rises and shrinks when it falls or the
+     * server asks us to slow down, and a failed wave is retried by the caller from the parts
+     * already persisted.
+     */
     private fun segmented(start: DownloadRecord, target: File) {
         val store = DownloadStore(this)
         val ceiling = connectionsFor()
-        var active = 2
+        var active = minOf(START_CONNECTIONS, ceiling)
         var lastRate = 0.0
         while (true) {
             val record = store.find(start.id) ?: return
             if (record.state == DownloadRecord.State.PAUSED || record.state == DownloadRecord.State.CANCELED) return
             val open = record.parts.filter { it.done < it.end - it.start + 1 }
             if (open.isEmpty()) break
+            val wave = open.take(active)
+            store.connections(record.id, wave.size)
             val windowStart = System.currentTimeMillis()
-            var bytes = 0L
-            for (part in open.take(active)) {
-                bytes += fetchRange(record, part)
+            val pool = Executors.newFixedThreadPool(wave.size)
+            try {
+                val futures = wave.map { part ->
+                    pool.submit(Callable { fetchRange(record, part) })
+                }
+                var bytes = 0L
+                var failure: Throwable? = null
+                for (future in futures) {
+                    try {
+                        bytes += future.get()
+                    } catch (e: ExecutionException) {
+                        if (failure == null) failure = e.cause ?: e
+                    }
+                }
+                if (failure != null) {
+                    // 429/503: fewer connections next attempt, not harder retries.
+                    if (failure is DownloadHttpException &&
+                        (failure.status == 429 || failure.status == 503)
+                    ) {
+                        store.connections(record.id, maxOf(1, active / 2))
+                    }
+                    throw failure
+                }
+                val seconds = ((System.currentTimeMillis() - windowStart).coerceAtLeast(1)) / 1000.0
+                val rate = bytes / seconds
+                publish(record)
+                if (active < ceiling && (lastRate == 0.0 || rate > lastRate * 1.10)) active++
+                else if (active > 2 && rate < lastRate * 0.90) active--
+                lastRate = rate
+            } finally {
+                pool.shutdownNow()
             }
-            val seconds = ((System.currentTimeMillis() - windowStart).coerceAtLeast(1)) / 1000.0
-            val rate = bytes / seconds
-            store.connections(record.id, active)
-            publish(record)
-            if (active < ceiling && rate > lastRate * 1.10) active++
-            else if (active > 2 && rate < lastRate * 0.90) active--
-            lastRate = rate
         }
         merge(start, target)
     }
@@ -243,52 +368,106 @@ class ResumableDownloader : Service() {
     private fun streamWhole(record: DownloadRecord, target: File) {
         val store = DownloadStore(this)
         val connection = open(record.url, record.userAgent, 0, -1, null)
-        connection.inputStream.use { input ->
-            RandomAccessFile(target, "rw").use { out ->
-                out.setLength(0)
-                val buffer = ByteArray(BUFFER)
-                var count = 0L
-                while (true) {
-                    if (store.find(record.id)?.state == DownloadRecord.State.PAUSED) return
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    out.write(buffer, 0, read)
-                    count += read
-                    if (count % (BUFFER * 16) == 0L) publish(record)
+        val status = connection.responseCode
+        if (status != HttpURLConnection.HTTP_OK) {
+            connection.disconnect()
+            throw DownloadHttpException(status, "download answered $status")
+        }
+        var count = 0L
+        try {
+            connection.inputStream.use { input ->
+                RandomAccessFile(target, "rw").use { out ->
+                    out.setLength(0)
+                    val buffer = ByteArray(BUFFER)
+                    var lastPublish = 0L
+                    while (true) {
+                        val state = store.find(record.id)?.state
+                        if (state == DownloadRecord.State.PAUSED ||
+                            state == DownloadRecord.State.CANCELED
+                        ) return
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        out.write(buffer, 0, read)
+                        count += read
+                        if (count - lastPublish >= PROGRESS_STEP) {
+                            lastPublish = count
+                            publishBytes(record, count)
+                        }
+                    }
                 }
             }
+        } finally {
+            connection.disconnect()
         }
-        connection.disconnect()
+        // A stream that ended early is a cut connection, not a finished file.
+        if (record.total > 0 && count != record.total) {
+            throw IOException("stream ended at $count of ${record.total} bytes")
+        }
+        publishBytes(record, count)
         finish(record, target)
     }
 
     private fun fetchRange(record: DownloadRecord, part: DownloadPart): Long {
         val from = part.start + part.done
+        val wanted = part.end - from + 1
+        if (wanted <= 0) return 0L
         val connection = open(record.url, record.userAgent, from, part.end, record.etag)
-        if (connection.responseCode == 429 || connection.responseCode == 503) {
+        val status = connection.responseCode
+        if (status != HttpURLConnection.HTTP_PARTIAL) {
             connection.disconnect()
-            throw IllegalStateException("the server is asking us to slow down")
+            // A 200 here means the server ignored the range (or If-Range said the file
+            // changed): appending it would splice two files. Fail; the next attempt re-probes
+            // and the plan restarts cleanly if the validators moved.
+            if (status == HttpURLConnection.HTTP_OK) {
+                throw IOException("server ignored the range request")
+            }
+            throw DownloadHttpException(status, "range answered $status")
         }
-        if (connection.responseCode != HttpURLConnection.HTTP_PARTIAL) {
+        if (!DownloadRanges.matches(
+                connection.getHeaderField("Content-Range"), from, part.end, record.total
+            )
+        ) {
             connection.disconnect()
-            throw IllegalStateException("the server does not support resuming this file")
+            throw IOException("server sent a different range than asked")
         }
         var got = 0L
-        connection.inputStream.use { input ->
-            RandomAccessFile(partFile(record.id, part.index), "rw").use { out ->
-                out.seek(part.done)
-                val buffer = ByteArray(BUFFER)
-                while (true) {
-                    if (DownloadStore(this).find(record.id)?.state == DownloadRecord.State.PAUSED) break
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    out.write(buffer, 0, read)
-                    got += read
+        var persisted = 0L
+        try {
+            connection.inputStream.use { input ->
+                RandomAccessFile(partFile(record.id, part.index), "rw").use { out ->
+                    out.seek(part.done)
+                    val buffer = ByteArray(BUFFER)
+                    while (got < wanted) {
+                        val state = DownloadStore(this).find(record.id)?.state
+                        if (state == DownloadRecord.State.PAUSED ||
+                            state == DownloadRecord.State.CANCELED
+                        ) break
+                        val read = input.read(buffer, 0, minOf(buffer.size.toLong(), wanted - got).toInt())
+                        if (read <= 0) break
+                        out.write(buffer, 0, read)
+                        got += read
+                        // Persist as bytes land, not only at the end of the part: if the net
+                        // cuts here, the resume starts from this byte, not from the part start.
+                        if (got - persisted >= PROGRESS_STEP) {
+                            DownloadStore(this).advance(record.id, part.index, got - persisted)
+                            persisted = got
+                            publish(record)
+                        }
+                    }
                 }
             }
+        } finally {
+            connection.disconnect()
+            if (got > persisted) {
+                DownloadStore(this).advance(record.id, part.index, got - persisted)
+            }
         }
-        connection.disconnect()
-        DownloadStore(this).advance(record.id, part.index, got)
+        val state = DownloadStore(this).find(record.id)?.state
+        if (got < wanted && state != DownloadRecord.State.PAUSED &&
+            state != DownloadRecord.State.CANCELED
+        ) {
+            throw IOException("range ended at $got of $wanted bytes")
+        }
         return got
     }
 
@@ -311,37 +490,101 @@ class ResumableDownloader : Service() {
     }
 
     private fun merge(record: DownloadRecord, target: File) {
+        val parts = DownloadStore(this).find(record.id)?.parts ?: emptyList()
+        // Every part must be whole before the join: a missing or short part is a failed
+        // download to resume, not a shorter file to hand over as finished.
+        for (part in parts) {
+            val expected = part.end - part.start + 1
+            val file = partFile(record.id, part.index)
+            if (!file.exists() || file.length() < expected) {
+                throw IOException("part ${part.index} is incomplete")
+            }
+        }
         RandomAccessFile(target, "rw").use { out ->
             out.setLength(0)
-            for (part in DownloadStore(this).find(record.id)?.parts ?: emptyList()) {
+            for (part in parts) {
                 val file = partFile(record.id, part.index)
-                if (!file.exists()) continue
                 file.inputStream().use { input ->
                     val buffer = ByteArray(BUFFER)
-                    while (true) {
-                        val read = input.read(buffer)
+                    var left = part.end - part.start + 1
+                    while (left > 0) {
+                        val read = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
                         if (read <= 0) break
                         out.write(buffer, 0, read)
+                        left -= read
                     }
                 }
                 file.delete()
             }
         }
+        if (record.total > 0 && target.length() != record.total) {
+            throw IOException("joined file is ${target.length()} of ${record.total} bytes")
+        }
         finish(record, target)
     }
 
+    /**
+     * Opens one request, following redirects by hand.
+     *
+     * Automatic redirect following would fetch whatever host the chain lands on; here every hop
+     * passes the same policy decision a navigation gets, only http/https is followed, and the
+     * cookie header is taken from the WebView store for that hop's own URL, so cookies never
+     * cross to a different site. Range and If-Range ride along on every hop.
+     */
     private fun open(url: String, userAgent: String, from: Long, to: Long, etag: String?): HttpURLConnection {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = true
-        connection.connectTimeout = 20_000
-        connection.readTimeout = 30_000
-        connection.setRequestProperty("User-Agent", userAgent)
-        if (from > 0 || to >= 0) {
-            connection.setRequestProperty("Range", if (to >= 0) "bytes=$from-$to" else "bytes=$from-")
-            // If-Range makes a changed file restart instead of splicing two versions together.
-            if (!etag.isNullOrEmpty()) connection.setRequestProperty("If-Range", etag)
+        var current = url
+        var hops = 0
+        while (true) {
+            if (!downloadAllowed(current)) {
+                throw DownloadHttpException(403, "blocked by policy: $current")
+            }
+            val connection = URL(current).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("User-Agent", userAgent)
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            runCatching {
+                android.webkit.CookieManager.getInstance().getCookie(current)
+            }.getOrNull()?.takeIf { it.isNotBlank() }?.let {
+                connection.setRequestProperty("Cookie", it)
+            }
+            if (from > 0 || to >= 0) {
+                connection.setRequestProperty("Range", if (to >= 0) "bytes=$from-$to" else "bytes=$from-")
+                // If-Range makes a changed file restart instead of splicing two versions together.
+                if (!etag.isNullOrEmpty()) connection.setRequestProperty("If-Range", etag)
+            }
+            val status = connection.responseCode
+            if (status in REDIRECT_STATUSES) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank() || ++hops > MAX_REDIRECTS) {
+                    throw DownloadHttpException(status, "redirect without a usable target")
+                }
+                current = URL(URL(current), location).toString()
+                continue
+            }
+            return connection
         }
-        return connection
+    }
+
+    /**
+     * The same decision the download listener makes before the first byte, applied to every
+     * request and redirect hop: policy must be loaded, the host must not be permanently
+     * blocked, and the navigation decision must be NONE.
+     */
+    private fun downloadAllowed(url: String): Boolean {
+        val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return false
+        val host = uri.host?.lowercase()?.trimEnd('.')?.takeIf { it.isNotEmpty() } ?: return false
+        val state = com.safeweb.browser.policy.DomainPolicy.state(this)
+        val policy = (state as? com.safeweb.browser.policy.DomainPolicy.PolicyState.Ready)?.policy
+            ?: return false
+        val lock = com.safeweb.browser.policy.LockState.get(this)
+        if (lock.isPermanentlyBlocked(host)) return false
+        return policy.navigationDecision(host, lock.isAllowed(host)) ==
+            com.safeweb.browser.policy.NavBlockReason.NONE
     }
 
     private fun connectionsFor(): Int {
@@ -353,7 +596,9 @@ class ResumableDownloader : Service() {
 
     private fun segmentSize(total: Long): Long {
         if (total <= 0) return MIN_SEGMENT
-        return maxOf(MIN_SEGMENT, minOf(total / 16, MAX_SEGMENT))
+        // About thirty-two parts: enough waves to keep every connection fed and to rebalance
+        // when one range is slower, without splitting a small file into crumbs.
+        return maxOf(MIN_SEGMENT, minOf(total / 32, MAX_SEGMENT))
     }
 
     private fun partFile(id: String, index: Int) = File(partsDir(), "$id.$index.part")
@@ -368,6 +613,13 @@ class ResumableDownloader : Service() {
         val percent = if (current.total > 0) ((done * 100) / current.total).toInt() else 0
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
             .notify(NOTIFICATION_ID, notification(current, percent))
+    }
+
+    /** Progress for a single-stream download, which has no parts to sum. */
+    private fun publishBytes(record: DownloadRecord, done: Long) {
+        val percent = if (record.total > 0) ((done * 100) / record.total).toInt().coerceIn(0, 100) else 0
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(NOTIFICATION_ID, notification(record, percent))
     }
 
     private fun notifyState(id: String, percent: Int) {
@@ -549,11 +801,16 @@ class ResumableDownloader : Service() {
         private const val REQUEST_NOTIFICATIONS = 4721
         /** Finished downloads: their own channel, at default importance, so they are noticed. */
         private const val DONE_CHANNEL = "download_finished"
-        private const val BUFFER = 64 * 1024
-        private const val MIN_SEGMENT = 256L * 1024
-        private const val MAX_SEGMENT = 8L * 1024 * 1024
+        private const val BUFFER = 128 * 1024
+        private const val PROGRESS_STEP = 256L * 1024
+        private const val MIN_SEGMENT = 512L * 1024
+        private const val MAX_SEGMENT = 4L * 1024 * 1024
+        private const val START_CONNECTIONS = 4
         private const val MAX_MOBILE = 4
-        private const val MAX_WIFI = 6
+        private const val MAX_WIFI = 8
+        private const val MAX_REDIRECTS = 10
+        private const val MAX_NETWORK_WAIT_MS = 10L * 60 * 1000
+        private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 
         fun start(context: Context, url: String, userAgent: String, mime: String, name: String) {
             // The record is written before the service is asked to start, so a download he asked

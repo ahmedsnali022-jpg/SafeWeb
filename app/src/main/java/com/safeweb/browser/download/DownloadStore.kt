@@ -16,6 +16,11 @@ class DownloadStore(context: Context) {
 
     private val file = File(context.filesDir, "downloads.json")
 
+    companion object {
+        /** One lock for every store instance: range threads advance parts concurrently. */
+        private val LOCK = Any()
+    }
+
     fun all(): List<DownloadRecord> = read()
 
     /**
@@ -52,13 +57,13 @@ class DownloadStore(context: Context) {
             name = DownloadNames.decode(name.ifBlank { "download" }),
             state = DownloadRecord.State.RUNNING,
         )
-        write(read() + record)
+        synchronized(LOCK) { write(read() + record) }
         return record
     }
 
-    fun update(record: DownloadRecord): DownloadRecord {
+    fun update(record: DownloadRecord): DownloadRecord = synchronized(LOCK) {
         write(read().map { if (it.id == record.id) record else it })
-        return record
+        record
     }
 
     fun markQueued(id: String) = setState(id, DownloadRecord.State.QUEUED)
@@ -69,32 +74,34 @@ class DownloadStore(context: Context) {
     fun remove(ids: Collection<String>) {
         val gone = ids.toSet()
         if (gone.isEmpty()) return
-        write(read().filterNot { it.id in gone })
+        synchronized(LOCK) { write(read().filterNot { it.id in gone }) }
     }
     fun done(id: String) = setState(id, DownloadRecord.State.DONE)
 
     /** Records where a finished file was moved to, so the screen opens the moved file. */
-    fun saved(id: String, uri: String?): DownloadRecord? {
-        val current = find(id) ?: return null
-        return update(current.copy(state = DownloadRecord.State.DONE, savedUri = uri, connections = 0))
+    fun saved(id: String, uri: String?): DownloadRecord? = synchronized(LOCK) {
+        val current = find(id) ?: return@synchronized null
+        update(current.copy(state = DownloadRecord.State.DONE, savedUri = uri, connections = 0))
     }
 
     /** How many connections the transfer is using, so the screen can say so. */
-    fun connections(id: String, count: Int) {
-        val current = find(id) ?: return
-        if (current.connections == count) return
-        update(current.copy(connections = count))
+    fun connections(id: String, count: Int) = synchronized(LOCK) {
+        val current = find(id) ?: return@synchronized
+        if (current.connections != count) update(current.copy(connections = count))
     }
 
-    fun fail(id: String, message: String) {
-        val current = find(id) ?: return
-        update(current.copy(state = DownloadRecord.State.FAILED, error = message))
+    fun fail(id: String, message: String) = synchronized(LOCK) {
+        val current = find(id) ?: return@synchronized
+        // A pause or cancel that landed while the failure was in flight wins.
+        if (current.state != DownloadRecord.State.PAUSED &&
+            current.state != DownloadRecord.State.CANCELED
+        ) update(current.copy(state = DownloadRecord.State.FAILED, error = message, connections = 0))
     }
 
     /** Cuts the file into ranges and records them, so a resume knows what each one covers. */
-    fun segment(id: String, size: Long): DownloadRecord {
-        val current = find(id) ?: return empty()
-        if (current.parts.isNotEmpty() || current.total <= 0) return current
+    fun segment(id: String, size: Long): DownloadRecord = synchronized(LOCK) {
+        val current = find(id) ?: return@synchronized empty()
+        if (current.parts.isNotEmpty() || current.total <= 0) return@synchronized current
         val parts = ArrayList<DownloadPart>()
         var start = 0L
         var index = 0
@@ -103,39 +110,40 @@ class DownloadStore(context: Context) {
             parts.add(DownloadPart(index++, start, end, 0))
             start = end + 1
         }
-        return update(current.copy(parts = parts))
+        update(current.copy(parts = parts))
     }
 
     /** Forgets the ranges and starts over, for a file that changed on the server. */
-    fun reset(id: String, total: Long, etag: String?, lastModified: String?): DownloadRecord {
-        val current = find(id) ?: return empty()
-        return update(current.copy(parts = emptyList(), total = total, etag = etag, lastModified = lastModified))
-    }
+    fun reset(id: String, total: Long, etag: String?, lastModified: String?): DownloadRecord =
+        synchronized(LOCK) {
+            val current = find(id) ?: return@synchronized empty()
+            update(current.copy(parts = emptyList(), total = total, etag = etag, lastModified = lastModified))
+        }
 
-    fun advance(id: String, index: Int, bytes: Long): DownloadRecord? {
-        val current = find(id) ?: return null
+    fun advance(id: String, index: Int, bytes: Long): DownloadRecord? = synchronized(LOCK) {
+        val current = find(id) ?: return@synchronized null
         val parts = current.parts.map {
             if (it.index == index) it.copy(done = minOf(it.end - it.start + 1, it.done + bytes)) else it
         }
-        return update(current.copy(parts = parts))
+        update(current.copy(parts = parts))
     }
 
     private fun empty() = DownloadRecord("", "", "", "", "")
 
-    private fun setState(id: String, state: DownloadRecord.State) {
-        val current = find(id) ?: return
+    private fun setState(id: String, state: DownloadRecord.State) = synchronized(LOCK) {
+        val current = find(id) ?: return@synchronized
         update(current.copy(state = state))
     }
 
-    private fun read(): List<DownloadRecord> = runCatching {
+    private fun read(): List<DownloadRecord> = synchronized(LOCK) { runCatching {
         if (!file.exists()) emptyList()
         else {
             val array = JSONArray(file.readText())
             (0 until array.length()).map { DownloadRecord.from(array.getJSONObject(it)) }
         }
-    }.getOrDefault(emptyList())
+    }.getOrDefault(emptyList()) }
 
-    private fun write(records: List<DownloadRecord>) {
+    private fun write(records: List<DownloadRecord>) = synchronized(LOCK) {
         val array = JSONArray()
         records.forEach { array.put(it.toJson()) }
         val temp = File(file.parentFile, "${file.name}.tmp")

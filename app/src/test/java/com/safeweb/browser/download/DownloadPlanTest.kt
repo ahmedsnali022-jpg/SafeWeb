@@ -59,6 +59,25 @@ class DownloadPlanTest {
     }
 
     @Test
+    fun unknownLengthGetsOneStreamEvenWithRanges() {
+        assertTrue(DownloadPlan.plan(record(parts = emptyList()), -1, null, true) is DownloadPlan.Step.SingleStream)
+    }
+
+    @Test
+    fun aChangedLastModifiedRestartsWhenPartsExist() {
+        val parts = listOf(DownloadPart(0, 0, 999, 400))
+        val withStamp = record(parts = parts).copy(lastModified = "Mon, 01 Dec 2026 00:00:00 GMT")
+        assertTrue(
+            DownloadPlan.plan(withStamp, 1000, "\"v1\"", true, "Tue, 02 Dec 2026 00:00:00 GMT")
+                is DownloadPlan.Step.Restart
+        )
+        assertTrue(
+            DownloadPlan.plan(withStamp, 1000, "\"v1\"", true, "Mon, 01 Dec 2026 00:00:00 GMT")
+                is DownloadPlan.Step.Resume
+        )
+    }
+
+    @Test
     fun aChangedLengthRestartsEvenWithoutAValidator() {
         val parts = listOf(DownloadPart(0, 0, 999, 400))
         assertTrue(DownloadPlan.plan(record(parts = parts), 2000, null, true) is DownloadPlan.Step.Restart)
