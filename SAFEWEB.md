@@ -76,3 +76,33 @@ choice; the desktop agent copies the WebView's own Chrome version instead of a f
 string. The site key folds a leading `www.` and nothing else. A page that has no choice
 of its own follows the default at the end of the Browser settings page, which is off
 until he turns it on.
+
+## Frozen background tabs
+
+A background tab left untouched for 20 minutes (5/10/20/30/60 in Settings > Browser,
+where the whole thing can also be turned off) gives its WebView back: the renderer and the
+page's memory are discarded, and what is kept is a snapshot — the state bundle with the
+back/forward history, the URL, title and favicon, the scroll position and the form values.
+The tab list reads the same, and coming back rebuilds the WebView and restores the page
+where it was left. Memory pressure from the system freezes quiet tabs at once instead of
+waiting out the timeout, longest-untouched first. A tab is never frozen while it is on
+screen, still loading, playing media, holding form input that was typed and not sent, or
+downloading from its site; the page itself is probed for the media and form cases, and no
+answer from the page means the tab stays alive. A thaw goes through the same navigation
+refusal as any load, so a site blocked while its tab sat frozen stays blocked.
+`TabFreeze.kt` holds the decision as pure logic; `SmartCookieView` holds the snapshot.
+
+## Reader mode
+
+"Reader mode" in the page menu extracts the article from the page already loaded in the
+tab — no fetch and no second request, so a blocked page, which never loaded its content,
+has nothing to extract, and the app's own pages are refused outright. The extractor is our
+own scoring over the DOM (paragraph prose against link density, semantic article/main
+ahead, sidebar/related/share chrome counted against), parsed with the jsoup already in the
+app. The result is sanitized to reading matter: no scripts, frames, forms or handlers,
+links only http/https/mailto, images resolved and lazy. Arabic articles render `dir=rtl`,
+from the page's declaration or from the letters themselves. The reader screen is its own
+activity with JavaScript off, light/dark/sepia themes and five font sizes (both
+remembered); the extracted document is self-contained and reads offline, leaving returns
+to the untouched page, and a tapped link goes back through the browser as an ordinary
+navigation. An incognito article's cache file is deleted when the reader closes.

@@ -43,6 +43,17 @@
         android:title="@string/safeweb_hide_url_bar" />
 
     <SwitchPreference
+        android:key="tab_freeze"
+        android:singleLineTitle="false"
+        android:summary="@string/safeweb_tab_freeze_summary"
+        android:title="@string/safeweb_tab_freeze" />
+
+    <Preference
+        android:key="tab_freeze_timeout"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_tab_freeze_timeout" />
+
+    <SwitchPreference
         android:key="desktop_mode_default"
         android:singleLineTitle="false"
         android:summary="@string/safeweb_desktop_default_summary"

@@ -91,6 +91,9 @@ class BrowserPresenter(
             ?.observeOn(mainScheduler)
             ?.subscribe(view::updateSslState)
 
+        // A frozen tab has no WebView until it is thawed; thawing here, before the null
+        // check below, is what keeps a discarded background tab from reading as a dead one.
+        newTab?.thawIfFrozen()
         val webView = newTab?.webView
 
         if (newTab == null) {

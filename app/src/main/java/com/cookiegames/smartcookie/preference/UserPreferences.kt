@@ -203,6 +203,19 @@ class UserPreferences @Inject constructor(
      */
     var desktopModeDefault by preferences.booleanPreference(DESKTOP_MODE_DEFAULT, false)
 
+    /**
+     * Background tabs that sit untouched give their WebView back and are rebuilt from a
+     * snapshot on return. On by default; a tab playing media, holding unsent form input
+     * or downloading is never frozen either way.
+     */
+    var tabFreezeEnabled by preferences.booleanPreference(TAB_FREEZE_ENABLED, true)
+
+    /** Minutes a background tab may sit untouched before it is frozen. */
+    var tabFreezeTimeoutMinutes by preferences.intPreference(TAB_FREEZE_TIMEOUT, 20)
+
+    /** Reader mode's page: "light", "dark" or "sepia". */
+    var readerTheme by preferences.stringPreference(READER_THEME, "light")
+
     /** Start page: ours, or ours with nothing on it. Never a third-party page. */
     var startPageBlank by preferences.booleanPreference(START_PAGE_BLANK, false)
 
@@ -522,4 +535,7 @@ private const val DRAWER_OFFSET = "drawerOffset"
 private const val APP_LANGUAGE = "appLanguage"
 private const val HIDE_URL_BAR = "hideUrlBarOnScroll"
 private const val DESKTOP_MODE_DEFAULT = "desktopModeDefault"
+private const val TAB_FREEZE_ENABLED = "tabFreezeEnabled"
+private const val TAB_FREEZE_TIMEOUT = "tabFreezeTimeoutMinutes"
+private const val READER_THEME = "readerTheme"
 private const val START_PAGE_BLANK = "startPageBlank"

@@ -884,4 +884,18 @@
     <string name="safeweb_downloads_missing">%1$s is no longer on the phone.</string>
     <string name="safeweb_downloads_cant_open">No app on the phone can open this file.</string>
     <string name="safeweb_downloads_no_folder_picker">This phone has no folder picker.</string>
+    <!-- tab freezing and reader mode -->
+    <string name="safeweb_tab_freeze">Freeze background tabs</string>
+    <string name="safeweb_tab_freeze_summary">Tabs left untouched give their memory back and are rebuilt where you left them when you return. A tab playing media, holding unsent typing, or downloading is never frozen.</string>
+    <string name="safeweb_tab_freeze_timeout">Freeze a tab after</string>
+    <string name="safeweb_reader_title">Reader mode</string>
+    <string name="safeweb_reader_unavailable">Reader mode is not available on this page.</string>
+    <string name="safeweb_reader_no_article">No article found on this page.</string>
+    <string name="safeweb_reader_exit">Exit reader mode</string>
+    <string name="safeweb_reader_smaller">Smaller text</string>
+    <string name="safeweb_reader_bigger">Bigger text</string>
+    <string name="safeweb_reader_theme">Reader theme</string>
+    <string name="safeweb_reader_theme_light">Light</string>
+    <string name="safeweb_reader_theme_dark">Dark</string>
+    <string name="safeweb_reader_theme_sepia">Sepia</string>
 </resources>

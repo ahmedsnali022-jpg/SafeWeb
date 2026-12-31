@@ -401,6 +401,9 @@ class SmartCookieWebClient(
     }
 
     override fun onPageFinished(view: WebView, url: String) {
+        // A thawed tab gets its scroll position and form values back on its first page.
+        smartCookieView.onPageFinishedRestore(url)
+        smartCookieView.lastActiveAtMs = android.os.SystemClock.elapsedRealtime()
         // Again once the page settles: a page that builds itself in pieces has no head to
         // append to at the first call, and the script refuses to add a second copy.
         injectCosmetic(view)

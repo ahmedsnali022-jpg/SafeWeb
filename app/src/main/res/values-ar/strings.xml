@@ -761,4 +761,18 @@
     <string name="safeweb_downloads_failed">فشل</string>
     <string name="safeweb_downloads_canceled">اتلغى</string>
     <string name="safeweb_downloads_summary">%1$d بيتحمل، %2$d خلص</string>
+    <!-- tab freezing and reader mode -->
+    <string name="safeweb_tab_freeze">تجميد التابات اللي في الخلفية</string>
+    <string name="safeweb_tab_freeze_summary">التاب اللي تسيبه من غير ما تلمسه بيرجّع ذاكرته وبيتبني من جديد في نفس مكانه لما ترجع له. التاب اللي مشغّل فيديو أو صوت، أو فيه كتابة لسه ما اتبعتتش، أو بيحمّل ملف، عمره ما بيتجمّد.</string>
+    <string name="safeweb_tab_freeze_timeout">تجميد التاب بعد</string>
+    <string name="safeweb_reader_title">وضع القراءة</string>
+    <string name="safeweb_reader_unavailable">وضع القراءة مش متاح في الصفحة دي.</string>
+    <string name="safeweb_reader_no_article">مش لاقي مقال في الصفحة دي.</string>
+    <string name="safeweb_reader_exit">الخروج من وضع القراءة</string>
+    <string name="safeweb_reader_smaller">تصغير الخط</string>
+    <string name="safeweb_reader_bigger">تكبير الخط</string>
+    <string name="safeweb_reader_theme">مظهر القراءة</string>
+    <string name="safeweb_reader_theme_light">فاتح</string>
+    <string name="safeweb_reader_theme_dark">غامق</string>
+    <string name="safeweb_reader_theme_sepia">سيبيا</string>
 </resources>

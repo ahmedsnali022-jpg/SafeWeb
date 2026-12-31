@@ -1435,6 +1435,13 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Memory pressure discards quiet background tabs first, before the system has to
+        // kill the whole browser to get the memory back.
+        tabsManager.onMemoryPressure(level)
+    }
+
     protected fun saveOpenTabs() {
         if (userPreferences.restoreLostTabsEnabled) {
             tabsManager.saveState()

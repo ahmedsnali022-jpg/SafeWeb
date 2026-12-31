@@ -203,6 +203,18 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         )
 
         switchPreference(
+                preference = SETTINGS_TAB_FREEZE,
+                isChecked = userPreferences.tabFreezeEnabled,
+                onCheckChange = { userPreferences.tabFreezeEnabled = it }
+        )
+
+        clickableDynamicPreference(
+                preference = SETTINGS_TAB_FREEZE_TIMEOUT,
+                summary = tabFreezeTimeoutSummary(),
+                onClick = { showTabFreezeTimeoutPicker() }
+        )
+
+        switchPreference(
                 preference = SETTINGS_DESKTOP_DEFAULT,
                 isChecked = userPreferences.desktopModeDefault,
                 onCheckChange = { userPreferences.desktopModeDefault = it }
@@ -311,6 +323,28 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
             }
         }
+    }
+
+    private fun tabFreezeTimeoutSummary(): String =
+            getString(R.string.safeweb_minutes, userPreferences.tabFreezeTimeoutMinutes)
+
+    /** How long a background tab may sit untouched before its WebView is discarded. */
+    private fun showTabFreezeTimeoutPicker() {
+        val choices = com.safeweb.browser.tabs.TabFreeze.TIMEOUT_CHOICES_MINUTES
+        val options = choices.map { getString(R.string.safeweb_minutes, it) }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_tab_freeze_timeout)
+                .setSingleChoiceItems(
+                        options,
+                        choices.indexOf(userPreferences.tabFreezeTimeoutMinutes)
+                ) { dialog, which ->
+                    userPreferences.tabFreezeTimeoutMinutes = choices[which]
+                    findPreference<androidx.preference.Preference>(SETTINGS_TAB_FREEZE_TIMEOUT)
+                            ?.summary = tabFreezeTimeoutSummary()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
     }
 
     private fun startPageSummary(): String =
@@ -816,6 +850,8 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_START_BACKGROUND = "start_page_background"
         private const val SETTINGS_HIDE_URL_BAR = "hideUrlBarOnScroll"
         private const val SETTINGS_DESKTOP_DEFAULT = "desktop_mode_default"
+        private const val SETTINGS_TAB_FREEZE = "tab_freeze"
+        private const val SETTINGS_TAB_FREEZE_TIMEOUT = "tab_freeze_timeout"
         private const val REQUEST_START_BACKGROUND = 4401
         private const val SETTINGS_ALL_TABS = "load_tabs"
         private const val SETTINGS_TRANSLATE = "translate"

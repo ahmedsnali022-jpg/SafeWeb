@@ -4,7 +4,11 @@ import android.app.Activity
 import android.app.Application
 import android.app.SearchManager
 import android.content.Intent
+import android.content.ComponentCallbacks2
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.webkit.URLUtil
 import com.cookiegames.smartcookie.di.DatabaseScheduler
 import com.cookiegames.smartcookie.di.DiskScheduler
@@ -14,6 +18,9 @@ import com.cookiegames.smartcookie.preference.UserPreferences
 import com.cookiegames.smartcookie.search.SearchEngineProvider
 import com.cookiegames.smartcookie.utils.*
 import com.cookiegames.smartcookie.view.*
+import com.safeweb.browser.download.DownloadStore
+import com.safeweb.browser.policy.BlockedUrls
+import com.safeweb.browser.tabs.TabFreeze
 import io.reactivex.Maybe
 import io.reactivex.Observable
 import io.reactivex.Scheduler
@@ -52,6 +59,14 @@ class TabsManager @Inject constructor(
     private var tabNumberListeners = emptySet<(Int) -> Unit>()
 
     private var isInitialized = false
+
+    private val freezeHandler = Handler(Looper.getMainLooper())
+    private val freezeSweep = object : Runnable {
+        override fun run() {
+            freezeQuietTabs(memoryPressure = false)
+            freezeHandler.postDelayed(this, TabFreeze.SWEEP_INTERVAL_MS)
+        }
+    }
     private var postInitializationWorkList = emptyList<() -> Unit>()
 
     /**
@@ -89,6 +104,54 @@ class TabsManager @Inject constructor(
 
         for (runnable in postInitializationWorkList) {
             runnable()
+        }
+        // Background tabs that sit untouched past the timeout give their WebView back.
+        // The sweep is cheap: the decision is arithmetic until a tab is actually due,
+        // and only then is its page probed.
+        freezeHandler.removeCallbacks(freezeSweep)
+        freezeHandler.postDelayed(freezeSweep, TabFreeze.SWEEP_INTERVAL_MS)
+    }
+
+    /**
+     * Freezes every background tab [TabFreeze] allows, longest-untouched first. With
+     * [memoryPressure] the inactivity wait is waived; the protections (playing media,
+     * unsent form input, a running download from the tab's site, the tab on screen)
+     * are not.
+     */
+    fun freezeQuietTabs(memoryPressure: Boolean) {
+        if (!userPreferences.tabFreezeEnabled) return
+        val downloadingHosts = runCatching {
+            DownloadStore(application).pending()
+                .mapNotNull { BlockedUrls.hostOf(it.url) }
+                .toSet()
+        }.getOrDefault(emptySet())
+        val candidates = TabFreeze.oldestFirst(
+            tabList.filter { it !== currentTab && !it.isFrozen }
+        ) { it.lastActiveAtMs }
+        for (tab in candidates) {
+            val host = BlockedUrls.hostOf(tab.url)
+            tab.freezeIfEligible(
+                enabled = true,
+                timeoutMinutes = userPreferences.tabFreezeTimeoutMinutes,
+                memoryPressure = memoryPressure,
+                hasActiveDownload = host != null && host in downloadingHosts
+            )
+        }
+    }
+
+    /**
+     * The system asking for memory back. Moderate pressure freezes the quiet tabs at once;
+     * the mildest level only brings the next sweep forward, because the foreground app
+     * being trimmed a little is not yet a reason to discard a page he may return to.
+     */
+    fun onMemoryPressure(level: Int) {
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ->
+                freezeQuietTabs(memoryPressure = true)
+            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE -> {
+                freezeHandler.removeCallbacks(freezeSweep)
+                freezeHandler.postDelayed(freezeSweep, 5_000)
+            }
         }
     }
 
@@ -223,6 +286,7 @@ class TabsManager @Inject constructor(
      * tab is also released for garbage collection.
      */
     fun shutdown() {
+        freezeHandler.removeCallbacks(freezeSweep)
         repeat(tabList.size) { deleteTab(0) }
         isInitialized = false
         currentTab = null
@@ -447,9 +511,14 @@ class TabsManager @Inject constructor(
             logger.log(TAG, "Returning a null LightningView requested for position: $position")
             null
         } else {
+            // The tab he is leaving starts its inactivity clock now, and the tab he is
+            // coming back to is rebuilt before anyone asks for its WebView.
+            currentTab?.lastActiveAtMs = SystemClock.elapsedRealtime()
             tabList[position].also {
+                val thawed = it.thawIfFrozen()
+                it.lastActiveAtMs = SystemClock.elapsedRealtime()
                 currentTab = it
-                if(it.favicon == null && it.sslCertificate == null && !it.url.contains(":///") && !userPreferences.allTabs){
+                if(!thawed && it.favicon == null && it.sslCertificate == null && !it.url.contains(":///") && !userPreferences.allTabs){
                     it.reload()
                 }
             }

@@ -6,6 +6,9 @@ package com.cookiegames.smartcookie.view
 
 import com.safeweb.browser.desktop.DesktopMode
 import com.safeweb.browser.policy.WebDarkMode
+import com.safeweb.browser.tabs.TabFreeze
+import org.json.JSONObject
+import org.json.JSONTokener
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -15,6 +18,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Message
+import android.os.SystemClock
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintJob
@@ -98,6 +102,27 @@ class SmartCookieView(
      * Sets whether this tab was the result of a new intent sent to the browser.
      */
     var isNewTab: Boolean = false
+
+    /**
+     * When this tab was last on screen (elapsed realtime). Background freezing measures
+     * inactivity from here; switching away and finishing a load both move it.
+     */
+    var lastActiveAtMs: Long = SystemClock.elapsedRealtime()
+
+    /**
+     * True when this tab's WebView has been discarded to free its memory. The tab itself,
+     * its title, favicon and the snapshot below stay, so the tab list reads the same and
+     * coming back to the tab rebuilds the page where it was left. See [freezeIfEligible].
+     */
+    var isFrozen: Boolean = false
+        private set
+
+    private var frozenState: Bundle? = null
+    private var frozenUrl: String? = null
+    private var frozenScrollX: Int = 0
+    private var frozenScrollY: Int = 0
+    private var frozenFormJson: String? = null
+    private var pendingRestore: Boolean = false
 
     /**
      * This method sets the tab as the foreground tab or the background tab.
@@ -204,7 +229,7 @@ class SmartCookieView(
      * @return the current URL or an empty string.
      */
     val url: String
-        get() = webView?.url ?: ""
+        get() = webView?.url ?: frozenUrl ?: ""
 
     init {
         activity.injector.inject(this)
@@ -215,7 +240,14 @@ class SmartCookieView(
         maxFling = ViewConfiguration.get(activity).scaledMaximumFlingVelocity.toFloat()
         smartCookieWebClient = SmartCookieWebClient(activity, this)
         gestureDetector = GestureDetector(activity, CustomGestureListener())
+    }
 
+    /**
+     * Builds this tab's WebView with its clients, settings and preferences. Used for the
+     * first page and again when a frozen tab is thawed, so a restored tab is wired exactly
+     * like a new one: same policy client, same download listener, same dark mode.
+     */
+    private fun createWebView(): WebView {
         val tab = WebView(activity).also { webView = it }.apply {
             id = this@SmartCookieView.id
 
@@ -242,6 +274,13 @@ class SmartCookieView(
             initializeSettings()
         }
         initializePreferences()
+        WebDarkMode.apply(tab, userPreferences.darkModeExtension)
+        return tab
+    }
+
+    init {
+        // The first WebView, built the same way a thawed tab rebuilds its own.
+        val tab = createWebView()
 
 
         tabInitializer.initialize(tab, requestHeaders)
@@ -250,10 +289,7 @@ class SmartCookieView(
             .observeOn(mainScheduler)
             .subscribe(::setNetworkAvailable)
 
-        // Dark on web content: algorithmic darkening where the phone's WebView has it, which
-        // leaves a site's own dark theme alone, and the older force-dark call only as fallback.
-        WebDarkMode.apply(webView!!, userPreferences.darkModeExtension)
-
+        // Dark on web content is applied in createWebView, so a thawed tab gets it too.
         // One warm connection, for the last site he was on: the cheapest of the speed techniques
         // and the only one that costs nothing when it is wrong. It needs a WebView, which is why
         // it lives here and not on the start page, and it is a no-op on a metered connection or a
@@ -505,9 +541,184 @@ class SmartCookieView(
     /**
      * Save the state of the tab and return it as a [Bundle].
      */
-    fun saveState(): Bundle = Bundle(ClassLoader.getSystemClassLoader()).also {
-        webView?.saveState(it)
+    fun saveState(): Bundle =
+        frozenState?.let { Bundle(it) }
+            ?: Bundle(ClassLoader.getSystemClassLoader()).also {
+                webView?.saveState(it)
+            }
+
+    /** True while the page is still loading, so freezing waits for it to settle. */
+    val isLoading: Boolean
+        get() = webView != null && progress in 1..99
+
+    private fun freezeState(
+        hasPlayingMedia: Boolean,
+        hasUnsavedFormInput: Boolean,
+        hasActiveDownload: Boolean
+    ) = TabFreeze.TabState(
+        isForeground = isForegroundTab,
+        isAlreadyFrozen = isFrozen,
+        lastActiveAtMs = lastActiveAtMs,
+        isLoading = isLoading,
+        hasPlayingMedia = hasPlayingMedia,
+        hasUnsavedFormInput = hasUnsavedFormInput,
+        hasActiveDownload = hasActiveDownload,
+        isInternalPage = url.isSpecialUrl(),
+        url = url
+    )
+
+    /**
+     * Discards this tab's WebView if [TabFreeze] allows it, keeping a snapshot to restore
+     * from: the state bundle (history), URL, title and favicon (kept in [titleInfo]),
+     * scroll position and form values.
+     *
+     * The page itself is asked first, because only it knows whether media is playing or a
+     * form holds unsent typing. Either one keeps the tab alive, whatever the timeout or
+     * the memory pressure says. [onDone] reports whether the tab actually froze.
+     */
+    fun freezeIfEligible(
+        enabled: Boolean,
+        timeoutMinutes: Int,
+        memoryPressure: Boolean,
+        hasActiveDownload: Boolean,
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        val view = webView
+        if (view == null || isFrozen) {
+            onDone(false)
+            return
+        }
+        // The cheap checks first, so a foreground or too-recent tab is never even probed.
+        if (!TabFreeze.shouldFreeze(
+                freezeState(false, false, hasActiveDownload),
+                SystemClock.elapsedRealtime(), enabled, timeoutMinutes, memoryPressure
+            )
+        ) {
+            onDone(false)
+            return
+        }
+        view.evaluateJavascript(FREEZE_PROBE_JS) { raw ->
+            // The tab may have been brought forward, navigated or destroyed while the
+            // probe was in flight; freezing then would discard the wrong page.
+            if (webView !== view || isForegroundTab || isFrozen) {
+                onDone(false)
+                return@evaluateJavascript
+            }
+            val probe = runCatching {
+                JSONObject(JSONTokener(raw ?: "null").nextValue() as String)
+            }.getOrNull()
+            if (probe == null) {
+                // No answer from the page means its state is unknown, and unknown is
+                // treated as busy rather than frozen on a guess.
+                onDone(false)
+                return@evaluateJavascript
+            }
+            if (!TabFreeze.shouldFreeze(
+                    freezeState(
+                        hasPlayingMedia = probe.optBoolean("media"),
+                        hasUnsavedFormInput = probe.optBoolean("dirty"),
+                        hasActiveDownload = hasActiveDownload
+                    ),
+                    SystemClock.elapsedRealtime(), enabled, timeoutMinutes, memoryPressure
+                )
+            ) {
+                onDone(false)
+                return@evaluateJavascript
+            }
+
+            frozenState = Bundle(ClassLoader.getSystemClassLoader()).also { view.saveState(it) }
+            frozenUrl = view.url ?: url
+            frozenScrollX = probe.optInt("scrollX", view.scrollX)
+            frozenScrollY = probe.optInt("scrollY", view.scrollY)
+            frozenFormJson = probe.optJSONArray("fields")?.toString()
+            isFrozen = true
+            logger.log(TAG, "Freezing background tab: $frozenUrl")
+            destroyWebViewOnly(view)
+            onDone(true)
+        }
     }
+
+    /** Tears the WebView down without ending the tab: freezing's half of [onDestroy]. */
+    private fun destroyWebViewOnly(view: WebView) {
+        (view.parent as? ViewGroup)?.removeView(view)
+        view.stopLoading()
+        view.onPause()
+        view.visibility = View.GONE
+        view.removeAllViews()
+        view.destroyDrawingCache()
+        view.destroy()
+        if (webView === view) webView = null
+    }
+
+    /**
+     * Rebuilds a frozen tab's WebView and restores the snapshot: history first, scroll and
+     * form values once the page finishes (see [onPageFinishedRestore]). The restore goes
+     * through the same navigation refusal as any load, so a site that was blocked while
+     * the tab sat frozen stays blocked. Returns true when the tab was frozen.
+     */
+    fun thawIfFrozen(): Boolean {
+        if (!isFrozen) return false
+        val url = frozenUrl.orEmpty()
+        val state = frozenState
+        isFrozen = false
+        frozenState = null
+        pendingRestore = true
+        lastActiveAtMs = SystemClock.elapsedRealtime()
+        val view = createWebView()
+        logger.log(TAG, "Thawing frozen tab: $url")
+        val restore = {
+            val restored = state?.let { runCatching { view.restoreState(it) }.getOrNull() }
+            if (restored == null && url.isNotBlank()) {
+                applyUserAgent(url)
+                view.loadUrl(url, requestHeaders)
+            }
+        }
+        if (url.isBlank() || !refuseNavigation(url, restore)) {
+            restore()
+        }
+        return true
+    }
+
+    /**
+     * Called by the web client when a page finishes. The first real page after a thaw gets
+     * its scroll position and form values back, then the snapshot is dropped.
+     */
+    fun onPageFinishedRestore(finishedUrl: String) {
+        if (!pendingRestore || finishedUrl == "about:blank") return
+        pendingRestore = false
+        lastActiveAtMs = SystemClock.elapsedRealtime()
+        val view = webView ?: return
+        val x = frozenScrollX
+        val y = frozenScrollY
+        val form = frozenFormJson
+        frozenUrl = null
+        frozenFormJson = null
+        view.postDelayed({
+            if (webView === view) {
+                view.evaluateJavascript(
+                    "window.scrollTo($x, $y);" +
+                        (form?.let { restoreFormJs(it) } ?: ""),
+                    null
+                )
+            }
+        }, 150)
+    }
+
+    private fun restoreFormJs(fieldsJson: String): String = """
+        (function() {
+          var fields = $fieldsJson;
+          var els = document.querySelectorAll('input,textarea,select');
+          fields.forEach(function(f) {
+            var el = null;
+            if (f.k && f.k.charAt(0) === '#') el = els[parseInt(f.k.slice(1), 10)];
+            if (!el && f.k) el = document.getElementById(f.k);
+            if (!el && f.k) el = document.querySelector('[name="' + f.k.replace(/"/g, '') + '"]');
+            if (!el) return;
+            if (f.t === 'checkbox' || f.t === 'radio') el.checked = (f.v === '1');
+            else el.value = f.v;
+          });
+        })();
+    """.trimIndent()
 
     /**
      * Pause the current WebView instance.
@@ -667,6 +878,7 @@ class SmartCookieView(
      * proxy must start before the load occurs.
      */
     fun reload() {
+        if (thawIfFrozen()) return
         // Check if configured proxy is available
         if (!proxyUtils.isProxyReady(activity)) {
             // User has been notified
@@ -714,6 +926,11 @@ class SmartCookieView(
     // is removed and would cause a memory leak if the parent check
     // was not in place.
     fun onDestroy() {
+        isFrozen = false
+        frozenState = null
+        frozenUrl = null
+        frozenFormJson = null
+        pendingRestore = false
         networkDisposable.dispose()
         webView?.let { tab ->
             // Check to make sure the WebView has been removed
@@ -856,6 +1073,17 @@ class SmartCookieView(
      * the WebView.
      */
     fun loadUrl(url: String) {
+        if (isFrozen) {
+            // A frozen tab asked to load something new: rebuild the WebView, drop the
+            // snapshot, and let the load below be the page. Restoring first would only
+            // fetch a page nobody is going to see.
+            isFrozen = false
+            frozenState = null
+            frozenUrl = null
+            frozenFormJson = null
+            pendingRestore = false
+            createWebView()
+        }
         // Check if configured proxy is available
         if (!proxyUtils.isProxyReady(activity)) {
             return
@@ -1008,6 +1236,53 @@ class SmartCookieView(
     companion object {
 
         private const val TAG = "SmartCookieView"
+
+        /**
+         * Asks the page what freezing must not interrupt: playing media, and form input
+         * the user typed and has not sent (a value that differs from the one the page
+         * loaded with). Password, hidden and file fields are never read. The field values
+         * that are read ride along so a thaw can put them back.
+         */
+        private const val FREEZE_PROBE_JS = """
+            (function() {
+              var media = !!document.pictureInPictureElement;
+              document.querySelectorAll('video,audio').forEach(function(m) {
+                if (!m.paused && !m.ended && m.readyState > 2) media = true;
+              });
+              var dirty = false;
+              var fields = [];
+              document.querySelectorAll('input,textarea,select').forEach(function(el, i) {
+                var t = (el.type || '').toLowerCase();
+                if (t === 'password' || t === 'hidden' || t === 'file' ||
+                    t === 'submit' || t === 'button' || t === 'image' || t === 'reset') return;
+                var value, changed;
+                if (t === 'checkbox' || t === 'radio') {
+                  value = el.checked ? '1' : '0';
+                  changed = el.checked !== el.defaultChecked;
+                } else if (el.tagName === 'SELECT') {
+                  value = el.value;
+                  changed = false;
+                  for (var j = 0; j < el.options.length; j++) {
+                    if (el.options[j].selected !== el.options[j].defaultSelected) changed = true;
+                  }
+                } else {
+                  value = el.value;
+                  changed = value !== el.defaultValue;
+                }
+                if (changed && String(value).length > 0) dirty = true;
+                if (changed && t !== 'checkbox' && t !== 'radio' && el.tagName !== 'SELECT' &&
+                    String(value).length === 0 && el.defaultValue) dirty = true;
+                if (value) {
+                  fields.push({k: el.id || el.name || ('#' + i), t: t,
+                               v: String(value).slice(0, 2000)});
+                }
+              });
+              return JSON.stringify({
+                media: media, dirty: dirty, fields: fields.slice(0, 100),
+                scrollX: Math.round(window.scrollX), scrollY: Math.round(window.scrollY)
+              });
+            })();
+        """
 
         const val HEADER_REQUESTED_WITH = "X-Requested-With"
         const val HEADER_WAP_PROFILE = "X-Wap-Profile"
