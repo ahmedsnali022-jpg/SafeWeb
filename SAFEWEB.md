@@ -21,6 +21,12 @@ cannot be bypassed, enforced SafeSearch, and a block page with no one-tap procee
   - `AiUnlock.kt` the hook for the AI route out; nothing implements it yet.
 - Downloads are checked against the no-exception table too, because DownloadManager does
   not go through `shouldInterceptRequest`.
+- A finished download never opens itself. The notification tap and the downloads-list tap
+  both run `DownloadSafety` first: extension against the server's claimed MIME type against
+  the file's magic bytes (an APK is told from a plain zip by AndroidManifest.xml in the zip
+  tail), with double extensions and disguises called out, the source domain shown, and open /
+  cancel / delete as the choices. Apps, programs and mismatched files always ask; the Browser
+  settings toggle (on by default) may quiet only the script warnings.
 - Two upstream bypasses are closed: the proceed button is gone, and the
   `lastBlockedDomain` shortcut that let a second visit to the same host load is removed.
 

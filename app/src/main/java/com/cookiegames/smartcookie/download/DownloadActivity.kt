@@ -19,6 +19,8 @@ import androidx.core.content.FileProvider
 import com.cookiegames.smartcookie.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.safeweb.browser.download.DownloadDestination
+import com.safeweb.browser.download.DownloadSafety
+import com.safeweb.browser.download.DownloadSafetyGate
 import com.safeweb.browser.download.DownloadRecord
 import com.safeweb.browser.download.DownloadStore
 import com.safeweb.browser.download.ResumableDownloader
@@ -50,6 +52,7 @@ class DownloadActivity : AppCompatActivity() {
     private lateinit var scroller: ScrollView
     private val handler = Handler(Looper.getMainLooper())
     private val lastProgress = HashMap<String, Long>()
+    private var handledOpenId: String? = null
     private val quietTicks = HashMap<String, Int>()
 
     private val tick = object : Runnable {
@@ -72,6 +75,27 @@ class DownloadActivity : AppCompatActivity() {
         }
         scroller = ScrollView(this).apply { addView(root) }
         setContentView(scroller)
+        handleOpenExtra(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenExtra(intent)
+    }
+
+    /**
+     * A tap on the finished-download notification lands here, not on the file itself, so the
+     * safety check in [open] is the one road to opening anything. The id is handled once, so
+     * coming back to this screen never reopens a file he already decided about.
+     */
+    private fun handleOpenExtra(intent: Intent?) {
+        val id = intent?.getStringExtra(EXTRA_OPEN_ID) ?: return
+        if (id == handledOpenId) return
+        val record = store.find(id) ?: return
+        if (record.state != DownloadRecord.State.DONE) return
+        handledOpenId = id
+        open(record)
     }
 
     override fun onResume() {
@@ -342,6 +366,21 @@ class DownloadActivity : AppCompatActivity() {
             if (record.state == DownloadRecord.State.DONE) setOnClickListener { openFolder() }
         }
         card.addView(folderLine)
+        // Where it came from, and a warning in the list itself for a risky type, so the
+        // decision starts before the tap. This is the name-and-claimed-type half of the
+        // check; the bytes are read when he actually taps to open.
+        DownloadSafety.sourceHost(record.url)?.let { host ->
+            card.addView(label(getString(R.string.safeweb_downloads_source_row, host), 12, false, Gravity.START))
+        }
+        val quickCheck = DownloadSafety.assess(record.name, record.mime, ByteArray(0))
+        if (quickCheck.tier != DownloadSafety.Tier.NONE) {
+            card.addView(
+                label(
+                    getString(R.string.safeweb_downloads_risky_row, quickCheck.extension),
+                    12, true, Gravity.START,
+                ).apply { setTextColor(0xFFFFB74D.toInt()) },
+            )
+        }
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = percent(record)
@@ -475,7 +514,7 @@ class DownloadActivity : AppCompatActivity() {
     private fun open(record: DownloadRecord) {
         val moved = record.savedUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
         if (moved != null) {
-            launch(moved, record.mime)
+            checkThenOpen(record, moved, null)
             return
         }
         val file = File(DownloadDestination.stagingDir(this), record.name)
@@ -490,7 +529,37 @@ class DownloadActivity : AppCompatActivity() {
             toast(getString(R.string.safeweb_downloads_cant_open))
             return
         }
-        launch(uri, record.mime)
+        checkThenOpen(record, uri, file)
+    }
+
+    /**
+     * Nothing opens straight from a tap any more: the file is checked against its name, its
+     * claimed type and its own first bytes first, and a risky or disguised one asks, with
+     * open, cancel and delete as the choices. A finished download never opens itself either;
+     * the notification tap arrives here like any other.
+     */
+    private fun checkThenOpen(record: DownloadRecord, uri: Uri, file: File?) {
+        DownloadSafetyGate.checkThen(
+            activity = this,
+            fileName = record.name,
+            mime = record.mime,
+            sourceUrl = record.url,
+            uri = if (file == null) uri else null,
+            file = file,
+            onOpen = { launch(uri, record.mime) },
+            onDelete = { deleteDownload(record, uri, file) },
+        )
+    }
+
+    /** Deletes the file and its record, the way out the safety warning offers. */
+    private fun deleteDownload(record: DownloadRecord, uri: Uri, file: File?) {
+        runCatching {
+            if (file != null) file.delete() else contentResolver.delete(uri, null, null)
+        }
+        partsFor(record.id).forEach { it.delete() }
+        store.remove(listOf(record.id))
+        toast(getString(R.string.safeweb_download_safety_deleted, record.name))
+        refreshSoon()
     }
 
     /**
@@ -559,5 +628,8 @@ class DownloadActivity : AppCompatActivity() {
 
     companion object {
         private const val REQUEST_TREE = 4712
+
+        /** The finished download a notification tap wants opened, through the safety check. */
+        const val EXTRA_OPEN_ID = "open_download_id"
     }
 }

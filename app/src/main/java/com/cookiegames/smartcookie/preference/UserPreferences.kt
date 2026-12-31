@@ -12,6 +12,7 @@ import com.cookiegames.smartcookie.utils.FileUtils
 import com.cookiegames.smartcookie.view.RenderingMode
 import android.content.SharedPreferences
 import com.cookiegames.smartcookie.browser.*
+import com.safeweb.browser.download.DownloadSafety
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -202,6 +203,13 @@ class UserPreferences @Inject constructor(
      * keeps his answer; this only decides the rest.
      */
     var desktopModeDefault by preferences.booleanPreference(DESKTOP_MODE_DEFAULT, false)
+
+    /**
+     * Warn before a risky download opens. On by default. Turning it off quiets only the
+     * script warnings; apps, programs and disguised files still ask, by design in
+     * [DownloadSafety], so this can never become a silent-open switch.
+     */
+    var downloadSafetyCheck by preferences.booleanPreference(DownloadSafety.PREF_KEY, true)
 
     /** Start page: ours, or ours with nothing on it. Never a third-party page. */
     var startPageBlank by preferences.booleanPreference(START_PAGE_BLANK, false)

@@ -6,11 +6,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.Uri
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
@@ -386,9 +384,10 @@ class ResumableDownloader : Service() {
     }
 
     /**
-     * "Download finished", with the file's name, where it landed, and a tap that opens the file
-     * itself. When nothing on the phone claims the type, the tap lands on the download list
-     * instead of doing nothing.
+     * "Download finished", with the file's name and where it landed. The tap lands on the
+     * downloads screen with this record asked for, never on the file itself: a finished
+     * download must not open itself, and the safety check there (name against claimed type
+     * against the file's own bytes) is the one road to opening it.
      */
     private fun doneNotification(record: DownloadRecord): Notification {
         val folder = record.folder.ifBlank { DownloadDestination.label(this) }
@@ -404,35 +403,23 @@ class ResumableDownloader : Service() {
     }
 
     /**
-     * A tap that opens the finished file. The grant is on the intent and in its ClipData, which
-     * is what actually carries it to whichever viewer answers.
+     * A tap on the finished notification: the downloads screen, asked to open this record.
+     * It runs the safety check and asks first for anything risky or disguised, so the tap
+     * alone never installs or runs what just arrived.
      */
     private fun openFile(record: DownloadRecord): PendingIntent {
-        val uri = record.savedUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
-            ?: DownloadDestination.fileFor(this, record.name)?.let { file ->
-                runCatching {
-                    androidx.core.content.FileProvider.getUriForFile(
-                        this, "$packageName.fileprovider", file,
-                    )
-                }.getOrNull()
-            }
-        if (uri != null) {
-            val type = record.mime.takeIf { it.isNotBlank() }
-                ?: runCatching { contentResolver.getType(uri) }.getOrNull()
-                ?: "*/*"
-            val view = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, type)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                clipData = ClipData.newRawUri(record.name, uri)
-            }
-            if (packageManager.queryIntentActivities(view, 0).isNotEmpty()) {
-                return PendingIntent.getActivity(
-                    this, DONE_ID_BASE + (record.id.hashCode() and 0x0FFF), view,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-            }
+        val intent = Intent().apply {
+            setClassName(
+                packageName,
+                "com.cookiegames.smartcookie.download.DownloadActivity",
+            )
+            putExtra("open_download_id", record.id)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
-        return openDownloads()
+        return PendingIntent.getActivity(
+            this, DONE_ID_BASE + (record.id.hashCode() and 0x0FFF), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 
     /** Where a tap on a download notification lands: the screen that lists every download. */
