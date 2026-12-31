@@ -29,9 +29,16 @@ object DownloadPlan {
         serverTotal: Long,
         serverEtag: String?,
         acceptsRanges: Boolean,
+        serverLastModified: String? = null,
     ): Step {
-        if (!acceptsRanges) return Step.SingleStream
+        // No ranges, or no known length to cut ranges from: one stream, no resume.
+        if (!acceptsRanges || serverTotal <= 0) return Step.SingleStream
         if (!DownloadRecord.sameFile(record.etag, serverEtag, record.total, serverTotal)) return Step.Restart
+        // Last-Modified is the weaker validator, used only when it is all the server offers:
+        // a changed timestamp with parts on disk means the file moved under us.
+        if (record.parts.isNotEmpty() && record.lastModified != null &&
+            serverLastModified != null && record.lastModified != serverLastModified
+        ) return Step.Restart
         if (record.parts.isEmpty()) {
             // A fresh record: the caller cuts the ranges, because it knows the segment size.
             return Step.Resume(listOf(0L..(serverTotal - 1).coerceAtLeast(0L)))
