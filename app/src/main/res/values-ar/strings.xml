@@ -354,10 +354,10 @@
     <string name="block_info">أدخل كلمات لحظرها في عناوين URL (مفصولة بفاصلة).</string>
     <string name="startpage">تطبيق السمة على الصفحة الرئيسية</string>
     <string name="allpage">تطبيق السمة على صفحات الويب (تجريبية)</string>
-    <string name="forcehttps">حظر المواقع الغيرمحمية بـ بروتكول HTTPS</string>
-    <string name="preferhttps">تفضيل نسخ موقع HTTPS</string>
-    <string name="forcehttpsdesc">فقط تحميل مواقع HTTPS</string>
-    <string name="preferhttpsdesc">استخدم HTTPS دائمًا على المواقع المدعومة (قد تتسبب في حدوث مشكلات)</string>
+    <string name="forcehttps">ما ترجعش لـ HTTP أبدًا</string>
+    <string name="preferhttps">الترقية من HTTP لـ HTTPS</string>
+    <string name="forcehttpsdesc">لو النسخة الآمنة فشلت، احظر بدل السؤال عن التكملة على HTTP</string>
+    <string name="preferhttpsdesc">افتح نسخة https الآمنة لما العنوان يكون http</string>
     <string name="startpagedesc">اضبط لون الصفحة الرئيسية الافتراضية على اللون المستخدم في السمة.</string>
     <string name="updatehomepage">افتح علامة تبويب جديدة لرؤية الصفحة الرئيسية المحدثة</string>
     <string name="edit_shortcuts">تحرير الاختصار</string>
@@ -446,7 +446,7 @@
     <string name="security_set">إعدادات الحماية</string>
     <string name="page_source">عرض مصدر الصفحة</string>
     <string name="app_lock">تعيين كلمة مرور التطبيق</string>
-    <string name="show_ssl">إظهار مربعات حوار تحذير SSL</string>
+    <string name="show_ssl">اسأل عند أخطاء الشهادة (الإطفاء = حظر الموقع)</string>
     <string name="warn">قم بتغيير هذا فقط إذا كنت تعرف ماذا تفعل!</string>
     <string name="download_channel">التنزيلات</string>
     <string name="download_channel_done">تنزيلات خلصت</string>
@@ -761,4 +761,37 @@
     <string name="safeweb_downloads_failed">فشل</string>
     <string name="safeweb_downloads_canceled">اتلغى</string>
     <string name="safeweb_downloads_summary">%1$d بيتحمل، %2$d خلص</string>
+
+    <!-- Phishing / lookalike-domain warning and HTTPS guard -->
+    <string name="safeweb_phishing_title">العنوان ده ممكن يكون مزيف</string>
+    <string name="safeweb_phishing_body">%1$s شكله زي %2$s لكنه مش %2$s. المواقع اللي زي دي بتتستخدم لسرقة كلمات السر. راجع العنوان حرف حرف قبل ما تكمّل.</string>
+    <string name="safeweb_phishing_body_generic">%1$s شكله شكل عنوان مزيف. المواقع اللي زي دي بتتستخدم لسرقة كلمات السر. راجع العنوان حرف حرف قبل ما تكمّل.</string>
+    <string name="safeweb_phishing_real_host">العنوان زي ما هو مكتوب: %1$s</string>
+    <string name="safeweb_phishing_proceed">افتح على أي حال</string>
+    <string name="safeweb_phishing_dont_ask">ما تحذّرش تاني عن الموقع ده في الجلسة دي</string>
+    <string name="safeweb_phishing_reason_mixed_script">فيه حروف من أبجديات مختلفة مخلوطة، ودي حيلة تنكّر معروفة.</string>
+    <string name="safeweb_phishing_reason_confusable">حروف شبه الأصلية مبدّلة عشان يبان إنه الاسم الحقيقي.</string>
+    <string name="safeweb_phishing_reason_lookalike">غلطة إملائية قريبة من الاسم الحقيقي.</string>
+    <string name="safeweb_phishing_reason_brand_subdomain">اسم العلامة محطوط قدام نطاق مش بتاعها.</string>
+    <string name="safeweb_phishing_reason_brand_label">اسم العلامة موجود جوه اسم موقع تاني.</string>
+    <string name="safeweb_phishing_reason_brand_tld">اسم العلامة على نهاية نطاق العلامة ما بتستخدمهاش.</string>
+    <string name="safeweb_phishing_reason_suspicious_tld">نهاية النطاق من اللي المواقع المزيفة بتستخدمها كتير.</string>
+    <string name="safeweb_phishing_reason_userinfo">في اسم قبل علامة @ بيخبي الموقع الحقيقي.</string>
+    <string name="safeweb_phishing_reason_punycode">مكتوب بصيغة مشفّرة (xn--)، واللي فوق ده معناه بعد فك التشفير.</string>
+    <string name="safeweb_phishing_reason_hidden">ده رابط مختصر وما قدرناش نقرا هيودّي لفين قبل فتحه.</string>
+    <string name="safeweb_phishing_reason_odd_shape">شكله غير معتاد لموقع عادي.</string>
+    <string name="safeweb_https_failed_title">الاتصال الآمن فشل</string>
+    <string name="safeweb_https_failed_body">%1$s ما ردّش على HTTPS الآمن. التكملة على HTTP العادي معناها أي حد على الشبكة يقدر يقرا الصفحة أو يغيّرها. ما تدخّلش كلمة سر هناك.</string>
+    <string name="safeweb_https_downgrade_title">الموقع رجّعك لـ HTTP</string>
+    <string name="safeweb_https_downgrade_body">%1$s اتفتح على HTTPS الآمن وبعدين رجّع المتصفح لـ HTTP العادي، وهناك أي حد على الشبكة يقدر يقرا الصفحة أو يغيّرها. ما تدخّلش كلمة سر هناك.</string>
+    <string name="safeweb_https_continue_http">كمّل على HTTP</string>
+    <string name="safeweb_ssl_title">مشكلة في الشهادة</string>
+    <string name="safeweb_ssl_body">شهادة %1$s مش موثوقة:%2$sممكن حد يكون منتحل الموقع ده. ارجع إلا لو متأكد.</string>
+    <string name="safeweb_ssl_detail">\nالشهادة صادرة لـ: %1$s\nصادرة من: %2$s\nتنتهي: %3$s</string>
+    <string name="safeweb_ssl_proceed">كمّل على أي حال</string>
+    <string name="safeweb_ssl_blocked">اتحظر: خطأ شهادة في %1$s</string>
+    <string name="safeweb_phishing_warn">التحذير من المواقع المقلّدة</string>
+    <string name="safeweb_phishing_warn_desc">اسأل قبل فتح عنوان بيقلّد موقع معروف</string>
+    <string name="safeweb_mixed_content">حظر المحتوى المختلط</string>
+    <string name="safeweb_mixed_content_desc">ارفض أجزاء HTTP غير الآمنة جوه صفحة HTTPS آمنة</string>
 </resources>

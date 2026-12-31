@@ -357,6 +357,14 @@ class SmartCookieView(
 
         settings.saveFormData = userPreferences.savePasswordsEnabled && !isIncognito
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            settings.mixedContentMode = if (isIncognito || userPreferences.blockMixedContentEnabled) {
+                WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            } else {
+                WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            }
+        }
+
         // Pinned on. The inspector, the notice card and the content scorer all run through
         // page script, so a stored "off" from an older install would silently disable them.
         if (true) {
@@ -416,11 +424,15 @@ class SmartCookieView(
         settings.apply {
             mediaPlaybackRequiresUserGesture = true
 
-            if (API >= Build.VERSION_CODES.LOLLIPOP && !isIncognito) {
-                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            } else if (API >= Build.VERSION_CODES.LOLLIPOP) {
-                // We're in Incognito mode, reject
-                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (API >= Build.VERSION_CODES.LOLLIPOP) {
+                // An https page must not pull http parts in behind the padlock. Blocked by
+                // default and always in incognito; turning the switch off only relaxes to
+                // the platform compatibility mode, never to allow-all.
+                mixedContentMode = if (isIncognito || userPreferences.blockMixedContentEnabled) {
+                    WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                } else {
+                    WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                }
             }
 
             if (!isIncognito || DeviceCapabilities.FULL_INCOGNITO.isSupported) {
@@ -866,7 +878,7 @@ class SmartCookieView(
         // page and the mode only takes effect on a reload he did not ask for.
         applyUserAgent(url)
 
-        if (refuseNavigation(url) { webView?.loadUrl(url, requestHeaders) }) {
+        if (refuseNavigation(url) { effective -> webView?.loadUrl(effective, requestHeaders) }) {
             return
         }
 
@@ -877,7 +889,7 @@ class SmartCookieView(
      * The one place the app asks before it loads a URL itself. The client holds the tables and
      * the card, so the decision stays in one place for menus, new tabs and the address bar.
      */
-    fun refuseNavigation(url: String, onProceed: () -> Unit): Boolean {
+    fun refuseNavigation(url: String, onProceed: (String) -> Unit): Boolean {
         val view = webView ?: return false
         val client = view.webViewClient as? SmartCookieWebClient ?: return false
         return client.refuseNavigation(view, url, onProceed)

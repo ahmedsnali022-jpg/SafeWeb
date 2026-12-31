@@ -70,9 +70,17 @@ class UserPreferences @Inject constructor(
 
     var cookieBlockEnabled by preferences.booleanPreference(COOKIE_BLOCK, false)
 
-    var preferHTTPSenabled by preferences.booleanPreference(PREFER_HTTPS, false)
+    /** Upgrade http navigations to https before they start. On unless he turns it off. */
+    var preferHTTPSenabled by preferences.booleanPreference(PREFER_HTTPS, true)
 
+    /** The stricter form: no http fallback is offered when the upgrade fails. */
     var forceHTTPSenabled by preferences.booleanPreference(FORCE_HTTPS, false)
+
+    /** Warn before opening a lookalike / homograph domain. On unless he turns it off. */
+    var phishingWarningEnabled by preferences.booleanPreference(PHISHING_WARNING, true)
+
+    /** Refuse http subresources on an https page. On unless he turns it off. */
+    var blockMixedContentEnabled by preferences.booleanPreference(BLOCK_MIXED_CONTENT, true)
 
     /**
      * True if the browser should block images from being loaded, false otherwise.
@@ -478,6 +486,8 @@ private const val HOSTS_LOCAL_FILE = "hostsLocalFile"
 private const val HOSTS_REMOTE_FILE = "hostsRemoteFile"
 private const val PREFER_HTTPS = "preferHTTPS"
 private const val FORCE_HTTPS = "forceHTTPS"
+private const val PHISHING_WARNING = "phishingWarning"
+private const val BLOCK_MIXED_CONTENT = "blockMixedContent"
 private const val SITE_BLOCK = "siteBlock"
 private const val NAVBAR_COLOR = "navcol"
 private const val USE_SITE_BLOCK = "useSiteBlock"

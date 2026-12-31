@@ -59,6 +59,36 @@ is unchanged apart from a bulk insert and an index on the host column, which a
 six-figure list needs. Settings > Ad blocking still allows a local or remote hosts
 file and a per-site opt-out.
 
+## Lookalike sites, HTTPS, certificates
+
+An address that imitates a well-known site asks before it opens: a misspelling one or
+two edits from a brand, swapped lookalike characters (`paypa1`, `g00gle`, `rnicrosoft`),
+letters from two alphabets in one name, a brand in front of or inside a stranger's
+domain, a brand on an ending it does not use, credentials hiding in front of an `@`.
+Punycode (`xn--`) is shown decoded. The brand list is small and local
+(`PhishingGuard.kt`); the warning is in Arabic or English with the reasons listed, and
+opening anyway approves that one address once — the "don't warn again" box is per site
+and per session, and nothing is stored. The policy gate runs first, so a blocked host
+never reaches the warning and proceeding never opens what the gate closed. A shortened
+link is resolved first and its destination judged the same way; if the destination
+cannot be read, that is asked about instead of followed blind. Server redirect chains
+that land on a lookalike are caught when the page starts. Internal pages and local
+addresses are never warned about. Settings → Privacy → "Warn about lookalike sites",
+on by default.
+
+HTTP navigations are upgraded to HTTPS before they start (local and intranet addresses
+excepted, so the router page still works). If the secure version does not answer, or
+the site bounces the browser back to HTTP, that is a question with a back button, not a
+silent fall back and not a loop; continuing over HTTP is one explicit choice for that
+one address. "Never fall back to HTTP" removes even that choice. Mixed content — HTTP
+parts inside an HTTPS page — is refused by default and always in incognito; turning it
+off only relaxes to the platform compatibility mode, never allow-all.
+
+A certificate error is never bypassed silently. The dialog names the site, the errors
+and the certificate's issuer and expiry, with Back and Proceed anyway; remembering the
+choice is per site, per session, and only when the box is ticked. Turning the
+certificate switch off blocks the site instead of asking.
+
 ## Pop-ups
 
 A page cannot open a window on its own: `javaScriptCanOpenWindowsAutomatically=false`,

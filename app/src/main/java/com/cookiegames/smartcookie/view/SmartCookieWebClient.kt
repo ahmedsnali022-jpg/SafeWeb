@@ -49,6 +49,8 @@ import com.cookiegames.smartcookie.utils.ProxyUtils
 import com.cookiegames.smartcookie.utils.Utils
 import com.cookiegames.smartcookie.utils.Utils.buildErrorPage
 import com.safeweb.browser.policy.PolicyGate
+import com.safeweb.browser.policy.PhishingGuard
+import com.safeweb.browser.policy.HttpsGuard
 import com.safeweb.browser.policy.ReviewVetting
 import com.safeweb.browser.policy.SafeSearch
 import com.safeweb.browser.policy.DomainPolicy
@@ -97,6 +99,19 @@ class SmartCookieWebClient(
 
     private var badsslList: MutableList<String> = ArrayList()
     private var badsslErrors: MutableList<SslError> = ArrayList<SslError>()
+
+    // Phishing warning approvals: one exact address once, or one host for this session
+    // when he ticks the box. Nothing here is stored, so nothing whitelists forever.
+    private val phishingApprovedOnce = mutableSetOf<String>()
+    private val phishingApprovedHosts = mutableSetOf<String>()
+    private var phishingDialogFor: String? = null
+
+    // HTTPS upgrade bookkeeping: https address -> the http address it came from and when,
+    // so a failure can offer the explicit fallback and a bounce back to http is a
+    // question instead of a loop. Fallback approvals are one exact address, once.
+    private val upgradedFrom = mutableMapOf<String, Pair<String, Long>>()
+    private val httpFallbackOnce = mutableSetOf<String>()
+    private val bouncedHttpUrls = mutableSetOf<String>()
 
     private val titleBlocked = activity.getString(R.string.blocked_title)
     private val reloadBlocked = activity.getString(R.string.error_reload)
@@ -176,26 +191,6 @@ class SmartCookieWebClient(
         val state = DomainPolicy.state(activity)
         if (state is DomainPolicy.PolicyState.Ready && state.policy.adsBlocked(host)) return true
         return adBlock.isAd(requestUrl)
-    }
-
-    fun exists(URLName: String): Boolean {
-
-        try {
-            HttpURLConnection.setFollowRedirects(false)
-            val con = URL(URLName)
-                    .openConnection() as HttpURLConnection
-            con.requestMethod = "HEAD"
-            var response = con.responseCode
-            if(response == HttpURLConnection.HTTP_OK || response == HttpURLConnection.HTTP_NOT_FOUND || response == HttpURLConnection.HTTP_MOVED_PERM) {
-                return true
-            }
-            return false
-        }
-        catch (e: Exception) {
-            e.printStackTrace()
-            return false
-        }
-
     }
 
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
@@ -401,6 +396,9 @@ class SmartCookieWebClient(
     }
 
     override fun onPageFinished(view: WebView, url: String) {
+        // The upgraded address answered, so it is no longer a pending upgrade: a later,
+        // deliberate http visit to the same site is a fresh decision, not a bounce.
+        upgradedFrom.remove(url)
         // Again once the page settles: a page that builds itself in pieces has no head to
         // append to at the first call, and the script refuses to add a second copy.
         injectCosmetic(view)
@@ -698,43 +696,17 @@ class SmartCookieWebClient(
                 return
             }
         }
+        // SafeWeb: the backstop for routes refuseNavigation never sees — a server redirect
+        // chain, a form, a script navigation. The gate above has already had its say, so
+        // what is left is the lookalike warning and the https upgrade, in that order: a
+        // fake address is asked about before it is made secure-looking.
+        if (guardStartedPage(view, url)) return
         view.settings.javaScriptEnabled = userPreferences.javaScriptEnabled
 
         if(userPreferences.noAmp){
             view.evaluateJavascript(noAMP.provideJs(activity), null)
             if(url.contains("&ampcf=1")){
                 view.evaluateJavascript("window.location.replace(\"" + url.replace("&ampcf=1", "") + "\");", null)
-            }
-        }
-
-        if (userPreferences.forceHTTPSenabled || userPreferences.preferHTTPSenabled) {
-            if (url.contains("http://")) {
-                if (url.contains("https://")) {
-                    //Secure!
-                    return
-                } else {
-                    view.pauseTimers()
-                    val newUrl = url.replace("http://", "https://")
-                    if (exists(newUrl)) {
-                        //Supports HTTPS, but SSL isn't used, so redirect to HTTPS
-                        view.resumeTimers()
-
-                        view.loadUrl(newUrl)
-                    } else {
-                        //No HTTPS support
-                        if (userPreferences.forceHTTPSenabled) {
-                            view.settings.javaScriptEnabled = true
-                            if(userPreferences.useTheme == AppTheme.LIGHT){
-                                color = ""
-                            }
-                            val title = activity.getString(R.string.https_title)
-                            val reload = activity.getString(R.string.error_reload)
-                            view.loadDataWithBaseURL(null, buildErrorPage(color, title, "NET::ERR_HTTPS_NOT_SUPPORTED", reload, true), "text/html; charset=utf-8", "UTF-8", null)
-                            view.invalidate()
-                            view.settings.javaScriptEnabled = userPreferences.javaScriptEnabled
-                        }
-                    }
-                }
             }
         }
 
@@ -874,6 +846,18 @@ class SmartCookieWebClient(
     }
 
     override fun onReceivedError(webview: WebView, errorCode: Int, error: String, failingUrl: String) {
+        val upgradedFromHttp = upgradedFrom[failingUrl]?.first
+        if (upgradedFromHttp != null && HttpsGuard.isUpgradeFailure(errorCode)) {
+            upgradedFrom.remove(failingUrl)
+            bouncedHttpUrls.add(upgradedFromHttp)
+            webview.stopLoading()
+            showHttpWarning(webview, upgradedFromHttp, downgrade = false,
+                onBack = { goBackOrBlank(webview) }) {
+                httpFallbackOnce.add(upgradedFromHttp)
+                webview.loadUrl(upgradedFromHttp)
+            }
+            return
+        }
         if(errorCode != -1) {
             errored = true
             Thread.sleep(500)
@@ -936,46 +920,77 @@ class SmartCookieWebClient(
 
         sslState = SslState.Invalid(error)
 
-        when (sslWarningPreferences.recallBehaviorForDomain(webView.url)) {
+        // A remembered choice is for this session only, and only when he ticked the box.
+        when (sslWarningPreferences.recallBehaviorForDomain(error.url)) {
             SslWarningPreferences.Behavior.PROCEED -> return handler.proceed()
             SslWarningPreferences.Behavior.CANCEL -> return handler.cancel()
             null -> Unit
         }
 
-        val errorCodeMessageCodes = getAllSslErrorMessageCodes(error)
-
-        val stringBuilder = StringBuilder()
-        for (messageCode in errorCodeMessageCodes) {
-            stringBuilder.append(" - ").append(activity.getString(messageCode)).append('\n')
-        }
-        val alertMessage = activity.getString(R.string.message_insecure_connection, stringBuilder.toString())
-
-        if(!userPreferences.ssl){
-            handler.proceed()
-            Toast.makeText(activity, errorCodeMessageCodes[0], Toast.LENGTH_SHORT).show()
+        // Never a silent bypass. The old code proceeded on its own when the warning switch
+        // was off; off now means the site is blocked without the dialog, and he is told.
+        if (!userPreferences.ssl) {
+            handler.cancel()
+            val host = HttpsGuard.hostOfUrl(error.url) ?: error.url
+            Toast.makeText(
+                activity,
+                activity.getString(R.string.safeweb_ssl_blocked, host),
+                Toast.LENGTH_LONG,
+            ).show()
             return
         }
+
+        val errorCodeMessageCodes = getAllSslErrorMessageCodes(error)
+            .ifEmpty { listOf(R.string.message_certificate_invalid) }
+        val reasons = StringBuilder()
+        for (messageCode in errorCodeMessageCodes) {
+            reasons.append("\n - ").append(activity.getString(messageCode))
+        }
+        val certificate = error.certificate
+        val detail = if (certificate != null) {
+            val dateFormat = android.text.format.DateFormat.getDateFormat(activity)
+            activity.getString(
+                R.string.safeweb_ssl_detail,
+                certificate.issuedTo.cName ?: "",
+                certificate.issuedBy.cName ?: "",
+                dateFormat.format(certificate.validNotAfterDate),
+            )
+        } else {
+            ""
+        }
+        val host = HttpsGuard.hostOfUrl(error.url) ?: error.url
+        val alertMessage = activity.getString(
+            R.string.safeweb_ssl_body,
+            host,
+            reasons.toString() + detail + "\n\n",
+        )
 
         MaterialAlertDialogBuilder(activity).apply {
             val view = LayoutInflater.from(activity).inflate(R.layout.dialog_ssl_warning, null)
             val dontAskAgain = view.findViewById<CheckBox>(R.id.checkBoxDontAskAgain)
-            setTitle(activity.getString(R.string.title_warning))
+            setTitle(R.string.safeweb_ssl_title)
             setMessage(alertMessage)
             setCancelable(true)
             setView(view)
             setOnCancelListener { handler.cancel() }
-            setPositiveButton(activity.getString(R.string.action_yes)) { _, _ ->
+            setNegativeButton(R.string.action_back) { _, _ ->
                 if (dontAskAgain.isChecked) {
-                    sslWarningPreferences.rememberBehaviorForDomain(webView.url.orEmpty(), SslWarningPreferences.Behavior.PROCEED)
+                    sslWarningPreferences.rememberBehaviorForDomain(
+                        error.url,
+                        SslWarningPreferences.Behavior.CANCEL,
+                    )
+                }
+                handler.cancel()
+            }
+            setPositiveButton(R.string.safeweb_ssl_proceed) { _, _ ->
+                if (dontAskAgain.isChecked) {
+                    sslWarningPreferences.rememberBehaviorForDomain(
+                        error.url,
+                        SslWarningPreferences.Behavior.PROCEED,
+                    )
                 }
                 handler.proceed()
                 webView.clearSslPreferences()
-            }
-            setNegativeButton(activity.getString(R.string.action_no)) { _, _ ->
-                if (dontAskAgain.isChecked) {
-                    sslWarningPreferences.rememberBehaviorForDomain(webView.url.orEmpty(), SslWarningPreferences.Behavior.CANCEL)
-                }
-                handler.cancel()
             }
         }.resizeAndShow()
     }
@@ -1049,9 +1064,12 @@ class SmartCookieWebClient(
         // schemes a browser needs are followed; everything else is refused here.
         if (refuseScheme(url)) return true
 
-        // A tapped link to a site that will not open gets a notice over the page he is
-        // reading. The full block page is for a typed address, the first page and a reload.
-        if (showBlockNoticeIfNeeded(view, url)) return true
+        // Every web navigation is decided before it starts: the gate's refusal card, the
+        // lookalike warning, the https upgrade, the shortener's destination. A link to
+        // the page already showing is a reload and is left to the onPageStarted backstop.
+        if ((url.startsWith("http://") || url.startsWith("https://")) && url != view.url &&
+            refuseNavigation(view, url) { effective -> view.loadUrl(effective) }
+        ) return true
 
         // Check if configured proxy is available
         if (!proxyUtils.isProxyReady(activity)) {
@@ -1474,6 +1492,9 @@ class SmartCookieWebClient(
 
         /** Hops and time for shortener resolution. Small on purpose. */
         private const val MAX_SHORTENER_HOPS = 3
+
+        /** How soon after an upgrade a bounce back to http counts as a downgrade. */
+        private const val UPGRADE_BOUNCE_WINDOW_MS = 30_000L
         private const val SHORTENER_TIMEOUT_MS = 3000
         private const val SHORTENER_USER_AGENT = "Mozilla/5.0 (Linux; Android) SafeWeb"
 
@@ -1517,24 +1538,16 @@ class SmartCookieWebClient(
     }
 
     /**
-     * A notice over the page he is on, when the link he tapped goes somewhere that will not
-     * open. Every refusal lands on the same page, whether it came from a tap in the page or
-     * from a typed address.
-     */
-    private fun showBlockNoticeIfNeeded(view: WebView, url: String): Boolean {
-        if (!view.settings.javaScriptEnabled) return false
-        val current = view.url ?: return false
-        if (!current.startsWith("http://") && !current.startsWith("https://")) return false
-        if (current == url) return false
-        return refuseNavigation(view, url) { view.loadUrl(url) }
-    }
-
-    /**
      * The single decision for any URL the app is about to load on his behalf, whether it came
-     * from a tap in the page, a long press menu or a tab opened for him. True means: do not
-     * navigate, the reason is on screen.
+     * from a tap in the page, a long press menu or a tab opened for him. True means the
+     * navigation is handled here — refused with the reason on screen, held behind a warning,
+     * or already sent on its way by [onProceed] with the address that should actually load
+     * (the https form, or a shortener's resolved destination). False means load it as asked.
+     *
+     * Order matters: the policy gate first, so nothing here can talk its way past a block;
+     * then the lookalike warning; then the https upgrade.
      */
-    fun refuseNavigation(view: WebView, url: String, onProceed: () -> Unit): Boolean {
+    fun refuseNavigation(view: WebView, url: String, onProceed: (String) -> Unit): Boolean {
         val lower = url.lowercase()
         if (lower.startsWith("data:") || lower.startsWith("blob:") || lower.startsWith("javascript:")) {
             val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
@@ -1542,8 +1555,8 @@ class SmartCookieWebClient(
             showRefusal(view, host, url, NavBlockReason.SCHEME)
             return true
         }
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
-        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false
+        val host = HttpsGuard.hostOfUrl(url) ?: return false
         val reason = gate.navigationVerdict(url)
         if (reason != null) {
             showRefusal(view, host, url, reason)
@@ -1551,13 +1564,242 @@ class SmartCookieWebClient(
         }
         // A shortener hides where it goes, and letting it redirect would replace the page
         // before anything could be said about the destination. It is resolved first, against
-        // the shortener he tapped and nowhere else, and the answer decides which of two
-        // things happens: the card, or the navigation he asked for.
+        // the shortener he tapped and nowhere else, and the destination is then judged by
+        // the same gate, the same lookalike check and the same upgrade as a typed address.
         if (host in SHORTENER_HOSTS) {
             resolveShortener(view, url, onProceed)
             return true
         }
-        return false
+        return warnOrUpgrade(view, url, onProceed, onBack = {})
+    }
+
+    /**
+     * The lookalike warning and the https upgrade for one already gate-cleared address.
+     * True when handled here; false when the caller should load [url] exactly as asked.
+     */
+    private fun warnOrUpgrade(
+        view: WebView,
+        url: String,
+        onProceed: (String) -> Unit,
+        onBack: () -> Unit,
+    ): Boolean {
+        val host = HttpsGuard.hostOfUrl(url) ?: return false
+        if (userPreferences.phishingWarningEnabled && host !in phishingApprovedHosts &&
+            url !in phishingApprovedOnce
+        ) {
+            val assessment = PhishingGuard.assess(url)
+            if (assessment.warn) {
+                showPhishingWarning(view, url, assessment, onBack) { remember ->
+                    approvePhishing(url, host, remember)
+                    proceedUpgraded(url, onProceed)
+                }
+                return true
+            }
+        }
+        if (url in httpFallbackOnce) {
+            httpFallbackOnce.remove(url)
+            return false
+        }
+        val upgraded = if (userPreferences.preferHTTPSenabled) HttpsGuard.upgrade(url) else null
+        if (upgraded == null) return false
+        if (url in bouncedHttpUrls) {
+            // This address already bounced back from https once. Upgrading it again would
+            // loop; asking is the way out of the loop.
+            showHttpWarning(view, url, downgrade = true, onBack) {
+                httpFallbackOnce.add(url)
+                onProceed(url)
+            }
+            return true
+        }
+        upgradedFrom[upgraded] = url to System.currentTimeMillis()
+        onProceed(upgraded)
+        return true
+    }
+
+    /** Sends [url] on, upgraded when the switch is on, after a warning was accepted. */
+    private fun proceedUpgraded(url: String, onProceed: (String) -> Unit) {
+        val upgraded = if (userPreferences.preferHTTPSenabled &&
+            url !in bouncedHttpUrls && url !in httpFallbackOnce
+        ) HttpsGuard.upgrade(url) else null
+        if (upgraded != null) {
+            upgradedFrom[upgraded] = url to System.currentTimeMillis()
+            // The approval was for the address he saw; carry it to the https form so the
+            // backstop does not ask the same question twice.
+            if (phishingApprovedOnce.remove(url)) phishingApprovedOnce.add(upgraded)
+            onProceed(upgraded)
+        } else {
+            httpFallbackOnce.remove(url)
+            onProceed(url)
+        }
+    }
+
+    private fun approvePhishing(url: String, host: String, rememberForSession: Boolean) {
+        if (rememberForSession) {
+            phishingApprovedHosts.add(host)
+        } else {
+            // One exact address, once. Proceeding is not a whitelist.
+            phishingApprovedOnce.add(url)
+        }
+    }
+
+    /**
+     * The backstop in onPageStarted, for navigations refuseNavigation never saw: server
+     * redirect chains, forms, script navigations. True when this load was stopped here.
+     * The gate's hard block has already run, so a warning here never softens a refusal.
+     */
+    private fun guardStartedPage(view: WebView, url: String): Boolean {
+        val lower = url.lowercase()
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false
+        val host = HttpsGuard.hostOfUrl(url) ?: return false
+        if (PhishingGuard.isInternalOrLocal(host)) return false
+
+        if (userPreferences.phishingWarningEnabled && host !in phishingApprovedHosts &&
+            !phishingApprovedOnce.remove(url)
+        ) {
+            val assessment = PhishingGuard.assess(url)
+            if (assessment.warn) {
+                view.stopLoading()
+                showPhishingWarning(view, url, assessment, onBack = { goBackOrBlank(view) }) { remember ->
+                    approvePhishing(url, host, remember)
+                    // The reload upgrades http to https in this same backstop; carry the
+                    // approval to that form so he is not asked the same question twice.
+                    if (!remember && userPreferences.preferHTTPSenabled) {
+                        HttpsGuard.upgrade(url)?.let { phishingApprovedOnce.add(it) }
+                    }
+                    view.loadUrl(url)
+                }
+                return true
+            }
+        }
+
+        if (!lower.startsWith("http://") || !userPreferences.preferHTTPSenabled) return false
+        if (httpFallbackOnce.remove(url)) return false
+        val upgraded = HttpsGuard.upgrade(url) ?: return false
+        val bounced = url in bouncedHttpUrls || upgradedFrom.entries.any { (https, from) ->
+            from.first == url && System.currentTimeMillis() - from.second < UPGRADE_BOUNCE_WINDOW_MS &&
+                https != url
+        }
+        view.stopLoading()
+        if (bounced) {
+            bouncedHttpUrls.add(url)
+            showHttpWarning(view, url, downgrade = true, onBack = { goBackOrBlank(view) }) {
+                httpFallbackOnce.add(url)
+                view.loadUrl(url)
+            }
+        } else {
+            upgradedFrom[upgraded] = url to System.currentTimeMillis()
+            view.loadUrl(upgraded)
+        }
+        return true
+    }
+
+    private fun goBackOrBlank(view: WebView) {
+        if (view.canGoBack()) view.goBack() else view.loadUrl("about:blank")
+    }
+
+    private fun phishingReasonText(reason: PhishingGuard.Reason): String =
+        activity.getString(
+            when (reason) {
+                PhishingGuard.Reason.MIXED_SCRIPT -> R.string.safeweb_phishing_reason_mixed_script
+                PhishingGuard.Reason.CONFUSABLE_BRAND -> R.string.safeweb_phishing_reason_confusable
+                PhishingGuard.Reason.LOOKALIKE_BRAND -> R.string.safeweb_phishing_reason_lookalike
+                PhishingGuard.Reason.BRAND_IN_SUBDOMAIN -> R.string.safeweb_phishing_reason_brand_subdomain
+                PhishingGuard.Reason.BRAND_IN_LABEL -> R.string.safeweb_phishing_reason_brand_label
+                PhishingGuard.Reason.BRAND_ON_ODD_TLD -> R.string.safeweb_phishing_reason_brand_tld
+                PhishingGuard.Reason.SUSPICIOUS_TLD -> R.string.safeweb_phishing_reason_suspicious_tld
+                PhishingGuard.Reason.USERINFO_TRICK -> R.string.safeweb_phishing_reason_userinfo
+                PhishingGuard.Reason.PUNYCODE -> R.string.safeweb_phishing_reason_punycode
+                PhishingGuard.Reason.HIDDEN_DESTINATION -> R.string.safeweb_phishing_reason_hidden
+                PhishingGuard.Reason.ODD_SHAPE -> R.string.safeweb_phishing_reason_odd_shape
+            }
+        )
+
+    /**
+     * The lookalike warning. Back is the safe button and the one a stray tap should land
+     * on; opening anyway approves this one address once, unless he ticks the box to stop
+     * being asked about this site for the rest of the session. Nothing is stored.
+     */
+    private fun showPhishingWarning(
+        view: WebView,
+        url: String,
+        assessment: PhishingGuard.Assessment,
+        onBack: () -> Unit,
+        onProceed: (rememberForSession: Boolean) -> Unit,
+    ) {
+        if (phishingDialogFor == url) return
+        phishingDialogFor = url
+        val host = HttpsGuard.hostOfUrl(url) ?: url
+        val body = StringBuilder()
+        if (assessment.brand != null) {
+            body.append(
+                activity.getString(
+                    R.string.safeweb_phishing_body,
+                    assessment.displayHost,
+                    assessment.brand,
+                )
+            )
+        } else {
+            body.append(
+                activity.getString(R.string.safeweb_phishing_body_generic, assessment.displayHost)
+            )
+        }
+        if (host != assessment.displayHost) {
+            body.append("\n\n").append(activity.getString(R.string.safeweb_phishing_real_host, host))
+        }
+        for (reason in assessment.reasons) {
+            body.append("\n\n• ").append(phishingReasonText(reason))
+        }
+        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_ssl_warning, null)
+        val dontAskAgain = dialogView.findViewById<CheckBox>(R.id.checkBoxDontAskAgain)
+        dontAskAgain.setText(R.string.safeweb_phishing_dont_ask)
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(R.string.safeweb_phishing_title)
+            setMessage(body.toString())
+            setView(dialogView)
+            setCancelable(true)
+            setOnCancelListener {
+                phishingDialogFor = null
+                onBack()
+            }
+            setOnDismissListener { phishingDialogFor = null }
+            setNegativeButton(R.string.action_back) { _, _ -> onBack() }
+            setPositiveButton(R.string.safeweb_phishing_proceed) { _, _ ->
+                onProceed(dontAskAgain.isChecked)
+            }
+        }.resizeAndShow()
+    }
+
+    /**
+     * Plain http after https failed or bounced back. Continuing is his explicit choice,
+     * for this one address; with the never-fall-back switch on there is no such button.
+     */
+    private fun showHttpWarning(
+        view: WebView,
+        httpUrl: String,
+        downgrade: Boolean,
+        onBack: () -> Unit,
+        onContinueHttp: () -> Unit,
+    ) {
+        val host = HttpsGuard.hostOfUrl(httpUrl) ?: httpUrl
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(
+                if (downgrade) R.string.safeweb_https_downgrade_title
+                else R.string.safeweb_https_failed_title
+            )
+            setMessage(
+                activity.getString(
+                    if (downgrade) R.string.safeweb_https_downgrade_body
+                    else R.string.safeweb_https_failed_body,
+                    host,
+                )
+            )
+            setCancelable(true)
+            setOnCancelListener { onBack() }
+            setNegativeButton(R.string.action_back) { _, _ -> onBack() }
+            if (!userPreferences.forceHTTPSenabled) {
+                setPositiveButton(R.string.safeweb_https_continue_http) { _, _ -> onContinueHttp() }
+            }
+        }.resizeAndShow()
     }
 
     /**
@@ -1603,23 +1845,46 @@ class SmartCookieWebClient(
     }
 
     /**
-     * One HEAD, one byte if the HEAD is refused, three hops, three seconds a hop. Any failure
-     * and the tap behaves exactly as it did before: the navigation proceeds.
+     * One HEAD, one byte if the HEAD is refused, three hops, three seconds a hop. The
+     * destination is judged before anything loads: gate, lookalike warning, https upgrade,
+     * and the resolved address is the one that opens, so a second, different redirect
+     * cannot swap it afterwards. A destination that cannot be read is asked about instead
+     * of being followed blind.
      */
-    private fun resolveShortener(view: WebView, url: String, onProceed: () -> Unit) {
+    private fun resolveShortener(view: WebView, url: String, onProceed: (String) -> Unit) {
         resolver.execute {
             val target = resolveOnThread(url)
             activity.runOnUiThread {
                 if (target == null) {
-                    onProceed()
+                    if (userPreferences.phishingWarningEnabled) {
+                        val host = HttpsGuard.hostOfUrl(url) ?: url
+                        showPhishingWarning(
+                            view,
+                            url,
+                            PhishingGuard.Assessment(
+                                PhishingGuard.WARN_THRESHOLD,
+                                listOf(PhishingGuard.Reason.HIDDEN_DESTINATION),
+                                host,
+                                null,
+                            ),
+                            onBack = {},
+                        ) { remember ->
+                            approvePhishing(url, host, remember)
+                            proceedUpgraded(url, onProceed)
+                        }
+                    } else {
+                        proceedUpgraded(url, onProceed)
+                    }
                     return@runOnUiThread
                 }
                 val reason = gate.navigationVerdict(target)
-                if (reason == null) {
-                    onProceed()
-                } else {
-                    val targetHost = runCatching { Uri.parse(target).host?.lowercase() }.getOrNull() ?: target
+                if (reason != null) {
+                    val targetHost = HttpsGuard.hostOfUrl(target) ?: target
                     showRefusal(view, targetHost, target, reason)
+                    return@runOnUiThread
+                }
+                if (!warnOrUpgrade(view, target, onProceed, onBack = {})) {
+                    onProceed(target)
                 }
             }
         }

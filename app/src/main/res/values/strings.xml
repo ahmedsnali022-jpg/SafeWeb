@@ -387,10 +387,10 @@
     <string name="block_info">Enter words to block in URLs (separated with a comma).</string>
     <string name="startpage">Apply theme to homepage</string>
     <string name="allpage">Apply theme to web pages (beta)</string>
-    <string name="forcehttps">Block non-HTTPS sites</string>
-    <string name="preferhttps">Prefer HTTPS site versions</string>
-    <string name="forcehttpsdesc">Only load HTTPS sites</string>
-    <string name="preferhttpsdesc">Always use HTTPS on supported sites</string>
+    <string name="forcehttps">Never fall back to HTTP</string>
+    <string name="preferhttps">Upgrade HTTP to HTTPS</string>
+    <string name="forcehttpsdesc">When the secure version fails, block instead of asking to continue over HTTP</string>
+    <string name="preferhttpsdesc">Open the secure https version of a site when the address says http</string>
 
     <string name="startpagedesc">Set the color of the default homepage to the one used in the theme.</string>
     <string name="updatehomepage">Open a new tab to see updated homepage</string>
@@ -516,7 +516,7 @@
 
     <string name="app_lock">Set app password</string>
 
-    <string name="show_ssl">Show SSL warning dialogs</string>
+    <string name="show_ssl">Ask on certificate errors (off = block the site)</string>
     <string name="warn">Only change this if you know what you\'re doing!</string>
 
 
@@ -884,4 +884,37 @@
     <string name="safeweb_downloads_missing">%1$s is no longer on the phone.</string>
     <string name="safeweb_downloads_cant_open">No app on the phone can open this file.</string>
     <string name="safeweb_downloads_no_folder_picker">This phone has no folder picker.</string>
+
+    <!-- Phishing / lookalike-domain warning and HTTPS guard -->
+    <string name="safeweb_phishing_title">This address may be fake</string>
+    <string name="safeweb_phishing_body">%1$s looks like %2$s, but it is not %2$s. Sites like this are used to steal passwords. Check the address letter by letter before you continue.</string>
+    <string name="safeweb_phishing_body_generic">%1$s has the shape of a fake address. Sites like this are used to steal passwords. Check the address letter by letter before you continue.</string>
+    <string name="safeweb_phishing_real_host">The address as written: %1$s</string>
+    <string name="safeweb_phishing_proceed">Open anyway</string>
+    <string name="safeweb_phishing_dont_ask">Don\'t warn again for this site in this session</string>
+    <string name="safeweb_phishing_reason_mixed_script">It mixes letters from different alphabets, a common disguise.</string>
+    <string name="safeweb_phishing_reason_confusable">Swapped lookalike characters make it read as the real name.</string>
+    <string name="safeweb_phishing_reason_lookalike">It is a near-misspelling of the real name.</string>
+    <string name="safeweb_phishing_reason_brand_subdomain">The brand name sits in front of a domain that does not belong to it.</string>
+    <string name="safeweb_phishing_reason_brand_label">The brand name is inside another site\'s name.</string>
+    <string name="safeweb_phishing_reason_brand_tld">The brand name is on an ending the brand does not use.</string>
+    <string name="safeweb_phishing_reason_suspicious_tld">Its ending is one fake sites use often.</string>
+    <string name="safeweb_phishing_reason_userinfo">A name in front of an @ sign hides the real site.</string>
+    <string name="safeweb_phishing_reason_punycode">It is written in encoded (xn--) form; above is what it decodes to.</string>
+    <string name="safeweb_phishing_reason_hidden">It is a shortened link and where it leads could not be read first.</string>
+    <string name="safeweb_phishing_reason_odd_shape">Its shape is unusual for an ordinary site.</string>
+    <string name="safeweb_https_failed_title">Secure connection failed</string>
+    <string name="safeweb_https_failed_body">%1$s did not answer over secure HTTPS. Continuing over plain HTTP means anyone on the network can read or change the page. Do not enter a password there.</string>
+    <string name="safeweb_https_downgrade_title">Site sent you back to HTTP</string>
+    <string name="safeweb_https_downgrade_body">%1$s was opened over secure HTTPS and sent the browser back to plain HTTP, where anyone on the network can read or change the page. Do not enter a password there.</string>
+    <string name="safeweb_https_continue_http">Continue over HTTP</string>
+    <string name="safeweb_ssl_title">Certificate problem</string>
+    <string name="safeweb_ssl_body">The certificate for %1$s could not be trusted:%2$sSomeone may be impersonating this site. Go back unless you are sure.</string>
+    <string name="safeweb_ssl_detail">\nCertificate issued to: %1$s\nIssued by: %2$s\nExpires: %3$s</string>
+    <string name="safeweb_ssl_proceed">Proceed anyway</string>
+    <string name="safeweb_ssl_blocked">Blocked: certificate error for %1$s</string>
+    <string name="safeweb_phishing_warn">Warn about lookalike sites</string>
+    <string name="safeweb_phishing_warn_desc">Ask before opening an address that imitates a well-known site</string>
+    <string name="safeweb_mixed_content">Block mixed content</string>
+    <string name="safeweb_mixed_content_desc">Refuse insecure HTTP parts inside a secure HTTPS page</string>
 </resources>

@@ -44,7 +44,7 @@
     <PreferenceCategory android:title="@string/security_set">
     </PreferenceCategory>
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="prefer_https"
             android:singleLineTitle="false"
             android:summary="@string/preferhttpsdesc"
@@ -55,6 +55,18 @@
             android:singleLineTitle="false"
             android:summary="@string/forcehttpsdesc"
             android:title="@string/forcehttps"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="phishing_warning"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_phishing_warn_desc"
+            android:title="@string/safeweb_phishing_warn"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="block_mixed_content"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_mixed_content_desc"
+            android:title="@string/safeweb_mixed_content"/>
         <SwitchPreference
             android:defaultValue="true"
             android:singleLineTitle="false"

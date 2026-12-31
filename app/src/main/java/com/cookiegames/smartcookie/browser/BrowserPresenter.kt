@@ -342,7 +342,9 @@ class BrowserPresenter(
 
     private fun newTab(tabInitializer: TabInitializer, show: Boolean, checked: Boolean): Boolean {
         if (!checked && tabInitializer is UrlInitializer &&
-            view.refuseAppNavigation(tabInitializer.url) { newTab(tabInitializer, show, true) }) {
+            view.refuseAppNavigation(tabInitializer.url) { effective ->
+                newTab(UrlInitializer(effective), show, true)
+            }) {
             // Refused before anything was created: the card is on the page he is looking at,
             // and no tab, no history entry and no request came of the tap.
             return false
@@ -385,7 +387,9 @@ class BrowserPresenter(
         checked: Boolean
     ): Boolean {
         if (!checked && tabInitializer is UrlInitializer &&
-            view.refuseAppNavigation(tabInitializer.url) { newTabAtPosition(tabInitializer, show, index, true) }) {
+            view.refuseAppNavigation(tabInitializer.url) { effective ->
+                newTabAtPosition(UrlInitializer(effective), show, index, true)
+            }) {
             return false
         }
 

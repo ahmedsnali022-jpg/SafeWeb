@@ -1644,7 +1644,7 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         searchView?.setText(searchBoxModel.getDisplayContent(url, currentTitle, isLoading))
     }
 
-    override fun refuseAppNavigation(url: String, onProceed: () -> Unit): Boolean =
+    override fun refuseAppNavigation(url: String, onProceed: (String) -> Unit): Boolean =
         tabsManager.currentTab?.refuseNavigation(url, onProceed) ?: false
 
     override fun updateTabNumber(number: Int) {
