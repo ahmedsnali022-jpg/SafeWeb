@@ -357,6 +357,9 @@ class UserPreferences @Inject constructor(
 
     var darkModeExtension by preferences.booleanPreference(DARK_MODE, false)
 
+    /** SafeWeb: per-block Arabic/English direction fixing, on unless he turns it off. */
+    var bidiFixEnabled by preferences.booleanPreference(BIDI_FIX, true)
+
     /** SafeWeb: follow the phone's dark mode until the user picks a theme themselves. */
     var themeFollowSystem by preferences.booleanPreference(THEME_FOLLOW_SYSTEM, true)
 
@@ -499,6 +502,7 @@ private const val ALWAYS_INCOGNITO = "alwaysincognito"
 private const val FORCE_ZOOM = "forcezoom"
 private const val NAVBAR_COL = "navbarcol"
 private const val DARK_MODE = "darkmode"
+private const val BIDI_FIX = "bidiFix"
 private const val TRANSLATE = "translate"
 private const val INTENT = "stopIntent"
 private const val DRAWER_LINES = "lines"
