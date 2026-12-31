@@ -76,3 +76,34 @@ choice; the desktop agent copies the WebView's own Chrome version instead of a f
 string. The site key folds a leading `www.` and nothing else. A page that has no choice
 of its own follows the default at the end of the Browser settings page, which is off
 until he turns it on.
+
+## Speed and data saver
+
+`app/src/main/java/com/safeweb/browser/speed/` holds the decisions; the policy gate
+still decides first. Nothing speculative touches a host the gate does not allow —
+blocked, unlisted and suspect hosts are not even DNS-looked-up, and incognito never
+speculates.
+
+- **Preconnect** (on by default): a link under his finger, a homepage shortcut, the
+  top address-bar suggestion and the last site he was on get their DNS/TLS handshake
+  early, through the WebKit profile API where present and a `<link rel="preconnect">`
+  where not.
+- **Prefetch** (on by default, Wi-Fi only): a same-host HTTPS link he is about to tap
+  is fetched into the HTTP cache as `<link rel="prefetch">`, so the request still
+  passes `shouldInterceptRequest` and the gate. Never on mobile/metered data, never
+  cross-origin, never a download, login, logout, checkout or other action-shaped
+  link, and rate-capped natively so a page cannot spend his data by calling the
+  bridge in a loop.
+- **Caching**: online the server's Cache-Control decides (`LOAD_DEFAULT`), so images
+  and fonts with sane headers are reused and `no-store` is not second-guessed;
+  offline the cache answers instead of an error page; incognito writes no disk cache.
+  Below-the-fold images are marked lazy. The cache size is shown in Settings with a
+  tap to clear, and a cache over 512 MB is cleared at startup at most once a week.
+  Response headers are not rewritten: fetching subresources natively to re-cache them
+  would route around the WebView's own cookie/TLS handling, so that trade was refused.
+- **Data saver** (off by default; on, or auto on mobile data / Android Data Saver):
+  pictures are deferred behind a tap (the smallest srcset candidate loads then, and
+  `blockNetworkImage` covers images the observer is late for), video/audio never
+  preload or autoplay and posters are held back, webfont downloads are skipped so
+  pages fall back to a system font, and the `Save-Data: on` header is sent. A badge
+  in the address bar says it is in force. Speculation stops entirely while it is on.

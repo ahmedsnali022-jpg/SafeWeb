@@ -148,8 +148,15 @@ class SmartCookieWebClient(
 
     fun sslStateObservable(): Observable<SslState> = sslStateSubject.hide()
 
+    /** Whether data saver is in force, refreshed at page start and on preference change. */
+    @Volatile
+    var dataSaverActive: Boolean = false
+
     fun updatePreferences() {
         adBlock = chooseAdBlocker()
+        dataSaverActive = runCatching {
+            com.safeweb.browser.speed.Speculation.dataSaverActive(activity, userPreferences)
+        }.getOrDefault(false)
     }
 
     fun setWhitelist(a: Boolean){
@@ -209,6 +216,19 @@ class SmartCookieWebClient(
         val host = pageHost()
         com.safeweb.browser.policy.EngineStats.request()
         gate.intercept(request, host)?.let { return it }
+
+        // Data saver, after the gate and never instead of it: webfonts are held back so
+        // the page falls back to a system font. The block page's own bundled font comes
+        // from the asset loader and is exempt, or a blocked page would lose its typeface
+        // exactly when it has to explain itself.
+        if (dataSaverActive && !request.isForMainFrame &&
+            request.url.host != "appassets.androidplatform.net" &&
+            com.safeweb.browser.speed.SpeedPolicy.isFontUrl(request.url.toString())
+        ) {
+            return WebResourceResponse(
+                "text/plain", "utf-8", ByteArrayInputStream(emptyResponseByteArray)
+            )
+        }
 
         // The ad filter runs after the policy and only on subresources. It can make a page
         // stricter, never looser, and it never answers a main-frame navigation, because the
@@ -404,6 +424,7 @@ class SmartCookieWebClient(
         // Again once the page settles: a page that builds itself in pieces has no head to
         // append to at the first call, and the script refuses to add a second copy.
         injectCosmetic(view)
+        installSpeedHooks(view, url)
         // A desktop page laid out for a phone-width viewport is unreadable, so the viewport is
         // widened to a desktop width and the page is left to scroll and zoom like one. The
         // script is idempotent, so a page that finishes more than once is not widened twice.
@@ -422,6 +443,20 @@ class SmartCookieWebClient(
                 view.evaluateJavascript("javascript:(function() {"
                         + "link" + i + "var = '" + preferenceArray[i - 1] + "';"
                         + "})();", null)
+            }
+            // The shortcuts he put on the start page are the likeliest next tap, so
+            // their connections are warmed — through the gate, like everything else,
+            // and only when the shortcuts are actually shown.
+            if (userPreferences.showShortcuts && !smartCookieView.isIncognito) {
+                for (shortcut in preferenceArray) {
+                    runCatching {
+                        com.safeweb.browser.speed.Speculation.consider(
+                            view, activity, userPreferences, gate,
+                            incognito = false, url = shortcut, currentUrl = url,
+                            allowPrefetch = false,
+                        )
+                    }
+                }
             }
         }
 
@@ -650,6 +685,9 @@ class SmartCookieWebClient(
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+        // A new page gets the connection as it is now: auto data saver, the offline
+        // cache mode and the badge all follow from this.
+        runCatching { smartCookieView.applySpeedSettings() }
         com.safeweb.browser.policy.CrashLog.note("browser", url)
         com.safeweb.browser.policy.EngineStats.reset()
         injectCosmetic(view)
@@ -1867,6 +1905,12 @@ class SmartCookieWebClient(
      * It is added once per WebView and carries no way to unlock anything.
      */
     private fun ensureBridge(view: WebView) {
+        installBridge(view)
+        // Every new document gets a fresh script context, so the guard goes in every time.
+        view.evaluateJavascript(PageInspector.networkGuardScript(), null)
+    }
+
+    private fun installBridge(view: WebView) {
         inspectedView = view
         if (!bridgeInstalled) {
             view.addJavascriptInterface(
@@ -1884,13 +1928,67 @@ class SmartCookieWebClient(
                             activity.runOnUiThread { inspectPage(target, target.url ?: "") }
                         }
                     },
+                    onSpeculate = { href, rel, download, target ->
+                        val tab = inspectedView
+                        if (tab != null) {
+                            activity.runOnUiThread {
+                                runCatching {
+                                    com.safeweb.browser.speed.Speculation.consider(
+                                        tab, activity, userPreferences, gate,
+                                        incognito = smartCookieView.isIncognito,
+                                        url = href,
+                                        currentUrl = tab.url,
+                                        hints = com.safeweb.browser.speed.LinkHints(
+                                            rel = rel, download = download, target = target,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    onAllowImages = {
+                        // He tapped one deferred picture. Lift the network-image block
+                        // for this page only — the other pictures still have no src, so
+                        // they stay deferred — unless he blocked images himself.
+                        activity.runOnUiThread {
+                            if (!userPreferences.blockImagesEnabled) {
+                                inspectedView?.settings?.blockNetworkImage = false
+                            }
+                        }
+                    },
                 ),
                 "SafeWeb",
             )
             bridgeInstalled = true
         }
-        // Every new document gets a fresh script context, so the guard goes in every time.
-        view.evaluateJavascript(PageInspector.networkGuardScript(), null)
+    }
+
+    /**
+     * Hover/touch warming and media discipline for the page that just finished. Not on
+     * a block page: there is nothing there to warm, and its own links are safeweb://
+     * commands, not navigation. The scripts are idempotent, so a page that finishes
+     * twice is not hooked twice.
+     */
+    private fun installSpeedHooks(view: WebView, url: String) {
+        if (!view.settings.javaScriptEnabled) return
+        if (gate.hardBlockPage(url) != null) return
+        runCatching {
+            installBridge(view)
+            if (!smartCookieView.isIncognito &&
+                (userPreferences.preconnectEnabled || userPreferences.prefetchEnabled)
+            ) {
+                view.evaluateJavascript(
+                    com.safeweb.browser.speed.Speculation.hoverScript(), null
+                )
+            }
+            view.evaluateJavascript(
+                com.safeweb.browser.speed.Speculation.mediaScript(
+                    dataSaver = dataSaverActive,
+                    tapLabel = activity.getString(R.string.safeweb_data_saver_tap_image),
+                ),
+                null,
+            )
+        }
     }
 
     /**

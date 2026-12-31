@@ -15,6 +15,8 @@ import android.webkit.JavascriptInterface
 class SafeWebBridge(
     private val isHostAllowed: (String) -> Boolean,
     private val onRecheck: () -> Unit,
+    private val onSpeculate: (String, String, Boolean, String) -> Unit = { _, _, _, _ -> },
+    private val onAllowImages: () -> Unit = {},
 ) {
 
     @JavascriptInterface
@@ -40,6 +42,32 @@ class SafeWebBridge(
             ProxyClass.pathHit(p) != null
         } catch (e: Exception) {
             false
+        }
+    }
+
+    /**
+     * A link the user's finger or pointer is on. This only reports the address; whether
+     * anything is warmed or fetched is decided natively, through the policy gate, the
+     * user's switches and a rate cap — a page calling this in a loop gains nothing.
+     */
+    @JavascriptInterface
+    fun speculate(url: String?, rel: String?, download: Boolean, target: String?) {
+        val href = url ?: return
+        if (href.length > 4096) return
+        try {
+            onSpeculate(href, rel.orEmpty(), download, target.orEmpty())
+        } catch (e: Exception) {
+            // Speculation is an optimisation; it must never take the page down.
+        }
+    }
+
+    /** The user tapped a data-saver-deferred picture and wants that one loaded. */
+    @JavascriptInterface
+    fun allowImages() {
+        try {
+            onAllowImages()
+        } catch (e: Exception) {
+            // As above: never worth a crash.
         }
     }
 

@@ -259,7 +259,17 @@ class SmartCookieView(
         // it lives here and not on the start page, and it is a no-op on a metered connection or a
         // host the policy closes.
         runCatching {
-            com.safeweb.browser.policy.Speculative.warmLastSite(webView!!, activity)
+            if (!isIncognito && userPreferences.preconnectEnabled &&
+                !com.safeweb.browser.speed.Speculation.dataSaverActive(activity, userPreferences)
+            ) {
+                com.safeweb.browser.policy.Speculative.warmLastSite(webView!!, activity)
+            }
+        }
+        // The cache has a ceiling; checked once per process, off the UI thread.
+        if (!isIncognito) {
+            runCatching {
+                com.safeweb.browser.speed.WebCacheManager.maybeTrim(webView!!, activity)
+            }
         }
     }
 
@@ -310,6 +320,42 @@ class SmartCookieView(
     }
 
     /**
+     * The speed choices, applied to this tab: cache mode for the connection as it is
+     * now, pictures deferred while data saver is in force, the Save-Data header sites
+     * can honour, and the badge in the address bar that says data saver is on. Called
+     * when preferences change, when the network changes, and before a load the app
+     * starts itself, so "auto on mobile data" follows the connection instead of the
+     * moment the tab was opened.
+     */
+    fun applySpeedSettings() {
+        val settings = webView?.settings ?: return
+        val network = com.safeweb.browser.speed.NetworkState.kind(activity)
+        val dataSaver = com.safeweb.browser.speed.SpeedPolicy.dataSaverActive(
+            mode = userPreferences.dataSaverMode,
+            network = network,
+            systemRestricted = com.safeweb.browser.speed.NetworkState.systemRestricted(activity),
+            legacySaveDataHeader = userPreferences.saveDataEnabled,
+        )
+        settings.cacheMode =
+            com.safeweb.browser.speed.SpeedPolicy.cacheMode(isIncognito, network)
+        settings.blockNetworkImage = userPreferences.blockImagesEnabled || dataSaver
+        // Autoplay stays off in every mode, data saver or not.
+        settings.mediaPlaybackRequiresUserGesture = true
+        if (dataSaver) {
+            requestHeaders[HEADER_SAVEDATA] = "on"
+        } else {
+            requestHeaders.remove(HEADER_SAVEDATA)
+        }
+        smartCookieWebClient.dataSaverActive = dataSaver
+        runCatching {
+            val badge = activity.findViewById<android.widget.TextView>(
+                com.cookiegames.smartcookie.R.id.search_data_saver
+            )
+            badge?.visibility = if (dataSaver) View.VISIBLE else View.GONE
+        }
+    }
+
+    /**
      * Initialize the preference driven settings of the WebView. This method must be called whenever
      * the preferences are changed within SharedPreferences.
      */
@@ -329,11 +375,7 @@ class SmartCookieView(
             requestHeaders.remove(HEADER_DNT)
         }
 
-        if (userPreferences.saveDataEnabled) {
-            requestHeaders[HEADER_SAVEDATA] = "on"
-        } else {
-            requestHeaders.remove(HEADER_SAVEDATA)
-        }
+        applySpeedSettings()
 
         if (userPreferences.removeIdentifyingHeadersEnabled) {
             requestHeaders[HEADER_REQUESTED_WITH] = ""
@@ -382,7 +424,8 @@ class SmartCookieView(
             settings.layoutAlgorithm = LayoutAlgorithm.NORMAL
         }
 
-        settings.blockNetworkImage = userPreferences.blockImagesEnabled
+        // blockNetworkImage is set in applySpeedSettings: the user's own block-images
+        // choice, or data saver deferring pictures behind a tap.
 
         // SafeWeb: a page that asks for a window gets one, as a tab. With this off the WebView
         // never asks at all and window.open returns null, so a sign-in page that opens its form
@@ -762,6 +805,9 @@ class SmartCookieView(
      */
     private fun setNetworkAvailable(isAvailable: Boolean) {
         webView?.setNetworkAvailable(isAvailable)
+        // Wi-Fi to mobile data (or back) is exactly when auto data saver and the
+        // offline cache mode have to change their answer.
+        runCatching { applySpeedSettings() }
     }
 
     fun createWebPagePrint(webView: WebView) {
@@ -865,6 +911,7 @@ class SmartCookieView(
         // user agent has to be right on the first request or the site answers with its phone
         // page and the mode only takes effect on a reload he did not ask for.
         applyUserAgent(url)
+        runCatching { applySpeedSettings() }
 
         if (refuseNavigation(url) { webView?.loadUrl(url, requestHeaders) }) {
             return

@@ -102,6 +102,25 @@
             android:textSize="12sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/search_data_saver"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:ignore="ContentDescription" />
+
+        <!-- SafeWeb: data saver is in force. Shown next to the address so deferred
+             pictures and skipped fonts never look like a broken page. -->
+        <TextView
+            android:id="@+id/search_data_saver"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:gravity="center"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="@string/safeweb_data_saver_badge"
+            android:textColor="?attr/autoCompleteUrlColor"
+            android:textSize="12sp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/search_refresh"
             app:layout_constraintTop_toTopOf="parent"
             tools:ignore="ContentDescription" />

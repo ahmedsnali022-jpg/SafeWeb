@@ -208,6 +208,18 @@ class UserPreferences @Inject constructor(
 
     var whatsNewEnabled by preferences.booleanPreference(WHATS_NEW, true)
 
+    /** SafeWeb speed: warm DNS/TLS for a link he is about to tap. On unless he says no. */
+    var preconnectEnabled by preferences.booleanPreference(SPEED_PRECONNECT, true)
+
+    /** SafeWeb speed: prefetch a same-site page on Wi-Fi only. Never on mobile data. */
+    var prefetchEnabled by preferences.booleanPreference(SPEED_PREFETCH, true)
+
+    /** SafeWeb speed: data saver off / on / auto on mobile data. Off by default. */
+    var dataSaverMode by preferences.enumPreference(
+        DATA_SAVER_MODE,
+        com.safeweb.browser.speed.DataSaverMode.OFF,
+    )
+
 
 
     /**
@@ -523,3 +535,6 @@ private const val APP_LANGUAGE = "appLanguage"
 private const val HIDE_URL_BAR = "hideUrlBarOnScroll"
 private const val DESKTOP_MODE_DEFAULT = "desktopModeDefault"
 private const val START_PAGE_BLANK = "startPageBlank"
+private const val SPEED_PRECONNECT = "speed_preconnect"
+private const val SPEED_PREFETCH = "speed_prefetch_wifi"
+private const val DATA_SAVER_MODE = "data_saver_mode"
