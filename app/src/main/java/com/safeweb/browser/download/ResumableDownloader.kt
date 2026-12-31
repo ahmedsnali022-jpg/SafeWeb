@@ -16,6 +16,13 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.cookiegames.smartcookie.R
+import com.safeweb.browser.policy.BrandWordRule
+import com.safeweb.browser.policy.Decision
+import com.safeweb.browser.policy.DomainPolicy
+import com.safeweb.browser.policy.LockState
+import com.safeweb.browser.policy.NavBlockReason
+import com.safeweb.browser.policy.ProxyClass
+import com.safeweb.browser.policy.ProxyPlatformRule
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -37,9 +44,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - A cut connection is retried on its own with backoff: progress is persisted as bytes land, so
  *   each attempt asks only for the ranges still missing. Expired links and storage failures are
  *   not retried; they fail with a sentence he can act on.
- * - Every hop of every request, redirects included, passes the same policy decision a navigation
- *   gets, and cookies are taken per URL from the WebView store, so a redirect to a blocked host
- *   or another site's cookies cannot ride along.
+ * - Every hop of every request, redirects included, passes the policy before it goes out, and
+ *   cookies are taken per URL from the WebView store, so a redirect to a blocked host or another
+ *   site's cookies cannot ride along. The first address is judged like a navigation; a hop or a
+ *   segment is judged the way the gate judges an ordinary request from the page, so a CDN the
+ *   page itself can reach is not newly refused.
  * - A segment aims at about a quarter of one connection's share, never below 256 KB, so a small
  *   file is not split at all.
  * - Resume keeps the validators: If-Range with the stored ETag, and a 200 where a 206 was asked
@@ -138,39 +147,55 @@ class ResumableDownloader : Service() {
      */
     private fun transferWithRetry(record: DownloadRecord) {
         var attempt = 1
+        val startedAt = System.currentTimeMillis()
         while (true) {
             try {
                 transfer(record)
                 return
             } catch (t: Throwable) {
-                val state = DownloadStore(this).find(record.id)?.state
-                if (state == DownloadRecord.State.PAUSED ||
-                    state == DownloadRecord.State.CANCELED
-                ) return
+                if (stopped(record.id)) return
                 if (!DownloadRetry.isTransient(t) || attempt >= DownloadRetry.MAX_ATTEMPTS) throw t
-                // Wait for the network itself when it is gone, instead of burning attempts
-                // against a dead radio; the backoff still bounds how often we probe.
-                waitForNetworkOrDelay(DownloadRetry.delayMillis(attempt))
+                // One worker serves the whole queue, so a download that cannot get through must
+                // not hold it: the waiting is capped in total, not per attempt.
+                if (System.currentTimeMillis() - startedAt > RETRY_BUDGET_MS) throw t
+                waitForNetworkOrDelay(record.id, DownloadRetry.delayMillis(attempt))
+                if (stopped(record.id)) return
                 attempt++
             }
         }
     }
 
-    private fun waitForNetworkOrDelay(delayMs: Long) {
+    /** True when a pause or a cancel has landed for this download. */
+    private fun stopped(id: String): Boolean {
+        val state = DownloadStore(this).find(id)?.state
+        return state == DownloadRecord.State.PAUSED || state == DownloadRecord.State.CANCELED
+    }
+
+    /**
+     * The backoff, then a bounded wait for a network to exist at all. Every loop asks whether the
+     * download was paused or cancelled, so the queue is never held by a wait nobody wants.
+     */
+    private fun waitForNetworkOrDelay(id: String, delayMs: Long) {
         val deadline = System.currentTimeMillis() + delayMs
         while (System.currentTimeMillis() < deadline) {
+            if (stopped(id)) return
             Thread.sleep(minOf(500L, (deadline - System.currentTimeMillis()).coerceAtLeast(1L)))
         }
-        // If there is still no network, hold here (bounded) until it returns: this is the
-        // "internet cut, then came back" case, and the foreground service keeps us alive.
+        // If there is still no network, hold here until it returns: this is the "internet cut,
+        // then came back" case, and the foreground service keeps us alive. Bounded, because the
+        // queue behind this download is waiting.
         val giveUp = System.currentTimeMillis() + MAX_NETWORK_WAIT_MS
-        while (!hasNetwork() && System.currentTimeMillis() < giveUp) {
+        while (!hasNetwork()) {
+            if (stopped(id) || System.currentTimeMillis() >= giveUp) return
             Thread.sleep(2_000L)
         }
     }
 
     private fun hasNetwork(): Boolean {
-        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        // getNetworkCapabilities and activeNetwork are API 23; minSdk is 21. Below 23 there is no
+        // capability query to ask, so the retry backoff bounds the probes instead.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
         val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
@@ -272,7 +297,9 @@ class ResumableDownloader : Service() {
                             // Into a temp name first: a segment cut halfway must not be
                             // mistaken for a finished one on resume.
                             val temp = File(file.parentFile, file.name + ".tmp")
-                            val segmentConnection = open(segment, record.userAgent, 0, -1, null)
+                            // A segment is a request the page already makes for its own media: judged the
+                            // way the gate judges one, not like a navigation.
+                            val segmentConnection = open(segment, record.userAgent, 0, -1, null, hop = true)
                             if (segmentConnection.responseCode != HttpURLConnection.HTTP_OK) {
                                 val status = segmentConnection.responseCode
                                 segmentConnection.disconnect()
@@ -344,11 +371,16 @@ class ResumableDownloader : Service() {
                     }
                 }
                 if (failure != null) {
-                    // 429/503: fewer connections next attempt, not harder retries.
+                    // 429/503: fewer connections next attempt, not harder retries. The count the
+                    // screen shows and the count the next wave really runs with are the same
+                    // variable, so the reduction sticks.
                     if (failure is DownloadHttpException &&
                         (failure.status == 429 || failure.status == 503)
                     ) {
-                        store.connections(record.id, maxOf(1, active / 2))
+                        active = maxOf(1, active / 2)
+                        // Start the growth test over, or the halved count could never climb again.
+                        lastRate = 0.0
+                        store.connections(record.id, active)
                     }
                     throw failure
                 }
@@ -379,20 +411,23 @@ class ResumableDownloader : Service() {
                 RandomAccessFile(target, "rw").use { out ->
                     out.setLength(0)
                     val buffer = ByteArray(BUFFER)
-                    var lastPublish = 0L
+                    var lastTick = 0L
                     while (true) {
-                        val state = store.find(record.id)?.state
-                        if (state == DownloadRecord.State.PAUSED ||
-                            state == DownloadRecord.State.CANCELED
-                        ) return
+                        // One clock read per chunk decides both questions: has a pause or cancel
+                        // landed, and is it time to move the notification.
+                        val now = System.currentTimeMillis()
+                        if (now - lastTick >= TICK_MS) {
+                            lastTick = now
+                            val state = store.find(record.id)?.state
+                            if (state == DownloadRecord.State.PAUSED ||
+                                state == DownloadRecord.State.CANCELED
+                            ) return
+                            publishBytes(record, count)
+                        }
                         val read = input.read(buffer)
                         if (read <= 0) break
                         out.write(buffer, 0, read)
                         count += read
-                        if (count - lastPublish >= PROGRESS_STEP) {
-                            lastPublish = count
-                            publishBytes(record, count)
-                        }
                     }
                 }
             }
@@ -411,7 +446,7 @@ class ResumableDownloader : Service() {
         val from = part.start + part.done
         val wanted = part.end - from + 1
         if (wanted <= 0) return 0L
-        val connection = open(record.url, record.userAgent, from, part.end, record.etag)
+        val connection = open(record.url, record.userAgent, from, part.end, record.etag, hop = true)
         val status = connection.responseCode
         if (status != HttpURLConnection.HTTP_PARTIAL) {
             connection.disconnect()
@@ -432,26 +467,33 @@ class ResumableDownloader : Service() {
         }
         var got = 0L
         var persisted = 0L
+        var lastTick = 0L
+        var lastPersistAt = System.currentTimeMillis()
         try {
             connection.inputStream.use { input ->
                 RandomAccessFile(partFile(record.id, part.index), "rw").use { out ->
                     out.seek(part.done)
                     val buffer = ByteArray(BUFFER)
                     while (got < wanted) {
-                        val state = DownloadStore(this).find(record.id)?.state
-                        if (state == DownloadRecord.State.PAUSED ||
-                            state == DownloadRecord.State.CANCELED
-                        ) break
+                        val now = System.currentTimeMillis()
+                        // The pause check and the notification are the same tick: once a second,
+                        // not once per chunk, so the hot path stays a read, a write and a clock.
+                        if (now - lastTick >= TICK_MS) {
+                            lastTick = now
+                            if (stopped(record.id)) break
+                            publish(record)
+                        }
                         val read = input.read(buffer, 0, minOf(buffer.size.toLong(), wanted - got).toInt())
                         if (read <= 0) break
                         out.write(buffer, 0, read)
                         got += read
                         // Persist as bytes land, not only at the end of the part: if the net
                         // cuts here, the resume starts from this byte, not from the part start.
-                        if (got - persisted >= PROGRESS_STEP) {
+                        // Batched, because every save rewrites the whole record file.
+                        if (got - persisted >= PERSIST_STEP || now - lastPersistAt >= PERSIST_MS) {
                             DownloadStore(this).advance(record.id, part.index, got - persisted)
                             persisted = got
-                            publish(record)
+                            lastPersistAt = now
                         }
                     }
                 }
@@ -531,12 +573,23 @@ class ResumableDownloader : Service() {
      * cookie header is taken from the WebView store for that hop's own URL, so cookies never
      * cross to a different site. Range and If-Range ride along on every hop.
      */
-    private fun open(url: String, userAgent: String, from: Long, to: Long, etag: String?): HttpURLConnection {
+    private fun open(
+        url: String,
+        userAgent: String,
+        from: Long,
+        to: Long,
+        etag: String?,
+        hop: Boolean = false,
+    ): HttpURLConnection {
         var current = url
         var hops = 0
         while (true) {
-            if (!downloadAllowed(current)) {
-                throw DownloadHttpException(403, "blocked by policy: $current")
+            // The first address was judged like a navigation before the record existed. A
+            // redirect hop, a range request or an HLS segment is judged the way the gate judges
+            // an ordinary request from the page, so a CDN the page itself can reach is not
+            // newly refused here.
+            if (!downloadAllowed(current, hop || hops > 0)) {
+                throw DownloadBlockedException("blocked by policy: $current")
             }
             val connection = URL(current).openConnection() as HttpURLConnection
             connection.instanceFollowRedirects = false
@@ -569,22 +622,35 @@ class ResumableDownloader : Service() {
     }
 
     /**
-     * The same decision the download listener makes before the first byte, applied to every
-     * request and redirect hop: policy must be loaded, the host must not be permanently
-     * blocked, and the navigation decision must be NONE.
+     * Whether this request may go out.
+     *
+     * The classes that close a host whatever asked for it are asked on every request: his own
+     * block, the hard lists, the proxy platform, the brand-word rule, the adult name rule and a
+     * proxy's own paths. The allowlist question is asked differently on purpose. The address he
+     * tapped was already judged like a navigation before the record was written, and that answer
+     * stands. A hop or a segment is judged the way the gate judges an ordinary request from the
+     * page: a host in no block list is reachable, because the page itself could reach it. Asking
+     * the navigation question here instead failed every download served from a CDN, which is
+     * most of them.
      */
-    private fun downloadAllowed(url: String): Boolean {
+    private fun downloadAllowed(url: String, hop: Boolean): Boolean {
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
         val scheme = uri.scheme?.lowercase()
         if (scheme != "http" && scheme != "https") return false
         val host = uri.host?.lowercase()?.trimEnd('.')?.takeIf { it.isNotEmpty() } ?: return false
-        val state = com.safeweb.browser.policy.DomainPolicy.state(this)
-        val policy = (state as? com.safeweb.browser.policy.DomainPolicy.PolicyState.Ready)?.policy
-            ?: return false
-        val lock = com.safeweb.browser.policy.LockState.get(this)
+        val state = DomainPolicy.state(this)
+        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy ?: return false
+        val lock = LockState.get(this)
         if (lock.isPermanentlyBlocked(host)) return false
-        return policy.navigationDecision(host, lock.isAllowed(host)) ==
-            com.safeweb.browser.policy.NavBlockReason.NONE
+        if (policy.hardBlocked(host)) return false
+        if (ProxyPlatformRule.hit(host) != null) return false
+        if (BrandWordRule.hit(host) != null) return false
+        if (policy.nameMatched(host)) return false
+        if (ProxyClass.pathHit(uri.path ?: "") != null) return false
+        val userAllowed = lock.isAllowed(host)
+        if (lock.hasPass(host)) return true
+        if (!hop) return policy.navigationDecision(host, userAllowed) == NavBlockReason.NONE
+        return policy.decide(host, false, userAllowed) != Decision.BLOCK
     }
 
     private fun connectionsFor(): Int {
@@ -802,14 +868,22 @@ class ResumableDownloader : Service() {
         /** Finished downloads: their own channel, at default importance, so they are noticed. */
         private const val DONE_CHANNEL = "download_finished"
         private const val BUFFER = 128 * 1024
-        private const val PROGRESS_STEP = 256L * 1024
+        /** How often the hot loops look at the record: a pause, and the notification. */
+        private const val TICK_MS = 1_000L
+        /** Progress is written to the record file at most this often, and this far apart. */
+        private const val PERSIST_STEP = 2L * 1024 * 1024
+        private const val PERSIST_MS = 1_500L
         private const val MIN_SEGMENT = 512L * 1024
         private const val MAX_SEGMENT = 4L * 1024 * 1024
         private const val START_CONNECTIONS = 4
         private const val MAX_MOBILE = 4
         private const val MAX_WIFI = 8
         private const val MAX_REDIRECTS = 10
-        private const val MAX_NETWORK_WAIT_MS = 10L * 60 * 1000
+        /** One wait for a network that is gone: the queue behind it is stopped for this long. */
+        private const val MAX_NETWORK_WAIT_MS = 45L * 1000
+        /** Every retry of one download, backoff included, fits in this: then it fails and frees
+         * the worker, and the record waits for a manual resume. */
+        private const val RETRY_BUDGET_MS = 120L * 1000
         private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 
         fun start(context: Context, url: String, userAgent: String, mime: String, name: String) {

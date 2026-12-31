@@ -13,6 +13,13 @@ import javax.net.ssl.SSLException
 class DownloadHttpException(val status: Int, message: String) : IOException(message)
 
 /**
+ * The policy refused this request: the host is closed, or the transfer was redirected to one
+ * that is. That is a decision, not a network fault, and it must never be reported as an expired
+ * link or retried for minutes.
+ */
+class DownloadBlockedException(message: String) : IOException(message)
+
+/**
  * When a failed transfer is worth trying again on its own.
  *
  * A cut connection, a timeout, a 429/503 "slow down" and a 5xx are transient: the partial parts
@@ -42,6 +49,7 @@ object DownloadRetry {
                 "read-only" in message || "quota" in message
             ) return false
             when (current) {
+                is DownloadBlockedException -> return false
                 is DownloadHttpException -> return isTransientStatus(current.status)
                 is UnknownHostException, is ConnectException, is NoRouteToHostException,
                 is SocketTimeoutException, is SocketException, is EOFException,
@@ -57,6 +65,9 @@ object DownloadRetry {
     fun describe(error: Throwable): String {
         var current: Throwable? = error
         while (current != null) {
+            if (current is DownloadBlockedException) {
+                return "This download is blocked: the file is on a site SafeWeb does not open."
+            }
             if (current is DownloadHttpException) {
                 return when (current.status) {
                     401, 403, 410 -> "The download link has expired. Open the page and start it again."

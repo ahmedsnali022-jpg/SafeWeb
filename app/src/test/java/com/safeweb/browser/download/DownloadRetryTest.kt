@@ -38,6 +38,15 @@ class DownloadRetryTest {
     }
 
     @Test
+    fun aPolicyBlockIsNotAnExpiredLink() {
+        assertFalse(DownloadRetry.isTransient(DownloadBlockedException("blocked by policy")))
+        assertEquals(
+            "This download is blocked: the file is on a site SafeWeb does not open.",
+            DownloadRetry.describe(DownloadBlockedException("blocked by policy: https://x/")),
+        )
+    }
+
+    @Test
     fun contentRangeParsesAndValidates() {
         val range = DownloadRanges.parse("bytes 100-199/1000")
         assertEquals(100L, range?.start)

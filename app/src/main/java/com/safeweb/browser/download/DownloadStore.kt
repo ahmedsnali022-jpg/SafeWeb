@@ -19,6 +19,16 @@ class DownloadStore(context: Context) {
     companion object {
         /** One lock for every store instance: range threads advance parts concurrently. */
         private val LOCK = Any()
+
+        /**
+         * The records as they were last read or written.
+         *
+         * The transfer threads ask the store for the same record on every chunk, to see whether a
+         * pause arrived, and every answer used to parse the whole file. That parse was most of the
+         * cost of a fast download. Every write replaces this list under the same lock, so it is
+         * never behind the disk, and the disk is still written in the same breath.
+         */
+        private var cache: List<DownloadRecord>? = null
     }
 
     fun all(): List<DownloadRecord> = read()
@@ -135,13 +145,17 @@ class DownloadStore(context: Context) {
         update(current.copy(state = state))
     }
 
-    private fun read(): List<DownloadRecord> = synchronized(LOCK) { runCatching {
+    private fun read(): List<DownloadRecord> = synchronized(LOCK) {
+        cache ?: load().also { cache = it }
+    }
+
+    private fun load(): List<DownloadRecord> = runCatching {
         if (!file.exists()) emptyList()
         else {
             val array = JSONArray(file.readText())
             (0 until array.length()).map { DownloadRecord.from(array.getJSONObject(it)) }
         }
-    }.getOrDefault(emptyList()) }
+    }.getOrDefault(emptyList())
 
     private fun write(records: List<DownloadRecord>) = synchronized(LOCK) {
         val array = JSONArray()
@@ -149,5 +163,6 @@ class DownloadStore(context: Context) {
         val temp = File(file.parentFile, "${file.name}.tmp")
         temp.writeText(array.toString())
         temp.renameTo(file)
+        cache = records
     }
 }
