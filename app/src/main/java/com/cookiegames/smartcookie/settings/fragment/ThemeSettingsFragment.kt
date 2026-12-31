@@ -71,6 +71,16 @@ class ThemeSettingsFragment : AbstractSettingsFragment() {
         )
 
         switchPreference(
+            preference = SETTINGS_BIDI_FIX,
+            isChecked = userPreferences.bidiFixEnabled,
+            onCheckChange = {
+                userPreferences.bidiFixEnabled = it
+                // Applies to the pages already open; turning it off restores them.
+                com.safeweb.browser.policy.BidiFix.applyToOpenPages(it)
+            }
+        )
+
+        switchPreference(
                 preference = SETTINGS_BLACK_STATUS,
                 isChecked = userPreferences.useBlackStatusBar,
                 onCheckChange = { userPreferences.useBlackStatusBar = it }
@@ -177,6 +187,7 @@ class ThemeSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_NAVBAR_COL = "navbar_col"
         private const val SETTINGS_FOLLOW_SYSTEM = "theme_follow_system"
         private const val SETTINGS_DARK_MODE = "dark_mode"
+        private const val SETTINGS_BIDI_FIX = "bidi_fix"
         private const val SETTINGS_BLACK_STATUS = "black_status_bar"
         private const val SETTINGS_STARTPAGE = "startpage_theme"
     }

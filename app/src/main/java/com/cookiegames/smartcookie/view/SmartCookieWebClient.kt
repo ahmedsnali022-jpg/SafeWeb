@@ -404,6 +404,7 @@ class SmartCookieWebClient(
     }
 
     override fun onPageFinished(view: WebView, url: String) {
+        injectBidi(view)
         // Again once the page settles: a page that builds itself in pieces has no head to
         // append to at the first call, and the script refuses to add a second copy.
         injectCosmetic(view)
@@ -656,6 +657,7 @@ class SmartCookieWebClient(
         com.safeweb.browser.policy.CrashLog.note("browser", url)
         com.safeweb.browser.policy.EngineStats.reset()
         injectCosmetic(view)
+        injectBidi(view)
         errored = true
         if(isPackageInstalled(activity.resources.getString(R.string.ytdl_package_name), activity.packageManager) && stringContainsItemFromList(url, knownUndetectedVideoUrls)){
             activity.findViewById<FrameLayout>(R.id.download_button).visibility = View.VISIBLE
@@ -1346,6 +1348,19 @@ class SmartCookieWebClient(
                 com.safeweb.browser.policy.PageTiming.record(activity, host, reading, filterOn)
             }
         }
+    }
+
+    /**
+     * Per-block Arabic/English direction fixing. Presentation only, after the gate has already
+     * decided the page may load; the script's MutationObserver keeps streamed AI answers fixed
+     * as they arrive. Only http/https pages: internal pages declare their own direction.
+     */
+    private fun injectBidi(view: WebView) {
+        com.safeweb.browser.policy.BidiFix.remember(view)
+        if (!userPreferences.bidiFixEnabled) return
+        val url = view.url ?: return
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        view.evaluateJavascript(com.safeweb.browser.policy.BidiFix.script(), null)
     }
 
     private fun injectCosmetic(view: WebView) {

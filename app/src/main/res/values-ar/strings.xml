@@ -592,6 +592,8 @@
     <string name="experimental_settings">إعدادات تجريبية</string>
     <string name="experimental_settings_desc">إعدادات متقدمة، استخدمها بحرص</string>
     <string name="web_dark_theme">ثيم غامق للصفحات</string>
+    <string name="safeweb_bidi_title">اتجاه النص العربي والإنجليزي</string>
+    <string name="safeweb_bidi_summary">إصلاح الفقرات المختلطة عربي/إنجليزي (RTL/LTR) في الصفحات ومحادثات الذكاء الاصطناعي</string>
     <string name="whats_new">الجديد</string>
     <string name="no_installed_app">مفيش تطبيق مثبت يفتح الرابط ده</string>
     <string name="ecosia">Ecosia</string>

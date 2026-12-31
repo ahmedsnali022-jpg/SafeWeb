@@ -21,6 +21,12 @@
             android:singleLineTitle="false"
             android:title="@string/web_dark_theme"/>
         <SwitchPreference
+            android:defaultValue="true"
+            android:key="bidi_fix"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_bidi_summary"
+            android:title="@string/safeweb_bidi_title"/>
+        <SwitchPreference
             android:defaultValue="false"
             android:singleLineTitle="false"
             android:key="black_status_bar"
