@@ -130,6 +130,9 @@ class SmartCookieWebClient(
 
     private var currentUrl: String = ""
 
+    /** The page that was on screen when the current navigation started. */
+    private var previousUrl: String = ""
+
     var sslState: SslState = SslState.None
         private set(value) {
             sslStateSubject.onNext(value)
@@ -666,6 +669,9 @@ class SmartCookieWebClient(
         }
         zoomed = false
         first = true
+        // What was on screen before this navigation. A document a page hands the browser
+        // carries no address of its own, so the page that made it is the only thing to judge.
+        previousUrl = currentUrl
         currentUrl = url
         // A new document: the per-page count and the re-check budget start again.
         gate.resetBlockedCount()
@@ -695,6 +701,26 @@ class SmartCookieWebClient(
                 policyHardBlockPage = url
                 view.stopLoading()
                 view.loadDataWithBaseURL(url, blockedHtml, "text/html", "utf-8", url)
+                return
+            }
+        }
+        // A data: or blob: document as the page itself. shouldOverrideUrlLoading
+        // refuses those when a link is tapped, and refuseNavigation when the app
+        // loads an address, but neither is asked for a server redirect to one or
+        // for the first load of a popup window, and shouldInterceptRequest never
+        // sees them at all: they make no http request. This is the backstop for
+        // those routes. Our own pages never arrive this way (they are loaded with
+        // an http base or none, which reads as about:blank), and data:/blob: as a
+        // subresource (an image, a font, a download) is untouched.
+        // A blob: document is the ordinary way a page shows a preview it built itself: a
+        // bank statement, an invoice, a PDF. It carries no address, so the page that made it
+        // is the only thing to judge, and a document minted by a page nobody opened is the
+        // one that is refused.
+        val lowerUrl = url.lowercase()
+        if (lowerUrl.startsWith("data:") || lowerUrl.startsWith("blob:")) {
+            if (!previousPageAllowed()) {
+                view.stopLoading()
+                showPolicyPage(view, url, NavBlockReason.SCHEME, baseUrl = ASSET_BASE)
                 return
             }
         }
@@ -1492,6 +1518,22 @@ class SmartCookieWebClient(
     // ---- SafeWeb: the rendered-page rules ------------------------------------------------
 
     /** The host of the document the WebView is showing, for the subresource and frame rules. */
+    /**
+     * Whether the page that started this navigation is one the tables open.
+     *
+     * Used for the documents that carry no address of their own, a top-level data: or blob:
+     * URL. The password pass counts as open here: the page was opened on purpose, and the
+     * document it made is the same page's own content.
+     */
+    private fun previousPageAllowed(): Boolean {
+        val host = runCatching { Uri.parse(previousUrl).host?.lowercase()?.trimEnd('.') }
+            .getOrNull() ?: return false
+        val state = DomainPolicy.state(activity)
+        val policy = (state as? DomainPolicy.PolicyState.Ready)?.policy ?: return false
+        val lock = gate.lock()
+        return policy.explicitlyAllowed(host, lock.isAllowed(host)) || lock.hasPass(host)
+    }
+
     private fun pageHost(): String? {
         val url = currentUrl
         if (!url.startsWith("http://") && !url.startsWith("https://")) return null
@@ -1683,7 +1725,12 @@ class SmartCookieWebClient(
      * the bridge: content injected after load is otherwise never seen.
      */
     private fun inspectPage(view: WebView, url: String) {
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        // about:blank is inspected too: a window opened on it inherits the opener's
+        // origin, so the opener can write a whole page into the new tab while the
+        // address bar keeps saying about:blank. An empty one is just a new tab and
+        // stays; one with content in it is judged like any other page.
+        val blank = url == "about:blank"
+        if (!blank && !url.startsWith("http://") && !url.startsWith("https://")) return
         if (!view.settings.javaScriptEnabled) return
         ensureBridge(view)
         val startedAt = android.os.SystemClock.elapsedRealtime()
@@ -1691,7 +1738,23 @@ class SmartCookieWebClient(
             InspectionCost.record(android.os.SystemClock.elapsedRealtime() - startedAt)
             if (url != currentUrl && url != view.url) return@evaluateJavascript
             val verdict = PageInspector.parse(url, raw)
-            if (verdict.empty) return@evaluateJavascript
+            if (verdict.empty) {
+                // The write into a blank tab comes after it loads, so the watcher
+                // goes in even when there is nothing to judge yet. A document.write
+                // replaces the document the watcher was attached to, so a blank tab
+                // is also looked at again a few times on a timer, inside the same
+                // re-check budget a page that changes constantly gets.
+                if (blank) {
+                    view.evaluateJavascript(PageInspector.watchScript(), null)
+                    if (recheckCount < PageInspector.MAX_RECHECKS) {
+                        recheckCount++
+                        decisionHandler.postDelayed({
+                            if (view.url == "about:blank") inspectPage(view, "about:blank")
+                        }, 2_000L)
+                    }
+                }
+                return@evaluateJavascript
+            }
             val state = DomainPolicy.state(activity)
             if (state is DomainPolicy.PolicyState.Ready) {
                 val policy = state.policy
@@ -1702,11 +1765,31 @@ class SmartCookieWebClient(
                 // forges its way onto the allowlist still cannot serve a page out of a bucket
                 // or define a proxy library's globals.
                 val tablesAllow = host != null && policy.explicitlyAllowed(host)
-                val reason = PageInspector.shellReason(verdict, host, pageAllowed) { h ->
+                // A popup opened on about:blank is where OAuth and payment windows write their
+                // own small page: almost no text, a script from each of their own CDNs. That is
+                // exactly the shell's shape, so the shape rules are not asked about a document
+                // that has no address of its own. The rules a proxy cannot avoid, its globals
+                // and a frame hidden inside an opaque one, are asked below either way.
+                val reason = if (blank) null else PageInspector.shellReason(verdict, host, pageAllowed) { h ->
                     policy.explicitlyAllowed(h, gate.lock().isAllowed(h))
                 }
                 if (reason != null) {
                     showPolicyPage(view, url, reason)
+                    return@evaluateJavascript
+                }
+                // The cloaking frame: about:blank, srcdoc, data: or blob: stretched
+                // over the screen, or hiding a frame to a host nobody vetted. The
+                // gate never sees those documents (they make no http request), so
+                // this is the only place they can be judged. On a blank tab the
+                // page is not allowed by definition, so a fullscreen opaque frame
+                // written into it closes it.
+                // A blank tab makes no claim in an address bar, so the fullscreen test does not
+                // apply to it; a frame hidden inside an opaque one does, on any page.
+                val opaque = PageInspector.opaqueFrameReason(verdict, host, blank || pageAllowed) { h ->
+                    policy.explicitlyAllowed(h, gate.lock().isAllowed(h))
+                }
+                if (opaque != null) {
+                    showPolicyPage(view, url, opaque)
                     return@evaluateJavascript
                 }
                 // A page served out of a bucket is a page nobody vetted: the proxy in his
@@ -1843,10 +1926,17 @@ class SmartCookieWebClient(
         baseUrl: String? = null,
     ) {
         hideDecisionCover()
-        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: url
+        // A data: or blob: address carries the document itself, so only its scheme
+        // is ever shown or written into the block page.
+        val shownUrl = if (url.startsWith("data:", true) || url.startsWith("blob:", true)) {
+            url.substringBefore(':').lowercase() + ":"
+        } else {
+            url
+        }
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: shownUrl
         val page = BlockPage.html(
             host = host,
-            url = url,
+            url = shownUrl,
             reason = reason,
             countdownMs = 0L,
             hasPassword = gate.lock().hasPassword(),
