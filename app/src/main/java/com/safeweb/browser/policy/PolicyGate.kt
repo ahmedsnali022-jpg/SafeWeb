@@ -121,6 +121,18 @@ class PolicyGate(context: Context) {
             is DomainPolicy.PolicyState.Ready -> {
                 val policy = state.policy
 
+                // A bare-server request names itself in its headers whatever path the
+                // endpoint was moved to, so this is asked on every request, page or
+                // subresource, and before any allowance: the destination of a bare
+                // request is in a header, which means the host in the address is the
+                // proxy, never the site being fetched. A pass for that host is not a
+                // pass for everywhere the transport can reach.
+                if (ProxyClass.headerHit(request.requestHeaders) != null) {
+                    if (!navigation) blockedOnPage.incrementAndGet()
+                    return if (navigation) htmlResponse(page(host, uri, NavBlockReason.PROXY))
+                    else emptyForbidden()
+                }
+
                 // His own block comes first, so the allowlist and essentials cannot shadow it.
                 if (userBlocks.blocks(host)) {
                     if (!navigation) blockedOnPage.incrementAndGet()

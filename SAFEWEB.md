@@ -76,3 +76,27 @@ choice; the desktop agent copies the WebView's own Chrome version instead of a f
 string. The site key folds a leading `www.` and nothing else. A page that has no choice
 of its own follows the default at the end of the Browser settings page, which is off
 until he turns it on.
+
+## Opaque documents and the bare transport
+
+Three shapes that make no http request the gate can judge, or hide the destination
+inside one it can:
+
+- A bare-server request names its destination in `x-bare-*` headers, whatever path
+  the endpoint was moved to. `ProxyClass.headerHit` is asked on every request in
+  `PolicyGate.intercept` before any allowance, and the in-page network guard refuses
+  `fetch`/`XMLHttpRequest` calls carrying those headers, for the custom headers a
+  WebView may not report to the gate.
+- An opaque frame (`about:blank`, `srcdoc`, `data:`, `blob:`) stretched over the
+  screen is a page hiding inside another page. The inspector measures the largest
+  one and the hosts nested inside a readable one; `PageInspector.opaqueFrameReason`
+  closes a fullscreen one on a page the tables do not allow, and one at half the
+  screen or more hiding a frame to a host nobody vetted, on any page. Small opaque
+  frames (editors, payment widgets, PDF viewers) are untouched, and so is a
+  fullscreen one on an allowed page with nothing foreign nested in it.
+- A `data:` or `blob:` document as the page itself was already refused for tapped
+  links and typed addresses; `onPageStarted` now refuses it on the routes neither
+  of those is asked about (a server redirect, a popup's first load). As a
+  subresource both schemes still load. A top-level `about:blank` tab is inspected
+  like a page, because an opener can write into it, and an empty one is re-checked
+  a few times on a timer inside the usual re-check budget.

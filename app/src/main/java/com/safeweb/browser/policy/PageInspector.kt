@@ -128,8 +128,19 @@ object PageInspector {
         val siteName: String = "",
         /** Same-host link paths, for the shapes that live in a site's own navigation. */
         val paths: List<String> = emptyList(),
+        /**
+         * The largest share of the viewport covered by one opaque frame: an iframe or
+         * frame whose document has no address the tables can judge (`about:blank`,
+         * `about:srcdoc`, a `srcdoc` attribute, `data:` or `blob:`). 0 when there is
+         * none. Small ones are ordinary plumbing; a fullscreen one is a page hiding
+         * inside another page.
+         */
+        val opaqueFrameRatio: Double = 0.0,
+        /** Hosts of frames nested inside a readable opaque frame (about:blank, srcdoc, blob:). */
+        val opaqueNestedHosts: List<String> = emptyList(),
     ) {
-        val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() && frameHosts.isEmpty()
+        val empty: Boolean get() = textLength == 0 && scriptHosts.isEmpty() &&
+            frameHosts.isEmpty() && opaqueFrameRatio == 0.0 && proxyGlobal.isEmpty()
 
         /** True when what arrived is a web page, which is what a bucket should never be. */
         val html: Boolean get() = contentType.contains("html", ignoreCase = true)
@@ -185,6 +196,46 @@ object PageInspector {
     for (var i = 0; i < fms.length && i < 50; i++) {
       if (fms[i].querySelector('input[type=text],input[type=search],input[type=url],textarea')) { forms++; }
     }
+    // Opaque frames: a document with no address of its own. about:blank and srcdoc
+    // inherit this page's origin, so the opener can write a whole proxied page into
+    // one and the address bar, the tables and the text reader all keep seeing the
+    // outer page. data: and blob: frames are the same shape with the document
+    // carried in the address or minted in memory. Only the size and what is nested
+    // inside are reported; small opaque frames are editors, payment widgets and ad
+    // slots doing ordinary work, and the Kotlin side decides what is a cloak.
+    var opaqueRatio = 0;
+    var opaqueNested = [];
+    try {
+      var frs = d.querySelectorAll('iframe,frame');
+      for (var i = 0; i < frs.length && i < 100; i++) {
+        var fr = frs[i];
+        var rawSrc = (fr.getAttribute('src') || fr.src || '').trim().toLowerCase();
+        var opaque = fr.hasAttribute('srcdoc') || rawSrc === '' ||
+          rawSrc.indexOf('about:') === 0 || rawSrc.indexOf('data:') === 0 ||
+          rawSrc.indexOf('blob:') === 0;
+        if (!opaque) { continue; }
+        var area = (fr.clientWidth || 0) * (fr.clientHeight || 0);
+        var ratio = area / viewport;
+        if (ratio > opaqueRatio) { opaqueRatio = ratio; }
+        // about:blank, srcdoc and blob: documents are same-origin, so what was
+        // written into them can be read. A data: document cannot, which is why its
+        // size has to speak for it.
+        try {
+          var inner = fr.contentDocument;
+          if (inner) {
+            var nested = inner.querySelectorAll('iframe[src],frame[src],object[data],embed[src]');
+            for (var j = 0; j < nested.length && j < 20; j++) {
+              var nsrc = nested[j].src || nested[j].data || nested[j].getAttribute('src') || '';
+              try {
+                var nh = new URL(nsrc, d.baseURI).hostname.toLowerCase();
+                if (nh) { opaqueNested.push(nh); }
+              } catch (e) {}
+            }
+          }
+        } catch (e) {}
+      }
+    } catch (e) {}
+    if (opaqueRatio > 1) { opaqueRatio = 1; }
     // SafeWeb: no peer connection. The permission row stops a site asking for the camera,
     // but the connection itself is what leaks an address, and it needs no permission at all.
     try { delete window.RTCPeerConnection; } catch (e) {}
@@ -276,7 +327,9 @@ object PageInspector {
       f: hostsOf('iframe[src],frame[src]'),
       c: canvasCount,
       p: painted,
-      forms: forms
+      forms: forms,
+      of: opaqueRatio,
+      on: opaqueNested.slice(0, 20)
     });
   } catch (e) { return JSON.stringify({ err: String(e) }); }
 })()
@@ -309,6 +362,8 @@ object PageInspector {
                 vettedLinks = strings(json, "vl"),
                 siteName = json.optString("sn", ""),
                 paths = strings(json, "pp"),
+                opaqueFrameRatio = json.optDouble("of", 0.0),
+                opaqueNestedHosts = strings(json, "on"),
             )
         } catch (e: Exception) {
             emptyVerdict(url)
@@ -369,6 +424,49 @@ object PageInspector {
         // from the page's own host. A single CDN script on an otherwise quiet page is a normal
         // page and is left alone.
         if (foreignHosts >= 2 && verdict.scriptHosts.none { !foreign(it) }) return NavBlockReason.SHELL
+        return null
+    }
+
+    /** An opaque frame covering this much of the screen is the page, not part of it. */
+    const val OPAQUE_FRAME_RATIO_MIN = 0.85
+
+    /** A nested frame inside an opaque one counts from this share of the screen up. */
+    const val OPAQUE_NESTED_RATIO_MIN = 0.50
+
+    /**
+     * The cloaking frame: `about:blank`, `srcdoc`, `data:` or `blob:` stretched over
+     * the whole screen, with the real content written or minted inside it.
+     *
+     * The narrowing is size, because the schemes themselves are ordinary: editors,
+     * payment widgets, PDF viewers and ad slots all build small opaque frames, and
+     * closing those would break pages the tables allow. What none of them do is cover
+     * the screen with a document that has no address. Two shapes close:
+     *
+     *  - a fullscreen opaque frame on a page the tables do not allow. The page he is
+     *    reading is not the page in the address bar, and nothing in it can be judged:
+     *    a `data:` document cannot even be read from outside.
+     *  - an opaque frame, at half the screen or more, with a frame nested inside it
+     *    pointing at a host nobody vetted. Hiding a frame inside an opaque one is how
+     *    it escapes the frame rule, so this one does not yield to the allowlist: a
+     *    direct frame to that host would already have been refused.
+     *
+     * A fullscreen opaque frame on an allowed page is left alone. That is the cost of
+     * not breaking the allowed web, and it is the same yield the shell rule makes.
+     */
+    fun opaqueFrameReason(
+        verdict: Verdict,
+        pageHost: String?,
+        pageAllowed: Boolean,
+        allowed: (String) -> Boolean,
+    ): NavBlockReason? {
+        if (verdict.opaqueFrameRatio < OPAQUE_NESTED_RATIO_MIN) return null
+        val ownHost = pageHost?.lowercase()?.trimEnd('.')
+        fun foreign(host: String): Boolean =
+            !(ownHost != null && (host == ownHost || host.endsWith(".$ownHost"))) && !allowed(host)
+        if (verdict.opaqueNestedHosts.any(::foreign)) return NavBlockReason.PROXY
+        if (!pageAllowed && verdict.opaqueFrameRatio >= OPAQUE_FRAME_RATIO_MIN) {
+            return NavBlockReason.PROXY
+        }
         return null
     }
 
@@ -478,6 +576,48 @@ object PageInspector {
       GuardedWS.prototype = RealWS.prototype;
       GuardedWS.CONNECTING = 0; GuardedWS.OPEN = 1; GuardedWS.CLOSING = 2; GuardedWS.CLOSED = 3;
       window.WebSocket = GuardedWS;
+    }
+    // The bare-server transport names its destination in x-bare-* headers, whatever
+    // path the endpoint sits on. The HTTP gate reads the same headers, but a WebView
+    // does not promise to report every custom header it sends, so the request is
+    // refused here as well, before it leaves the page. Only that prefix is read: a
+    // fetch with ordinary headers is untouched.
+    function bareHeader(names) {
+      for (var i = 0; i < names.length; i++) {
+        if (String(names[i]).toLowerCase().indexOf('x-bare-') === 0) { return true; }
+      }
+      return false;
+    }
+    var RealFetch = window.fetch;
+    if (RealFetch) {
+      window.fetch = function(input, init) {
+        try {
+          var names = [];
+          var collect = function(h) {
+            if (!h) { return; }
+            if (typeof Headers !== 'undefined' && h instanceof Headers) {
+              h.forEach(function(v, k) { names.push(k); });
+            } else if (Object.prototype.toString.call(h) === '[object Array]') {
+              for (var i = 0; i < h.length; i++) { if (h[i]) { names.push(h[i][0]); } }
+            } else {
+              for (var k in h) { if (Object.prototype.hasOwnProperty.call(h, k)) { names.push(k); } }
+            }
+          };
+          if (init) { collect(init.headers); }
+          if (input && typeof input === 'object' && input.headers) { collect(input.headers); }
+          if (bareHeader(names)) { throw new Error('SafeWeb: bare-server transport refused'); }
+        } catch (e) {
+          if (e && String(e.message || e).indexOf('SafeWeb:') === 0) { throw e; }
+        }
+        return RealFetch.apply(this, arguments);
+      };
+    }
+    if (window.XMLHttpRequest && XMLHttpRequest.prototype.setRequestHeader) {
+      var realSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+      XMLHttpRequest.prototype.setRequestHeader = function(name, value) {
+        if (bareHeader([name])) { throw new Error('SafeWeb: bare-server transport refused'); }
+        return realSetHeader.apply(this, arguments);
+      };
     }
     var RealWorker = window.Worker;
     if (RealWorker) {

@@ -108,6 +108,33 @@ object ProxyClass {
         "/uv/", "/scram/", "/scramjet/", "/baremux/",
     )
 
+    /**
+     * The bare-server transport, named by its own headers.
+     *
+     * The path rule above only sees a bare server that kept its stock address
+     * (`/bare/v1/` and friends). Moving the endpoint to any other path is a one-line
+     * config change, and then nothing in the address says what the request is. The
+     * protocol itself cannot move as easily: a bare request carries the real
+     * destination in `x-bare-host`, `x-bare-protocol` and `x-bare-path`, with
+     * `x-bare-port`, `x-bare-headers` and `x-bare-forward-headers` beside them, and
+     * the client that speaks it (bare-mux's bare transport, Ultraviolet's stock
+     * transport) sends those names whatever path it was pointed at.
+     *
+     * Any `x-bare-` request header is the signature, not one name in particular: no
+     * ordinary site invents that prefix, and requiring a pair would let a client that
+     * trims the optional headers through. Header names are case-insensitive, so the
+     * comparison is too.
+     */
+    fun headerHit(headers: Map<String, String>?): Hit? {
+        if (headers.isNullOrEmpty()) return null
+        for (name in headers.keys) {
+            if (name.trim().lowercase().startsWith("x-bare-")) {
+                return Hit(Kind.PROXY_APP, "a bare-server transport")
+            }
+        }
+        return null
+    }
+
     /** A request path that only a proxy front end asks for. */
     fun pathHit(path: String): Hit? {
         val p = path.lowercase()
