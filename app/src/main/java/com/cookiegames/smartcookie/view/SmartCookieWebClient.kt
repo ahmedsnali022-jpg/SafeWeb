@@ -654,7 +654,18 @@ class SmartCookieWebClient(
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-        com.safeweb.browser.policy.CrashLog.note("browser", url)
+        // A private URL never reaches the crash breadcrumb: the crash file is shared
+        // storage that outlives the session, which is exactly what private mode erases.
+        if (smartCookieView.isIncognito) {
+            com.safeweb.browser.policy.CrashLog.note("browser-private")
+        } else {
+            com.safeweb.browser.policy.CrashLog.note("browser", url)
+        }
+        // The top site just changed, so the third-party cookie answer for this tab is
+        // re-decided before its subresources ask. The policy gate below is untouched:
+        // an excepted site is still judged like any other, frame by frame.
+        smartCookieView.applyThirdPartyCookiePolicy(url)
+        smartCookieView.injectFingerprintFallback()
         com.safeweb.browser.policy.EngineStats.reset()
         injectCosmetic(view)
         injectBidi(view)
@@ -1341,6 +1352,9 @@ class SmartCookieWebClient(
      * readout in Protection can show it. Nothing here is timed by us.
      */
     private fun recordTiming(view: WebView, url: String) {
+        // The timing record stores the host and warms it next launch. A private host
+        // must do neither, so private pages are never measured into it.
+        if (smartCookieView.isIncognito) return
         val host = runCatching { Uri.parse(url).host }.getOrNull()?.lowercase() ?: return
         val filterOn = userPreferences.cosmeticFilterEnabled
         runCatching {

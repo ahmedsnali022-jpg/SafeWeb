@@ -146,6 +146,12 @@ class SmartCookieView(
 
     private val smartCookieWebClient: SmartCookieWebClient
 
+    /** The document-start fingerprint guard, when this WebView supports installing one. */
+    private var fingerprintHandler: androidx.webkit.ScriptHandler? = null
+
+    /** True when document-start scripts are unavailable and page-start injection is used. */
+    private var fingerprintFallback = false
+
     private val networkDisposable: Disposable
 
     /**
@@ -228,7 +234,13 @@ class SmartCookieView(
             setBackgroundColor(Color.WHITE)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+                // A private tab neither offers saved data to a page nor lets an autofill
+                // service learn what was typed into it.
+                importantForAutofill = if (isIncognito) {
+                    View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                } else {
+                    View.IMPORTANT_FOR_AUTOFILL_YES
+                }
             }
 
             isScrollbarFadingEnabled = true
@@ -237,7 +249,7 @@ class SmartCookieView(
             webChromeClient = SmartCookieChromeClient(activity, this@SmartCookieView)
             webViewClient = smartCookieWebClient
 
-            setDownloadListener(LightningDownloadListener(activity))
+            setDownloadListener(LightningDownloadListener(activity, isIncognito))
             setOnTouchListener(TouchListener())
             initializeSettings()
         }
@@ -258,8 +270,12 @@ class SmartCookieView(
         // and the only one that costs nothing when it is wrong. It needs a WebView, which is why
         // it lives here and not on the start page, and it is a no-op on a metered connection or a
         // host the policy closes.
-        runCatching {
-            com.safeweb.browser.policy.Speculative.warmLastSite(webView!!, activity)
+        // Never in a private tab: warming the last normal site would announce it from
+        // the private session and tie the two together on the network.
+        if (!isIncognito) {
+            runCatching {
+                com.safeweb.browser.policy.Speculative.warmLastSite(webView!!, activity)
+            }
         }
     }
 
@@ -405,9 +421,68 @@ class SmartCookieView(
             else -> throw IllegalArgumentException("Unsupported text size")
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            CookieManager.getInstance().setAcceptThirdPartyCookies(webView,
-                    !userPreferences.blockThirdPartyCookiesEnabled)
+        applyThirdPartyCookiePolicy(webView?.url)
+        applyFingerprintProtection()
+    }
+
+    /**
+     * Third-party cookies for this tab, decided by the top-level site: refused while
+     * blocking is on, except on a site he excepted in Privacy settings. Called when
+     * preferences are applied and again at every page start, because the platform call
+     * is per-WebView and the top site is what changes. Applies in private tabs exactly
+     * as in normal ones; the exception list is the only part that is shared, and it is
+     * his own list, visible in settings.
+     */
+    fun applyThirdPartyCookiePolicy(topUrl: String?) {
+        val view = webView ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
+        val topHost = runCatching {
+            topUrl?.let { android.net.Uri.parse(it).host }
+        }.getOrNull()
+        val accept = com.safeweb.browser.privacy.PrivacyRules.acceptThirdPartyCookies(
+            blockEnabled = userPreferences.blockThirdPartyCookiesEnabled,
+            topHost = topHost,
+            exceptions = com.safeweb.browser.privacy.PrivacyRules.parseExceptions(
+                userPreferences.thirdPartyCookieExceptions
+            ),
+        )
+        runCatching {
+            CookieManager.getInstance().setAcceptThirdPartyCookies(view, accept)
+        }
+    }
+
+    /**
+     * Installs or removes the fingerprint guard to match the setting. Installed once
+     * per tab as a document-start script where supported; where it is not, the web
+     * client evaluates the same script at page start (see [injectFingerprintFallback]).
+     * A page already loaded keeps the guard it started with until it reloads — injected
+     * prototype wraps cannot be unwrapped from outside, and pretending otherwise would
+     * be the dishonest version of this switch.
+     */
+    private fun applyFingerprintProtection() {
+        val view = webView ?: return
+        if (userPreferences.fingerprintProtectionEnabled) {
+            if (fingerprintHandler == null && !fingerprintFallback) {
+                fingerprintHandler =
+                    com.safeweb.browser.privacy.FingerprintGuard.install(view)
+                fingerprintFallback = fingerprintHandler == null
+            }
+        } else {
+            runCatching { fingerprintHandler?.remove() }
+            fingerprintHandler = null
+            fingerprintFallback = false
+        }
+    }
+
+    /** Page-start injection for WebViews without document-start scripts. */
+    fun injectFingerprintFallback() {
+        if (!fingerprintFallback) return
+        if (!userPreferences.fingerprintProtectionEnabled) return
+        val view = webView ?: return
+        runCatching {
+            view.evaluateJavascript(
+                com.safeweb.browser.privacy.FingerprintGuard.script(), null
+            )
         }
     }
     
@@ -726,6 +801,13 @@ class SmartCookieView(
             tab.stopLoading()
             tab.onPause()
             tab.clearHistory()
+            if (isIncognito) {
+                // This tab's own traces go with it even when other private tabs keep
+                // the session (and its shared stores) alive.
+                runCatching { tab.clearFormData() }
+            }
+            runCatching { fingerprintHandler?.remove() }
+            fingerprintHandler = null
             tab.visibility = View.GONE
             tab.removeAllViews()
             tab.destroyDrawingCache()

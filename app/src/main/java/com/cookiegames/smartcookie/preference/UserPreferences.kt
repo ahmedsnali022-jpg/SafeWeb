@@ -227,9 +227,26 @@ class UserPreferences @Inject constructor(
 
     /**
      * True if third party cookies should be disallowed by the browser, false if they should be
-     * allowed.
+     * allowed. On by default: WebView cannot partition third-party cookies, so the choice
+     * is block or share, and blocking is the private one. A stored value is his explicit
+     * answer from the settings switch and still wins over the new default.
      */
-    var blockThirdPartyCookiesEnabled by preferences.booleanPreference(BLOCK_THIRD_PARTY, false)
+    var blockThirdPartyCookiesEnabled by preferences.booleanPreference(BLOCK_THIRD_PARTY, true)
+
+    /**
+     * Top-level sites where third-party cookies are allowed despite the block above, as
+     * typed hosts separated by commas. For the embedded sign-in or payment frame that
+     * will not work without them; empty unless he adds a site himself.
+     */
+    var thirdPartyCookieExceptions by preferences.stringPreference(THIRD_PARTY_EXCEPTIONS, "")
+
+    /**
+     * True if the fingerprinting guard should farble canvas/WebGL/audio readbacks and
+     * normalize navigator values. On by default: the noise is small enough that ordinary
+     * pages and AI chats are unaffected, and the switch is for the site that proves
+     * otherwise.
+     */
+    var fingerprintProtectionEnabled by preferences.booleanPreference(FINGERPRINT_PROTECTION, true)
 
     /**
      * True if the browser should extract the theme color from a website and color the UI with it,
@@ -457,6 +474,8 @@ private const val CLEAR_HISTORY_EXIT = "clearHistoryExit"
 private const val CLEAR_COOKIES_EXIT = "clearCookiesExit"
 private const val RENDERING_MODE = "renderMode"
 private const val BLOCK_THIRD_PARTY = "thirdParty"
+private const val THIRD_PARTY_EXCEPTIONS = "thirdPartyExceptions"
+private const val FINGERPRINT_PROTECTION = "fingerprintProtection"
 private const val ENABLE_COLOR_MODE = "colorMode"
 private const val URL_BOX_CONTENTS = "urlContent"
 private const val INVERT_COLORS = "invertColors"

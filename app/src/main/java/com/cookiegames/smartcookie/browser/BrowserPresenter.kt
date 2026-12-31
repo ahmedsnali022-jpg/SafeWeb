@@ -164,11 +164,13 @@ class BrowserPresenter(
         logger.log(TAG, "deleting tab...")
         val tabToDelete = tabsModel.getTabAtPosition(position) ?: return
 
-        // SafeWeb: a blocked page must not come back through recent tabs.
+        // SafeWeb: a blocked page must not come back through recent tabs, and a private
+        // tab must not come back at all: its saved state is its history, and keeping it
+        // for "reopen closed tab" would keep exactly what closing it was meant to erase.
         val closedUrl = tabToDelete.url
         val hostContext = view as? android.content.Context
-        if (hostContext == null ||
-                !com.safeweb.browser.policy.BlockedUrls.isBlocked(hostContext, closedUrl)) {
+        if (!isIncognito && (hostContext == null ||
+                !com.safeweb.browser.policy.BlockedUrls.isBlocked(hostContext, closedUrl))) {
             recentTabModel.addClosedTab(tabToDelete.saveState())
         }
 

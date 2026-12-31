@@ -238,6 +238,14 @@
     <string name="close_all_tabs">Close all tabs</string>
     <string name="close_other_tabs">Close other tabs</string>
     <string name="third_party">Block 3rd party cookies</string>
+    <string name="third_party_summary">On by default. WebView cannot keep third-party cookies in separate jars per site, so they are refused instead of shared. A site whose embedded sign-in or payment frame breaks can be excepted below.</string>
+    <string name="third_party_exceptions">Third-party cookie exceptions</string>
+    <string name="third_party_exceptions_none">None. Add a site only if its embedded sign-in or payment frame will not work without third-party cookies.</string>
+    <string name="third_party_exceptions_hint">example.com, other-site.org</string>
+    <string name="fingerprint_protection">Reduce fingerprinting</string>
+    <string name="fingerprint_protection_summary">On by default. Canvas, WebGL and audio readbacks get small per-site, per-session noise, and device values sites read (cores, memory, GPU name) answer with common ones. Timezone, language and screen size stay truthful so pages keep working. Turn it off if a site\'s sign-in or captcha breaks.</string>
+    <string name="private_download_warning">Private tab: the downloaded file, its entry in Downloads and its notification stay visible outside private mode after this tab closes.</string>
+    <string name="private_mode_label">SafeWeb Private</string>
     <string name="color_mode">Enable color mode</string>
     <string name="reading_mode">Reading mode</string>
     <string name="loading">Loading&#8230;</string>
@@ -558,7 +566,7 @@
     <string name="amp_to_html">AMP to HTML (beta)</string>
 
     <string name="private_title">Private mode</string>
-    <string name="private_desc">Tabs in private mode work like normal tabs, but when they are closed all the data from that tab is erased. Private browsing does NOT make you anonymous, but it can keep what you do online secret from anyone else using this device.</string>
+    <string name="private_desc">Private tabs keep no history, and when the last one closes their cookies, cache, site storage and form data are erased. Files you download and bookmarks you add stay. Private browsing does NOT make you anonymous, but it can keep what you do online secret from anyone else using this device.</string>
 
     <string name="file_is">File is:</string>
     <string name="translate_to">Translate to:</string>
