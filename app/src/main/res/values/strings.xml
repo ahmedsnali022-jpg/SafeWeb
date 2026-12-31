@@ -884,4 +884,8 @@
     <string name="safeweb_downloads_missing">%1$s is no longer on the phone.</string>
     <string name="safeweb_downloads_cant_open">No app on the phone can open this file.</string>
     <string name="safeweb_downloads_no_folder_picker">This phone has no folder picker.</string>
+    <string name="filter_list_auto_update">Update ad and tracker lists automatically</string>
+    <string name="filter_list_auto_update_summary">Downloads HaGeZi Multi PRO and EasyPrivacy about once a day. A failed download keeps the list already on the phone.</string>
+    <string name="filter_list_update_now">Update lists now</string>
+    <string name="filter_list_update_started">Updating the lists in the background.</string>
 </resources>

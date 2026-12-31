@@ -761,4 +761,8 @@
     <string name="safeweb_downloads_failed">فشل</string>
     <string name="safeweb_downloads_canceled">اتلغى</string>
     <string name="safeweb_downloads_summary">%1$d بيتحمل، %2$d خلص</string>
+    <string name="filter_list_auto_update">تحديث قوائم الإعلانات والتتبع تلقائيًا</string>
+    <string name="filter_list_auto_update_summary">بينزّل HaGeZi Multi PRO وEasyPrivacy مرة كل يوم تقريبًا. لو التنزيل فشل، القائمة اللي على الموبايل بتفضل شغالة.</string>
+    <string name="filter_list_update_now">حدّث القوائم دلوقتي</string>
+    <string name="filter_list_update_started">بيحدّث القوائم في الخلفية.</string>
 </resources>

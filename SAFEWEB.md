@@ -76,3 +76,30 @@ choice; the desktop agent copies the WebView's own Chrome version instead of a f
 string. The site key folds a leading `www.` and nothing else. A page that has no choice
 of its own follows the default at the end of the Browser settings page, which is off
 until he turns it on.
+
+## Self-updating ad and tracker lists
+
+The shipped ad table is still the floor: it blocks with no network at all. On top of it,
+`com.safeweb.browser.filter.RemoteFilterLists` keeps the lists fresh without a new APK.
+About once a day (checked when the browser starts, or from Settings > Ad blocking >
+"Update lists now") it downloads HaGeZi Multi PRO and EasyPrivacy, compiles the
+whole-host rules into the same hash-table format as the shipped tables, and stores it in
+app-private storage next to the previous copy. Only whole-host network rules are read
+(`||host^`, hosts-file and plain-domain forms); cosmetic, path, option-carrying and
+regex rules are left out rather than widened, so a rule written for one page cannot
+become a block on a whole host. Exceptions in a list subtract their host.
+
+The downloaded table is asked after the policy gate, for subresources only, under the
+same global switch (on by default) and the same per-site opt-out as the shipped table,
+and a host on the allowlist or the essentials is never refused by it. Navigating to a
+listed host as a destination remains the gate's decision.
+
+A download replaces the list in use only after it parses, clears a per-source host
+floor, does not shrink to less than half of the list in use, and compiles into a table
+that loads. Anything else — offline, truncated, oversized, a redirect off the two known
+source hosts, a source host the hard block refuses — keeps the list already on the
+phone working, and the previous table is kept for rollback. Fetches are https only and
+every redirect hop is re-checked against the policy, so a list update cannot become a
+way around the gate. Settings > Ad blocking shows the host count and last update, and
+the automatic update can be turned off there; turning it off keeps the downloaded and
+shipped lists blocking.

@@ -170,11 +170,28 @@ class SmartCookieWebClient(
      * The ad filter, decided by the shipped table rather than by a bloom filter built from a
      * text list at startup: mmapped, binary searched, no parse, no heap.
      */
-    private fun shouldRequestBeBlocked(pageUrl: String, requestUrl: String): Boolean {
+    private fun shouldRequestBeBlocked(
+        pageUrl: String,
+        requestUrl: String,
+        isMainFrame: Boolean = false,
+    ): Boolean {
+        // The global switch, on by default. It used to be read only by the rule engine,
+        // so turning ad blocking off in settings left the shipped table blocking anyway.
+        if (!userPreferences.adBlockEnabled) return false
+        // The per-site opt-out covers the shipped table and the downloaded lists alike:
+        // one switch per site, not one per list.
         if (whitelistModel.isUrlAllowedAds(pageUrl)) return false
         val host = runCatching { Uri.parse(requestUrl).host?.lowercase() }.getOrNull() ?: return false
         val state = DomainPolicy.state(activity)
-        if (state is DomainPolicy.PolicyState.Ready && state.policy.adsBlocked(host)) return true
+        if (state is DomainPolicy.PolicyState.Ready) {
+            if (state.policy.adsBlocked(host)) return true
+            // The downloaded lists, subresources only: navigating to a listed host as a
+            // destination stays the policy gate's decision, and a host the allowlist or
+            // the essentials carry is never refused here whatever a list says.
+            if (!isMainFrame && !state.policy.explicitlyAllowed(host, false) &&
+                com.safeweb.browser.filter.RemoteFilterLists.blocks(host)
+            ) return true
+        }
         return adBlock.isAd(requestUrl)
     }
 
@@ -241,7 +258,7 @@ class SmartCookieWebClient(
             }
         }
 
-        if (shouldRequestBeBlocked(currentUrl, request.url.toString())) {
+        if (shouldRequestBeBlocked(currentUrl, request.url.toString(), request.isForMainFrame)) {
             val empty = ByteArrayInputStream(emptyResponseByteArray)
             if (request.isForMainFrame) {
                 if (userPreferences.useTheme == AppTheme.LIGHT) {

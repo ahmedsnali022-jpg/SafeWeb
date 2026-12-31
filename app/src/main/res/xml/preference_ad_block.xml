@@ -32,6 +32,16 @@
             android:singleLineTitle="false"
             android:summary="@string/block_ads_cosmetic_summary"
             android:title="@string/block_ads_cosmetic"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="filter_list_auto_update"
+            android:singleLineTitle="false"
+            android:summary="@string/filter_list_auto_update_summary"
+            android:title="@string/filter_list_auto_update"/>
+        <androidx.preference.Preference
+            android:key="filter_list_update_now"
+            android:singleLineTitle="false"
+            android:title="@string/filter_list_update_now"/>
         <androidx.preference.Preference
             android:key="preference_hosts_source"
             android:summary="@string/block_source_default"
