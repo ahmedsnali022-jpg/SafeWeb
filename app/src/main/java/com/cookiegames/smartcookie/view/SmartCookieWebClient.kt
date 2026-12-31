@@ -1176,11 +1176,25 @@ class SmartCookieWebClient(
                 val contentUri = FileProvider.getUriForFile(activity, BuildConfig.APPLICATION_ID + ".fileprovider", file)
                 intent.setDataAndType(contentUri, newMimeType)
 
-                try {
-                    activity.startActivity(intent)
-                } catch (e: Exception) {
-                    println("SmartCookieWebClient: cannot open downloaded file")
-                }
+                // The extension said "document", but the bytes get the last word: a program
+                // or a script wearing a .pdf name asks first, like a download does, instead
+                // of being handed straight to whatever opens PDFs.
+                com.safeweb.browser.download.DownloadSafetyGate.checkThen(
+                    activity = activity,
+                    fileName = file.name,
+                    mime = newMimeType,
+                    sourceUrl = null,
+                    uri = null,
+                    file = file,
+                    onOpen = {
+                        try {
+                            activity.startActivity(intent)
+                        } catch (e: Exception) {
+                            println("SmartCookieWebClient: cannot open downloaded file")
+                        }
+                    },
+                    onDelete = { runCatching { file.delete() } },
+                )
 
             } else {
                 activity.snackbar(R.string.message_open_download_fail)

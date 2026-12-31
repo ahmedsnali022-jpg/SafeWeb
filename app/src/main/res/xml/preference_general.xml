@@ -47,4 +47,11 @@
         android:singleLineTitle="false"
         android:summary="@string/safeweb_desktop_default_summary"
         android:title="@string/safeweb_desktop_default" />
+
+    <SwitchPreference
+        android:defaultValue="true"
+        android:key="download_safety_check"
+        android:singleLineTitle="false"
+        android:summary="@string/safeweb_download_safety_setting_summary"
+        android:title="@string/safeweb_download_safety_setting" />
 </androidx.preference.PreferenceScreen>
