@@ -67,6 +67,36 @@ turned into an ordinary tab through the presenter, so the address bar, the tab l
 back and the policy on what may load all work as they do anywhere else. Five windows per
 tab is the cap; a page that wants more is not signing anybody in.
 
+## Privacy: cookies, fingerprinting, private tabs
+
+`app/src/main/java/com/safeweb/browser/privacy/` holds the three pieces; all of them
+sit behind the policy gate, never in front of it, so none of them can let a blocked
+host load.
+
+- Third-party cookies are blocked by default (`PrivacyRules.kt`). WebView has no
+  partitioned cookie jar, so the honest choices are block or share one jar; the
+  per-site exception list in Privacy settings re-allows them only while the excepted
+  site is the top-level page, which is the only granularity
+  `CookieManager.setAcceptThirdPartyCookies` has.
+- Fingerprinting reduction (`FingerprintGuard.kt`) is on by default: canvas/WebGL/
+  audio-analyser readbacks get small deterministic noise seeded per session and per
+  site, the WebGL renderer answers generically, and navigator values (cores, memory,
+  languages, client hints) are normalized. Timezone, language and screen size stay
+  truthful so calendars and AI chats keep working; offline-audio rendering and
+  `document.fonts.check` are documented residuals. Installed as a document-start
+  script where the WebView supports it, evaluated at page start where it does not.
+- Private tabs already ran in their own `:incognito` process with, on API 28+, their
+  own WebView data directory, no history recording and no saved tab state.
+  `PrivateSession.kt` now wipes cookies, cache, DOM storage, form data, HTTP-auth
+  and SSL state when the last private tab closes or the window exits, and again on
+  entry in case the previous session was killed before it could wipe. Closed private
+  tabs no longer enter recent-tabs, private hosts are not recorded by page timing or
+  warmed speculatively, private URLs stay out of the crash breadcrumb, autofill is
+  off, the window is `FLAG_SECURE`, and a private download always confirms with a
+  warning that the file, its Downloads entry and its notification survive the
+  session. Below API 28 the stores are shared with normal tabs, so isolation there
+  is refusal plus the wipe, as documented in `PrivateSession.kt`.
+
 ## Desktop mode
 
 Per site, from the page menu: the item reads "Desktop mode" or "Desktop mode is on for

@@ -232,6 +232,9 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
     private val backgroundDrawable = ColorDrawable()
     private var incognitoNotification: IncognitoNotification? = null
 
+    /** Set once the private session's stores have been wiped, so destroy does not redo it. */
+    private var privateSessionWiped = false
+
     private var presenter: BrowserPresenter? = null
     private var tabsView: TabsView? = null
     private var bookmarksView: BookmarksView? = null
@@ -1312,8 +1315,28 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
             WebUtils.eraseWebStorage(applicationContext)
             logger.log(TAG, "WebStorage Cleared")
         } else if (isIncognito()) {
-            WebUtils.clearWebStorage()     // We want to make sure incognito mode is secure
+            wipePrivateSession()
         }
+    }
+
+    /**
+     * Erases the whole private session — cookies, cache, DOM storage, form data,
+     * HTTP-auth and SSL state — not just web storage as before. On API 28+ these are
+     * the private process's own stores; below that the jar is shared, so cookies are
+     * only wiped when private cookies were actually accepted (see PrivateSession).
+     */
+    protected fun wipePrivateSession() {
+        if (!isIncognito() || privateSessionWiped) return
+        privateSessionWiped = true
+        val cookiesWereAccepted =
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P ||
+                userPreferences.incognitoCookiesEnabled
+        com.safeweb.browser.privacy.PrivateSession.wipe(
+            context = applicationContext,
+            webViews = tabsManager.allTabs.mapNotNull { it.webView },
+            cookiesWereAccepted = cookiesWereAccepted,
+        )
+        logger.log(TAG, "Private session wiped")
     }
 
     fun getScreenSize(): Int{
@@ -1448,6 +1471,12 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
 
     override fun onDestroy() {
         logger.log(TAG, "onDestroy")
+
+        // An exit that never went through closeBrowser (swiped from recents, finished
+        // by the system) still ends the private session. A recreation does not.
+        if (isIncognito() && isFinishing) {
+            wipePrivateSession()
+        }
 
         incognitoNotification?.hide()
 

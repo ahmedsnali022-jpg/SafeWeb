@@ -9,10 +9,21 @@
             android:singleLineTitle="false"
             android:title="@string/location"/>
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="third_party"
             android:singleLineTitle="false"
+            android:summary="@string/third_party_summary"
             android:title="@string/third_party"/>
+        <Preference
+            android:key="third_party_exceptions"
+            android:singleLineTitle="false"
+            android:title="@string/third_party_exceptions"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="fingerprint_protection"
+            android:singleLineTitle="false"
+            android:summary="@string/fingerprint_protection_summary"
+            android:title="@string/fingerprint_protection"/>
         <SwitchPreference
             android:defaultValue="true"
             android:key="password"
