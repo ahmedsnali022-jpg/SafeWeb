@@ -91,6 +91,9 @@ class BrowserPresenter(
             ?.observeOn(mainScheduler)
             ?.subscribe(view::updateSslState)
 
+        // A frozen tab has no WebView until it is thawed; thawing here, before the null
+        // check below, is what keeps a discarded background tab from reading as a dead one.
+        newTab?.thawIfFrozen()
         val webView = newTab?.webView
 
         if (newTab == null) {
@@ -164,11 +167,13 @@ class BrowserPresenter(
         logger.log(TAG, "deleting tab...")
         val tabToDelete = tabsModel.getTabAtPosition(position) ?: return
 
-        // SafeWeb: a blocked page must not come back through recent tabs.
+        // SafeWeb: a blocked page must not come back through recent tabs, and a private
+        // tab must not come back at all: its saved state is its history, and keeping it
+        // for "reopen closed tab" would keep exactly what closing it was meant to erase.
         val closedUrl = tabToDelete.url
         val hostContext = view as? android.content.Context
-        if (hostContext == null ||
-                !com.safeweb.browser.policy.BlockedUrls.isBlocked(hostContext, closedUrl)) {
+        if (!isIncognito && (hostContext == null ||
+                !com.safeweb.browser.policy.BlockedUrls.isBlocked(hostContext, closedUrl))) {
             recentTabModel.addClosedTab(tabToDelete.saveState())
         }
 
@@ -342,7 +347,9 @@ class BrowserPresenter(
 
     private fun newTab(tabInitializer: TabInitializer, show: Boolean, checked: Boolean): Boolean {
         if (!checked && tabInitializer is UrlInitializer &&
-            view.refuseAppNavigation(tabInitializer.url) { newTab(tabInitializer, show, true) }) {
+            view.refuseAppNavigation(tabInitializer.url) { effective ->
+                newTab(UrlInitializer(effective), show, true)
+            }) {
             // Refused before anything was created: the card is on the page he is looking at,
             // and no tab, no history entry and no request came of the tap.
             return false
@@ -385,7 +392,9 @@ class BrowserPresenter(
         checked: Boolean
     ): Boolean {
         if (!checked && tabInitializer is UrlInitializer &&
-            view.refuseAppNavigation(tabInitializer.url) { newTabAtPosition(tabInitializer, show, index, true) }) {
+            view.refuseAppNavigation(tabInitializer.url) { effective ->
+                newTabAtPosition(UrlInitializer(effective), show, index, true)
+            }) {
             return false
         }
 

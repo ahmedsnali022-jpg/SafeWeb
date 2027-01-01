@@ -87,6 +87,11 @@ object DomainPolicy {
         SiteKindRule.load(context)
         CosmeticFilter.load(context)
         com.safeweb.browser.filter.AdBlock.load(context)
+        // The downloaded ad/tracker lists: the cached table is mapped here, and nothing is
+        // fetched — an update only starts from the button in Ad blocking settings. When one
+        // does run it waits for this policy to be Ready, so it never goes out unchecked, and
+        // a failed update leaves the list in use untouched.
+        com.safeweb.browser.filter.RemoteFilterLists.start(context)
         val existing = current
         if (existing is PolicyState.Ready) return existing
         if (existing is PolicyState.Failed) return existing

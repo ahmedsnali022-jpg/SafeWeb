@@ -21,6 +21,7 @@ import android.app.Application
 import com.cookiegames.smartcookie.download.DownloadActivity
 import com.cookiegames.smartcookie.history.HistoryActivity
 import com.cookiegames.smartcookie.popup.PopUpClass
+import com.safeweb.browser.reader.ReaderActivity
 import dagger.BindsInstance
 import dagger.Component
 import javax.inject.Singleton
@@ -103,4 +104,6 @@ interface AppComponent {
     fun provideNoOpAdBlocker(): NoOpAdBlocker
 
     fun inject(popUpClass: PopUpClass)
+
+    fun inject(activity: ReaderActivity)
 }

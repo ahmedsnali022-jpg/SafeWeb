@@ -334,15 +334,28 @@ class LightningDialogBuilder @Inject constructor(
             // SafeWeb: a saved image goes through the same downloader as a file, so it appears in
             // the downloads screen, can be resumed, and can be put where he chose.
             val imageMime = mimeType ?: "image/png"
-            com.safeweb.browser.download.ResumableDownloader.start(
-                activity,
-                imageUrl,
-                userAgent,
-                imageMime,
-                com.safeweb.browser.download.DownloadNames.decode(
-                    DownloadHandler.getFileNameFromURL(imageUrl, "attachment", imageMime)
-                ),
-            )
+            val startDownload = {
+                com.safeweb.browser.download.ResumableDownloader.start(
+                    activity,
+                    imageUrl,
+                    userAgent,
+                    imageMime,
+                    com.safeweb.browser.download.DownloadNames.decode(
+                        DownloadHandler.getFileNameFromURL(imageUrl, "attachment", imageMime)
+                    ),
+                )
+            }
+            if (activity is com.cookiegames.smartcookie.IncognitoActivity) {
+                // The same warning a private file download gets: the saved image, its
+                // Downloads entry and its notification outlive the private session.
+                MaterialAlertDialogBuilder(activity)
+                    .setMessage(R.string.private_download_warning)
+                    .setPositiveButton(R.string.action_download) { _, _ -> startDownload() }
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .resizeAndShow()
+            } else {
+                startDownload()
+            }
 
         })
 

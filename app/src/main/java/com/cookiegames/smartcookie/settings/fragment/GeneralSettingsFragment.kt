@@ -203,11 +203,122 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         )
 
         switchPreference(
+                preference = SETTINGS_TAB_FREEZE,
+                isChecked = userPreferences.tabFreezeEnabled,
+                onCheckChange = { userPreferences.tabFreezeEnabled = it }
+        )
+
+        clickableDynamicPreference(
+                preference = SETTINGS_TAB_FREEZE_TIMEOUT,
+                summary = tabFreezeTimeoutSummary(),
+                onClick = { showTabFreezeTimeoutPicker() }
+        )
+
+        switchPreference(
                 preference = SETTINGS_DESKTOP_DEFAULT,
                 isChecked = userPreferences.desktopModeDefault,
                 onCheckChange = { userPreferences.desktopModeDefault = it }
         )
 
+        switchPreference(
+                preference = SETTINGS_DOWNLOAD_SAFETY,
+                isChecked = userPreferences.downloadSafetyCheck,
+                onCheckChange = { userPreferences.downloadSafetyCheck = it }
+        )
+
+        switchPreference(
+                preference = SETTINGS_PRECONNECT,
+                isChecked = userPreferences.preconnectEnabled,
+                onCheckChange = { userPreferences.preconnectEnabled = it }
+        )
+
+        switchPreference(
+                preference = SETTINGS_PREFETCH,
+                isChecked = userPreferences.prefetchEnabled,
+                onCheckChange = { userPreferences.prefetchEnabled = it }
+        )
+
+        clickableDynamicPreference(
+                preference = SETTINGS_DATA_SAVER,
+                summary = dataSaverSummary(),
+                onClick = { showDataSaverPicker() }
+        )
+
+        clickableDynamicPreference(
+                preference = SETTINGS_SPEED_CACHE,
+                summary = getString(R.string.safeweb_web_cache_measuring),
+                onClick = { clearWebCache() }
+        )
+        refreshCacheSummary()
+
+    }
+
+    private fun dataSaverSummary(): String {
+        val mode = when {
+            userPreferences.dataSaverMode == com.safeweb.browser.speed.DataSaverMode.ON ->
+                getString(R.string.safeweb_data_saver_on)
+            userPreferences.dataSaverMode == com.safeweb.browser.speed.DataSaverMode.AUTO ->
+                getString(R.string.safeweb_data_saver_auto)
+            // A stored Save-Data "on" from an older install is honoured as On.
+            userPreferences.saveDataEnabled -> getString(R.string.safeweb_data_saver_on)
+            else -> getString(R.string.safeweb_data_saver_off)
+        }
+        return mode + " — " + getString(R.string.safeweb_data_saver_summary)
+    }
+
+    private fun showDataSaverPicker() {
+        val options = arrayOf(
+                getString(R.string.safeweb_data_saver_off),
+                getString(R.string.safeweb_data_saver_on),
+                getString(R.string.safeweb_data_saver_auto))
+        val current = when {
+            userPreferences.dataSaverMode == com.safeweb.browser.speed.DataSaverMode.ON -> 1
+            userPreferences.dataSaverMode == com.safeweb.browser.speed.DataSaverMode.AUTO -> 2
+            userPreferences.saveDataEnabled -> 1
+            else -> 0
+        }
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_data_saver)
+                .setSingleChoiceItems(options, current) { dialog, which ->
+                    userPreferences.dataSaverMode = when (which) {
+                        1 -> com.safeweb.browser.speed.DataSaverMode.ON
+                        2 -> com.safeweb.browser.speed.DataSaverMode.AUTO
+                        else -> com.safeweb.browser.speed.DataSaverMode.OFF
+                    }
+                    // The legacy Save-Data flag follows the picker, so the two never
+                    // disagree about what he asked for.
+                    userPreferences.saveDataEnabled = which != 0
+                    findPreference<androidx.preference.Preference>(SETTINGS_DATA_SAVER)
+                            ?.summary = dataSaverSummary()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+    }
+
+    private fun refreshCacheSummary() {
+        val context = context ?: return
+        com.safeweb.browser.speed.WebCacheManager.sizeBytesAsync(context) { size ->
+            if (!isAdded) return@sizeBytesAsync
+            findPreference<androidx.preference.Preference>(SETTINGS_SPEED_CACHE)?.summary =
+                    getString(
+                            R.string.safeweb_web_cache_summary,
+                            com.safeweb.browser.speed.SpeedPolicy.formatBytes(size),
+                    )
+        }
+    }
+
+    private fun clearWebCache() {
+        val activity = activity ?: return
+        // The WebView's own cache only. Deleting the app cache directory took the HTTP cache
+        // and everything else in it with no way to tell what a running WebView still holds
+        // open, so the one supported call does the clearing.
+        android.webkit.WebView(activity).apply {
+            clearCache(true)
+            destroy()
+        }
+        Toast.makeText(activity, R.string.message_cache_cleared, Toast.LENGTH_LONG).show()
+        refreshCacheSummary()
     }
 
     // ---- the rows this screen shows -------------------------------------------------
@@ -311,6 +422,28 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
             }
         }
+    }
+
+    private fun tabFreezeTimeoutSummary(): String =
+            getString(R.string.safeweb_minutes, userPreferences.tabFreezeTimeoutMinutes)
+
+    /** How long a background tab may sit untouched before its WebView is discarded. */
+    private fun showTabFreezeTimeoutPicker() {
+        val choices = com.safeweb.browser.tabs.TabFreeze.TIMEOUT_CHOICES_MINUTES
+        val options = choices.map { getString(R.string.safeweb_minutes, it) }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.safeweb_tab_freeze_timeout)
+                .setSingleChoiceItems(
+                        options,
+                        choices.indexOf(userPreferences.tabFreezeTimeoutMinutes)
+                ) { dialog, which ->
+                    userPreferences.tabFreezeTimeoutMinutes = choices[which]
+                    findPreference<androidx.preference.Preference>(SETTINGS_TAB_FREEZE_TIMEOUT)
+                            ?.summary = tabFreezeTimeoutSummary()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
     }
 
     private fun startPageSummary(): String =
@@ -816,6 +949,13 @@ class GeneralSettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_START_BACKGROUND = "start_page_background"
         private const val SETTINGS_HIDE_URL_BAR = "hideUrlBarOnScroll"
         private const val SETTINGS_DESKTOP_DEFAULT = "desktop_mode_default"
+        private const val SETTINGS_PRECONNECT = "speed_preconnect"
+        private const val SETTINGS_PREFETCH = "speed_prefetch_wifi"
+        private const val SETTINGS_DATA_SAVER = "data_saver_mode"
+        private const val SETTINGS_SPEED_CACHE = "speed_cache"
+        private const val SETTINGS_DOWNLOAD_SAFETY = "download_safety_check"
+        private const val SETTINGS_TAB_FREEZE = "tab_freeze"
+        private const val SETTINGS_TAB_FREEZE_TIMEOUT = "tab_freeze_timeout"
         private const val REQUEST_START_BACKGROUND = 4401
         private const val SETTINGS_ALL_TABS = "load_tabs"
         private const val SETTINGS_TRANSLATE = "translate"

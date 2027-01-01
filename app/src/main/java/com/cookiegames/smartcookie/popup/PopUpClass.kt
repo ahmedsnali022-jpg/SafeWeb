@@ -205,6 +205,13 @@ class PopUpClass {
                 MenuItemClass("downloads", R.string.action_downloads, R.drawable.ic_file_download_black, true),
                 MenuDividerClass(),
                 MenuItemClass("find_in_page", R.string.action_find, R.drawable.ic_search, true),
+                MenuItemClass(
+                        "reader_mode",
+                        R.string.safeweb_reader_title,
+                        R.drawable.ic_reader,
+                        currentUrl != null && !currentUrl.isSpecialUrl() &&
+                            (currentUrl.startsWith("http://") || currentUrl.startsWith("https://"))
+                ),
                 MenuItemClass("copy_link", R.string.dialog_copy_link, R.drawable.ic_content_copy_black, true),
                 // The title carries the state, because a menu item that only says "Desktop mode"
                 // leaves him guessing whether the page he is looking at is already desktop.
@@ -226,6 +233,13 @@ class PopUpClass {
                 MenuDividerClass(),
                 MenuItemClass("print", R.string.action_print, R.drawable.ic_round_print, true),
                 MenuItemClass("find_in_page", R.string.action_find, R.drawable.ic_search, true),
+                MenuItemClass(
+                        "reader_mode",
+                        R.string.safeweb_reader_title,
+                        R.drawable.ic_reader,
+                        currentUrl != null && !currentUrl.isSpecialUrl() &&
+                            (currentUrl.startsWith("http://") || currentUrl.startsWith("https://"))
+                ),
                 MenuItemClass("copy_link", R.string.dialog_copy_link, R.drawable.ic_content_copy_black, true),
                 MenuItemClass("add_to_homepage", R.string.action_add_to_homescreen, R.drawable.ic_round_smartphone, true),
                 MenuDividerClass(),
@@ -270,6 +284,7 @@ class PopUpClass {
                 // what was actually written.
                 "downloads" -> view.context.startActivity(Intent(view.context, com.cookiegames.smartcookie.download.DownloadActivity::class.java)) // 5 - Download
                 "find_in_page" -> activity.findInPage() // 6 - Find in Page
+                "reader_mode" -> com.safeweb.browser.reader.ReaderLauncher.open(activity, currentView)
                 "copy_link" -> {
                     if (currentUrl != null && !currentUrl.isSpecialUrl()) { // 7 - Copy link
                         activity.clipboardManager.copyToClipboard(currentUrl)

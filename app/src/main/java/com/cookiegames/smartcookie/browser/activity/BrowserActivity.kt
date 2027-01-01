@@ -127,6 +127,12 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
     // Adapter
     private var suggestionsAdapter: SuggestionsAdapter? = null
 
+    // Address-bar warming: the gate every speculative candidate must pass, and the
+    // debounce so a handshake is offered for where his typing settled, not each letter.
+    private val speedGate by lazy { com.safeweb.browser.policy.PolicyGate(this) }
+    private val speedHandler = Handler(android.os.Looper.getMainLooper())
+    private var speedWarmRunnable: Runnable? = null
+
     // Callback
     private var customViewCallback: CustomViewCallback? = null
     private var uploadMessageCallback: ValueCallback<Uri>? = null
@@ -231,6 +237,9 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
     var webPageBitmap: Bitmap? = null
     private val backgroundDrawable = ColorDrawable()
     private var incognitoNotification: IncognitoNotification? = null
+
+    /** Set once the private session's stores have been wiped, so destroy does not redo it. */
+    private var privateSessionWiped = false
 
     private var presenter: BrowserPresenter? = null
     private var tabsView: TabsView? = null
@@ -1312,8 +1321,28 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
             WebUtils.eraseWebStorage(applicationContext)
             logger.log(TAG, "WebStorage Cleared")
         } else if (isIncognito()) {
-            WebUtils.clearWebStorage()     // We want to make sure incognito mode is secure
+            wipePrivateSession()
         }
+    }
+
+    /**
+     * Erases the whole private session — cookies, cache, DOM storage, form data,
+     * HTTP-auth and SSL state — not just web storage as before. On API 28+ these are
+     * the private process's own stores; below that the jar is shared, so cookies are
+     * only wiped when private cookies were actually accepted (see PrivateSession).
+     */
+    protected fun wipePrivateSession() {
+        if (!isIncognito() || privateSessionWiped) return
+        privateSessionWiped = true
+        val cookiesWereAccepted =
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P ||
+                userPreferences.incognitoCookiesEnabled
+        com.safeweb.browser.privacy.PrivateSession.wipe(
+            context = applicationContext,
+            webViews = tabsManager.allTabs.mapNotNull { it.webView },
+            cookiesWereAccepted = cookiesWereAccepted,
+        )
+        logger.log(TAG, "Private session wiped")
     }
 
     fun getScreenSize(): Int{
@@ -1435,6 +1464,13 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Memory pressure discards quiet background tabs first, before the system has to
+        // kill the whole browser to get the memory back.
+        tabsManager.onMemoryPressure(level)
+    }
+
     protected fun saveOpenTabs() {
         if (userPreferences.restoreLostTabsEnabled) {
             tabsManager.saveState()
@@ -1448,6 +1484,12 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
 
     override fun onDestroy() {
         logger.log(TAG, "onDestroy")
+
+        // An exit that never went through closeBrowser (swiped from recents, finished
+        // by the system) still ends the private session. A recreation does not.
+        if (isIncognito() && isFinishing) {
+            wipePrivateSession()
+        }
 
         incognitoNotification?.hide()
 
@@ -1644,7 +1686,7 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         searchView?.setText(searchBoxModel.getDisplayContent(url, currentTitle, isLoading))
     }
 
-    override fun refuseAppNavigation(url: String, onProceed: () -> Unit): Boolean =
+    override fun refuseAppNavigation(url: String, onProceed: (String) -> Unit): Boolean =
         tabsManager.currentTab?.refuseNavigation(url, onProceed) ?: false
 
     override fun updateTabNumber(number: Int) {
@@ -1709,6 +1751,61 @@ abstract class BrowserActivity : ThemableBrowserActivity(), BrowserView, UIContr
         }
 
         getUrl.setAdapter(suggestionsAdapter)
+
+        // While he types, warm the connection for where he is most likely headed: the
+        // top suggestion if it is a page, the domain he typed if it looks like one, or
+        // the search engine otherwise. Preconnect only — typing is not a tap — and the
+        // policy gate inside Speculation refuses anything blocked or unlisted, so a
+        // half-typed blocked domain is never even looked up. Never in incognito.
+        getUrl.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                speedWarmRunnable?.let { speedHandler.removeCallbacks(it) }
+                val typed = s?.toString()?.trim().orEmpty()
+                if (typed.length < 3 || isIncognito()) return
+                val runnable = Runnable { warmTopSuggestion(typed) }
+                speedWarmRunnable = runnable
+                speedHandler.postDelayed(runnable, 350)
+            }
+        })
+    }
+
+    private fun warmTopSuggestion(typed: String) {
+        if (isIncognito() || !userPreferences.preconnectEnabled) return
+        val view = tabsManager.currentTab?.webView ?: return
+        val top = runCatching {
+            if ((suggestionsAdapter?.count ?: 0) > 0) {
+                suggestionsAdapter?.getItem(0) as? WebPage
+            } else {
+                null
+            }
+        }.getOrNull()
+        val candidate = when (top) {
+            is HistoryEntry, is Bookmark.Entry -> top.url
+            else -> when {
+                typed.contains('.') && !typed.contains(' ') ->
+                    if (typed.startsWith("http://") || typed.startsWith("https://")) {
+                        typed
+                    } else {
+                        "https://$typed"
+                    }
+                top is SearchSuggestion -> {
+                    val host = runCatching {
+                        Uri.parse(userPreferences.searchUrl).host
+                    }.getOrNull()
+                    if (host.isNullOrEmpty()) null else "https://$host/"
+                }
+                else -> null
+            }
+        } ?: return
+        runCatching {
+            com.safeweb.browser.speed.Speculation.consider(
+                view, this, userPreferences, speedGate,
+                incognito = false, url = candidate, currentUrl = view.url,
+                allowPrefetch = false,
+            )
+        }
     }
 
     /**

@@ -43,8 +43,50 @@
         android:title="@string/safeweb_hide_url_bar" />
 
     <SwitchPreference
+        android:key="tab_freeze"
+        android:singleLineTitle="false"
+        android:summary="@string/safeweb_tab_freeze_summary"
+        android:title="@string/safeweb_tab_freeze" />
+
+    <Preference
+        android:key="tab_freeze_timeout"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_tab_freeze_timeout" />
+
+    <SwitchPreference
         android:key="desktop_mode_default"
         android:singleLineTitle="false"
         android:summary="@string/safeweb_desktop_default_summary"
         android:title="@string/safeweb_desktop_default" />
+
+    <SwitchPreference
+        android:defaultValue="true"
+        android:key="download_safety_check"
+        android:singleLineTitle="false"
+        android:summary="@string/safeweb_download_safety_setting_summary"
+        android:title="@string/safeweb_download_safety_setting" />
+
+    <SwitchPreference
+        android:defaultValue="false"
+        android:key="speed_preconnect"
+        android:singleLineTitle="false"
+        android:summary="@string/safeweb_preconnect_summary"
+        android:title="@string/safeweb_preconnect" />
+
+    <SwitchPreference
+        android:defaultValue="false"
+        android:key="speed_prefetch_wifi"
+        android:singleLineTitle="false"
+        android:summary="@string/safeweb_prefetch_summary"
+        android:title="@string/safeweb_prefetch" />
+
+    <Preference
+        android:key="data_saver_mode"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_data_saver" />
+
+    <Preference
+        android:key="speed_cache"
+        android:singleLineTitle="false"
+        android:title="@string/safeweb_web_cache" />
 </androidx.preference.PreferenceScreen>

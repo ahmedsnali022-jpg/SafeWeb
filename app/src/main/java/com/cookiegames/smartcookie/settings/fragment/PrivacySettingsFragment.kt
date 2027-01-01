@@ -90,6 +90,36 @@ class PrivacySettingsFragment : AbstractSettingsFragment() {
             onCheckChange = { userPreferences.blockThirdPartyCookiesEnabled = it }
         )
 
+        // The sites where third-party cookies are allowed anyway, typed as hosts. What
+        // is saved is the normalized list, so the summary shows exactly what is enforced
+        // and a typo that is not a host drops out instead of silently never matching.
+        clickableDynamicPreference(
+            preference = SETTINGS_THIRDPARTY_EXCEPTIONS,
+            summary = exceptionsSummary(),
+            onClick = { summaryUpdater ->
+                BrowserDialog.showEditText(
+                    activity as Activity,
+                    title = R.string.third_party_exceptions,
+                    hint = R.string.third_party_exceptions_hint,
+                    currentText = userPreferences.thirdPartyCookieExceptions,
+                    action = R.string.action_ok,
+                    textInputListener = { typed ->
+                        userPreferences.thirdPartyCookieExceptions =
+                            com.safeweb.browser.privacy.PrivacyRules.formatExceptions(
+                                com.safeweb.browser.privacy.PrivacyRules.parseExceptions(typed)
+                            )
+                        summaryUpdater.updateSummary(exceptionsSummary())
+                    }
+                )
+            }
+        )
+
+        switchPreference(
+            preference = SETTINGS_FINGERPRINT,
+            isChecked = userPreferences.fingerprintProtectionEnabled,
+            onCheckChange = { userPreferences.fingerprintProtectionEnabled = it }
+        )
+
         switchPreference(
             preference = SETTINGS_SAVEPASSWORD,
             isChecked = userPreferences.savePasswordsEnabled,
@@ -152,6 +182,18 @@ class PrivacySettingsFragment : AbstractSettingsFragment() {
         )
 
         switchPreference(
+                preference = SETTINGS_PHISHING_WARNING,
+                isChecked = userPreferences.phishingWarningEnabled,
+                onCheckChange = { userPreferences.phishingWarningEnabled = it }
+        )
+
+        switchPreference(
+                preference = SETTINGS_BLOCK_MIXED_CONTENT,
+                isChecked = userPreferences.blockMixedContentEnabled,
+                onCheckChange = { userPreferences.blockMixedContentEnabled = it }
+        )
+
+        switchPreference(
             preference = SETTINGS_IDENTIFYINGHEADERS,
             isChecked = userPreferences.removeIdentifyingHeadersEnabled,
             summary = (if(userPreferences.popupsEnabled) {
@@ -170,6 +212,11 @@ class PrivacySettingsFragment : AbstractSettingsFragment() {
         )
 
     }
+
+    private fun exceptionsSummary(): String =
+        userPreferences.thirdPartyCookieExceptions.ifBlank {
+            getString(R.string.third_party_exceptions_none)
+        }
 
     private fun PasswordChoice.toSummary(): String {
         val stringArray = resources.getStringArray(R.array.password_set_array)
@@ -362,6 +409,8 @@ class PrivacySettingsFragment : AbstractSettingsFragment() {
     companion object {
         private const val SETTINGS_LOCATION = "location"
         private const val SETTINGS_THIRDPCOOKIES = "third_party"
+        private const val SETTINGS_THIRDPARTY_EXCEPTIONS = "third_party_exceptions"
+        private const val SETTINGS_FINGERPRINT = "fingerprint_protection"
         private const val SETTINGS_SAVEPASSWORD = "password"
         private const val SETTINGS_CACHEEXIT = "clear_cache_exit"
         private const val SETTINGS_HISTORYEXIT = "clear_history_exit"
@@ -376,6 +425,8 @@ class PrivacySettingsFragment : AbstractSettingsFragment() {
         private const val SETTINGS_IDENTIFYINGHEADERS = "remove_identifying_headers"
         private const val SETTINGS_FORCEHTTPS = "force_https"
         private const val SETTINGS_PREFERHTTPS = "prefer_https"
+        private const val SETTINGS_PHISHING_WARNING = "phishing_warning"
+        private const val SETTINGS_BLOCK_MIXED_CONTENT = "block_mixed_content"
         private const val SETTINGS_INCOGNITO = "start_incognito"
         private const val SETTINGS_ONLY_CLOSE = "only_clear"
         private const val SETTINGS_APP_LOCK = "app_lock"
