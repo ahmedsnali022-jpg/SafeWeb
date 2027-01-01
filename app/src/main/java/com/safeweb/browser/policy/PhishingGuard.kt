@@ -222,7 +222,8 @@ object PhishingGuard {
                 // securepaypal-login.com and paypal-secure.com are lookalikes, while
                 // googletagmanager.com and facebookmail.com are the company's own
                 // infrastructure, where the brand runs on into another word.
-                foldedSld.split('-', '_').any { it == name || (it.length > name.length && it.endsWith(name)) } &&
+                sld.split('-', '_').map { foldConfusables(it) }
+                    .any { it == name || (it.length > name.length && it.endsWith(name)) } &&
                     name.length >= 4 -> {
                     reasons += Reason.BRAND_IN_LABEL
                     score = maxOf(score, 60)
