@@ -27,7 +27,10 @@ import com.cookiegames.smartcookie.preference.UserPreferences
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import javax.inject.Inject
 
-class LightningDownloadListener(context: Activity) : DownloadListener {
+class LightningDownloadListener(
+    context: Activity,
+    private val isPrivateTab: Boolean = false,
+) : DownloadListener {
     private val mActivity: Activity
 
     @JvmField
@@ -149,25 +152,41 @@ class LightningDownloadListener(context: Activity) : DownloadListener {
                 }
             }
 
-        if (userPreferences!!.showDownloadConfirmation) {
+        // A private download always asks, whatever the confirmation setting says, and
+        // says what survives the session: the file, its Downloads entry and its
+        // notification are outside private mode by nature, and he should hear that
+        // before the transfer, not discover it after. There is no copy-link button in
+        // private either — the clipboard is shared storage too — and no "don't ask
+        // again" that could silence the warning for the next private download.
+        if (isPrivateTab) {
+            checkBox.visibility = View.GONE
+        }
+        if (isPrivateTab || userPreferences!!.showDownloadConfirmation) {
             val builder = MaterialAlertDialogBuilder(mActivity) // dialog
-            val message =
+            val message = if (isPrivateTab) {
+                mActivity.getString(R.string.dialog_download, downloadSize) + "\n\n" +
+                    mActivity.getString(R.string.private_download_warning)
+            } else {
                 mActivity.getString(R.string.dialog_download, downloadSize)
-            val dialog: Dialog = builder.setTitle(fileName)
+            }
+            builder.setTitle(fileName)
                 .setMessage(message)
                 .setView(checkBoxView)
                 .setPositiveButton(
                     mActivity.resources.getString(R.string.action_download),
                     dialogClickListener
                 )
-                .setNeutralButton(
-                    R.string.action_copy,
-                    dialogClickListener
-                )
                 .setNegativeButton(
                     mActivity.resources.getString(R.string.action_cancel),
                     dialogClickListener
-                ).show()
+                )
+            if (!isPrivateTab) {
+                builder.setNeutralButton(
+                    R.string.action_copy,
+                    dialogClickListener
+                )
+            }
+            val dialog: Dialog = builder.show()
             setDialogSize(mActivity, dialog)
             logger!!.log(TAG, "Downloading: $fileName")
         } else {

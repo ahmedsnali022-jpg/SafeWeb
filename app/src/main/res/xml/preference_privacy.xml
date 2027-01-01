@@ -9,10 +9,21 @@
             android:singleLineTitle="false"
             android:title="@string/location"/>
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="third_party"
             android:singleLineTitle="false"
+            android:summary="@string/third_party_summary"
             android:title="@string/third_party"/>
+        <Preference
+            android:key="third_party_exceptions"
+            android:singleLineTitle="false"
+            android:title="@string/third_party_exceptions"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="fingerprint_protection"
+            android:singleLineTitle="false"
+            android:summary="@string/fingerprint_protection_summary"
+            android:title="@string/fingerprint_protection"/>
         <SwitchPreference
             android:defaultValue="true"
             android:key="password"
@@ -44,7 +55,7 @@
     <PreferenceCategory android:title="@string/security_set">
     </PreferenceCategory>
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="prefer_https"
             android:singleLineTitle="false"
             android:summary="@string/preferhttpsdesc"
@@ -55,6 +66,18 @@
             android:singleLineTitle="false"
             android:summary="@string/forcehttpsdesc"
             android:title="@string/forcehttps"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="phishing_warning"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_phishing_warn_desc"
+            android:title="@string/safeweb_phishing_warn"/>
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="block_mixed_content"
+            android:singleLineTitle="false"
+            android:summary="@string/safeweb_mixed_content_desc"
+            android:title="@string/safeweb_mixed_content"/>
         <SwitchPreference
             android:defaultValue="true"
             android:singleLineTitle="false"

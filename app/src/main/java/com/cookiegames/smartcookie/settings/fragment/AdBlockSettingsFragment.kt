@@ -89,6 +89,23 @@ class AdBlockSettingsFragment : AbstractSettingsFragment() {
             onCheckChange = { userPreferences.cosmeticFilterEnabled = it }
         )
 
+        // The downloaded lists (HaGeZi Multi PRO + EasyPrivacy) are fetched only from this
+        // button: nothing updates on its own, so nothing spends his data bundle behind his
+        // back. The list already on the phone keeps blocking whatever this does.
+        clickableDynamicPreference(
+            preference = "filter_list_update_now",
+            summary = com.safeweb.browser.filter.RemoteFilterLists.statusSummary(context),
+            onClick = { summaryUpdater ->
+                com.safeweb.browser.filter.RemoteFilterLists.updateNow(context)
+                android.widget.Toast.makeText(
+                    context, R.string.filter_list_update_started, android.widget.Toast.LENGTH_SHORT
+                ).show()
+                summaryUpdater.updateSummary(
+                    com.safeweb.browser.filter.RemoteFilterLists.statusSummary(context)
+                )
+            }
+        )
+
         clickableDynamicPreference(
             preference = "preference_hosts_source",
             summary =  userPreferences.selectedHostsSource().toSummary(),

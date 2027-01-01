@@ -12,6 +12,7 @@ import com.cookiegames.smartcookie.utils.FileUtils
 import com.cookiegames.smartcookie.view.RenderingMode
 import android.content.SharedPreferences
 import com.cookiegames.smartcookie.browser.*
+import com.safeweb.browser.download.DownloadSafety
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -70,9 +71,21 @@ class UserPreferences @Inject constructor(
 
     var cookieBlockEnabled by preferences.booleanPreference(COOKIE_BLOCK, false)
 
+    /** Upgrade http navigations to https before they start. On unless he turns it off. */
+    /**
+     * Upgrade a typed http:// address to https. Off unless he turns it on: an http-only
+     * Egyptian government, university or news site must still open when he types it.
+     */
     var preferHTTPSenabled by preferences.booleanPreference(PREFER_HTTPS, false)
 
+    /** The stricter form: no http fallback is offered when the upgrade fails. */
     var forceHTTPSenabled by preferences.booleanPreference(FORCE_HTTPS, false)
+
+    /** Warn before opening a lookalike / homograph domain. On unless he turns it off. */
+    var phishingWarningEnabled by preferences.booleanPreference(PHISHING_WARNING, true)
+
+    /** Refuse http subresources on an https page. On unless he turns it off. */
+    var blockMixedContentEnabled by preferences.booleanPreference(BLOCK_MIXED_CONTENT, true)
 
     /**
      * True if the browser should block images from being loaded, false otherwise.
@@ -203,10 +216,48 @@ class UserPreferences @Inject constructor(
      */
     var desktopModeDefault by preferences.booleanPreference(DESKTOP_MODE_DEFAULT, false)
 
+    /**
+     * Warn before a risky download opens. On by default. Turning it off quiets only the
+     * script warnings; apps, programs and disguised files still ask, by design in
+     * [DownloadSafety], so this can never become a silent-open switch.
+     */
+    var downloadSafetyCheck by preferences.booleanPreference(DownloadSafety.PREF_KEY, true)
+
+    /**
+     * Background tabs that sit untouched give their WebView back and are rebuilt from a
+     * snapshot on return. On by default; a tab playing media, holding unsent form input
+     * or downloading is never frozen either way.
+     */
+    var tabFreezeEnabled by preferences.booleanPreference(TAB_FREEZE_ENABLED, true)
+
+    /** Minutes a background tab may sit untouched before it is frozen. */
+    var tabFreezeTimeoutMinutes by preferences.intPreference(TAB_FREEZE_TIMEOUT, 20)
+
+    /** Reader mode's page: "light", "dark" or "sepia". */
+    var readerTheme by preferences.stringPreference(READER_THEME, "light")
+
     /** Start page: ours, or ours with nothing on it. Never a third-party page. */
     var startPageBlank by preferences.booleanPreference(START_PAGE_BLANK, false)
 
     var whatsNewEnabled by preferences.booleanPreference(WHATS_NEW, true)
+
+    /**
+     * SafeWeb speed: warm DNS/TLS for a link he is about to tap. Off unless he turns it on:
+     * the phone is on a metered bundle, and a handshake nobody asked for is still his data.
+     */
+    var preconnectEnabled by preferences.booleanPreference(SPEED_PRECONNECT, false)
+
+    /**
+     * SafeWeb speed: prefetch a same-site page on Wi-Fi only. Off unless he turns it on, for
+     * the same reason: a page he did not ask for is a page he pays for.
+     */
+    var prefetchEnabled by preferences.booleanPreference(SPEED_PREFETCH, false)
+
+    /** SafeWeb speed: data saver off / on / auto on mobile data. Off by default. */
+    var dataSaverMode by preferences.enumPreference(
+        DATA_SAVER_MODE,
+        com.safeweb.browser.speed.DataSaverMode.OFF,
+    )
 
 
 
@@ -227,9 +278,26 @@ class UserPreferences @Inject constructor(
 
     /**
      * True if third party cookies should be disallowed by the browser, false if they should be
-     * allowed.
+     * allowed. On by default: WebView cannot partition third-party cookies, so the choice
+     * is block or share, and blocking is the private one. A stored value is his explicit
+     * answer from the settings switch and still wins over the new default.
      */
-    var blockThirdPartyCookiesEnabled by preferences.booleanPreference(BLOCK_THIRD_PARTY, false)
+    var blockThirdPartyCookiesEnabled by preferences.booleanPreference(BLOCK_THIRD_PARTY, true)
+
+    /**
+     * Top-level sites where third-party cookies are allowed despite the block above, as
+     * typed hosts separated by commas. For the embedded sign-in or payment frame that
+     * will not work without them; empty unless he adds a site himself.
+     */
+    var thirdPartyCookieExceptions by preferences.stringPreference(THIRD_PARTY_EXCEPTIONS, "")
+
+    /**
+     * True if the fingerprinting guard should farble canvas/WebGL/audio readbacks and
+     * normalize navigator values. On by default: the noise is small enough that ordinary
+     * pages and AI chats are unaffected, and the switch is for the site that proves
+     * otherwise.
+     */
+    var fingerprintProtectionEnabled by preferences.booleanPreference(FINGERPRINT_PROTECTION, true)
 
     /**
      * True if the browser should extract the theme color from a website and color the UI with it,
@@ -457,6 +525,8 @@ private const val CLEAR_HISTORY_EXIT = "clearHistoryExit"
 private const val CLEAR_COOKIES_EXIT = "clearCookiesExit"
 private const val RENDERING_MODE = "renderMode"
 private const val BLOCK_THIRD_PARTY = "thirdParty"
+private const val THIRD_PARTY_EXCEPTIONS = "thirdPartyExceptions"
+private const val FINGERPRINT_PROTECTION = "fingerprintProtection"
 private const val ENABLE_COLOR_MODE = "colorMode"
 private const val URL_BOX_CONTENTS = "urlContent"
 private const val INVERT_COLORS = "invertColors"
@@ -481,6 +551,8 @@ private const val HOSTS_LOCAL_FILE = "hostsLocalFile"
 private const val HOSTS_REMOTE_FILE = "hostsRemoteFile"
 private const val PREFER_HTTPS = "preferHTTPS"
 private const val FORCE_HTTPS = "forceHTTPS"
+private const val PHISHING_WARNING = "phishingWarning"
+private const val BLOCK_MIXED_CONTENT = "blockMixedContent"
 private const val SITE_BLOCK = "siteBlock"
 private const val NAVBAR_COLOR = "navcol"
 private const val USE_SITE_BLOCK = "useSiteBlock"
@@ -526,4 +598,10 @@ private const val DRAWER_OFFSET = "drawerOffset"
 private const val APP_LANGUAGE = "appLanguage"
 private const val HIDE_URL_BAR = "hideUrlBarOnScroll"
 private const val DESKTOP_MODE_DEFAULT = "desktopModeDefault"
+private const val TAB_FREEZE_ENABLED = "tabFreezeEnabled"
+private const val TAB_FREEZE_TIMEOUT = "tabFreezeTimeoutMinutes"
+private const val READER_THEME = "readerTheme"
 private const val START_PAGE_BLANK = "startPageBlank"
+private const val SPEED_PRECONNECT = "speed_preconnect"
+private const val SPEED_PREFETCH = "speed_prefetch_wifi"
+private const val DATA_SAVER_MODE = "data_saver_mode"

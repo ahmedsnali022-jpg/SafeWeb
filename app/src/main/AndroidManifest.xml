@@ -97,6 +97,12 @@
             android:foregroundServiceType="dataSync" />
 
         <activity
+            android:name="com.safeweb.browser.reader.ReaderActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+            android:exported="false"
+            android:label="@string/safeweb_reader_title"
+            android:theme="@style/Theme.SettingsTheme" />
+        <activity
             android:theme="@style/Theme.SettingsTheme"
             android:name=".download.DownloadActivity" />
         <activity

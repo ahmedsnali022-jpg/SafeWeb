@@ -6,6 +6,9 @@ package com.cookiegames.smartcookie.view
 
 import com.safeweb.browser.desktop.DesktopMode
 import com.safeweb.browser.policy.WebDarkMode
+import com.safeweb.browser.tabs.TabFreeze
+import org.json.JSONObject
+import org.json.JSONTokener
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -15,6 +18,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Message
+import android.os.SystemClock
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintJob
@@ -100,6 +104,27 @@ class SmartCookieView(
     var isNewTab: Boolean = false
 
     /**
+     * When this tab was last on screen (elapsed realtime). Background freezing measures
+     * inactivity from here; switching away and finishing a load both move it.
+     */
+    var lastActiveAtMs: Long = SystemClock.elapsedRealtime()
+
+    /**
+     * True when this tab's WebView has been discarded to free its memory. The tab itself,
+     * its title, favicon and the snapshot below stay, so the tab list reads the same and
+     * coming back to the tab rebuilds the page where it was left. See [freezeIfEligible].
+     */
+    var isFrozen: Boolean = false
+        private set
+
+    private var frozenState: Bundle? = null
+    private var frozenUrl: String? = null
+    private var frozenScrollX: Int = 0
+    private var frozenScrollY: Int = 0
+    private var frozenFormJson: String? = null
+    private var pendingRestore: Boolean = false
+
+    /**
      * This method sets the tab as the foreground tab or the background tab.
      */
     var isForegroundTab: Boolean = false
@@ -145,6 +170,12 @@ class SmartCookieView(
     @Inject lateinit var networkConnectivityModel: NetworkConnectivityModel
 
     private val smartCookieWebClient: SmartCookieWebClient
+
+    /** The document-start fingerprint guard, when this WebView supports installing one. */
+    private var fingerprintHandler: androidx.webkit.ScriptHandler? = null
+
+    /** True when document-start scripts are unavailable and page-start injection is used. */
+    private var fingerprintFallback = false
 
     private val networkDisposable: Disposable
 
@@ -204,7 +235,7 @@ class SmartCookieView(
      * @return the current URL or an empty string.
      */
     val url: String
-        get() = webView?.url ?: ""
+        get() = webView?.url ?: frozenUrl ?: ""
 
     init {
         activity.injector.inject(this)
@@ -215,7 +246,14 @@ class SmartCookieView(
         maxFling = ViewConfiguration.get(activity).scaledMaximumFlingVelocity.toFloat()
         smartCookieWebClient = SmartCookieWebClient(activity, this)
         gestureDetector = GestureDetector(activity, CustomGestureListener())
+    }
 
+    /**
+     * Builds this tab's WebView with its clients, settings and preferences. Used for the
+     * first page and again when a frozen tab is thawed, so a restored tab is wired exactly
+     * like a new one: same policy client, same download listener, same dark mode.
+     */
+    private fun createWebView(): WebView {
         val tab = WebView(activity).also { webView = it }.apply {
             id = this@SmartCookieView.id
 
@@ -228,7 +266,13 @@ class SmartCookieView(
             setBackgroundColor(Color.WHITE)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+                // A private tab neither offers saved data to a page nor lets an autofill
+                // service learn what was typed into it.
+                importantForAutofill = if (isIncognito) {
+                    View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                } else {
+                    View.IMPORTANT_FOR_AUTOFILL_YES
+                }
             }
 
             isScrollbarFadingEnabled = true
@@ -237,11 +281,18 @@ class SmartCookieView(
             webChromeClient = SmartCookieChromeClient(activity, this@SmartCookieView)
             webViewClient = smartCookieWebClient
 
-            setDownloadListener(LightningDownloadListener(activity))
+            setDownloadListener(LightningDownloadListener(activity, isIncognito))
             setOnTouchListener(TouchListener())
             initializeSettings()
         }
         initializePreferences()
+        WebDarkMode.apply(tab, userPreferences.darkModeExtension)
+        return tab
+    }
+
+    init {
+        // The first WebView, built the same way a thawed tab rebuilds its own.
+        val tab = createWebView()
 
 
         tabInitializer.initialize(tab, requestHeaders)
@@ -250,16 +301,28 @@ class SmartCookieView(
             .observeOn(mainScheduler)
             .subscribe(::setNetworkAvailable)
 
-        // Dark on web content: algorithmic darkening where the phone's WebView has it, which
-        // leaves a site's own dark theme alone, and the older force-dark call only as fallback.
-        WebDarkMode.apply(webView!!, userPreferences.darkModeExtension)
-
+        // Dark on web content is applied in createWebView, so a thawed tab gets it too.
         // One warm connection, for the last site he was on: the cheapest of the speed techniques
         // and the only one that costs nothing when it is wrong. It needs a WebView, which is why
         // it lives here and not on the start page, and it is a no-op on a metered connection or a
         // host the policy closes.
+        // Never in a private tab: warming the last normal site would announce it from
+        // the private session and tie the two together on the network. Off by default,
+        // and never while data saver is in force: a handshake nobody asked for is still
+        // his data.
         runCatching {
-            com.safeweb.browser.policy.Speculative.warmLastSite(webView!!, activity)
+            if (!isIncognito && userPreferences.preconnectEnabled &&
+                !com.safeweb.browser.speed.Speculation.dataSaverActive(activity, userPreferences)
+            ) {
+                com.safeweb.browser.policy.Speculative.warmLastSite(webView!!, activity)
+            }
+        }
+        // The cache has a ceiling; checked once per process, off the UI thread.
+        if (!isIncognito) {
+            runCatching {
+                com.safeweb.browser.speed.WebCacheManager.maybeTrim(webView!!, activity)
+            }
+            }
         }
     }
 
@@ -310,6 +373,69 @@ class SmartCookieView(
     }
 
     /**
+     * The speed choices, applied to this tab: cache mode for the connection as it is
+     * now, pictures deferred while data saver is in force, the Save-Data header sites
+     * can honour, and the badge in the address bar that says data saver is on. Called
+     * when preferences change, when the network changes, and before a load the app
+     * starts itself, so "auto on mobile data" follows the connection instead of the
+     * moment the tab was opened.
+     */
+    /**
+     * When his finger last landed on this tab, recorded by the WebView's own touch
+     * listener. A page script can dispatch synthetic touch events, but those never reach
+     * the View's touch pipeline, so this is the one signal a page cannot fake. It gates
+     * what a page may ask the app for that would spend his data: [allowImagesFromPage].
+     */
+    @Volatile
+    var lastUserTouchAt: Long = 0L
+        private set
+
+    /**
+     * A page asked to lift the deferred-image block because he tapped a picture. Honoured
+     * only right after a real touch: without that, any page could call the bridge from its
+     * own script and load every image it deferred, which is the data he turned saver on to
+     * save. A no-op when nothing is deferred, and never when he blocked images himself.
+     */
+    fun allowImagesFromPage(): Boolean {
+        val settings = webView?.settings ?: return false
+        if (!settings.blockNetworkImage) return true
+        if (userPreferences.blockImagesEnabled) return false
+        val touchedAt = lastUserTouchAt
+        if (touchedAt == 0L) return false
+        if (System.currentTimeMillis() - touchedAt > TOUCH_WINDOW_MS) return false
+        settings.blockNetworkImage = false
+        return true
+    }
+
+    fun applySpeedSettings() {
+        val settings = webView?.settings ?: return
+        val network = com.safeweb.browser.speed.NetworkState.kind(activity)
+        val dataSaver = com.safeweb.browser.speed.SpeedPolicy.dataSaverActive(
+            mode = userPreferences.dataSaverMode,
+            network = network,
+            systemRestricted = com.safeweb.browser.speed.NetworkState.systemRestricted(activity),
+            legacySaveDataHeader = userPreferences.saveDataEnabled,
+        )
+        settings.cacheMode =
+            com.safeweb.browser.speed.SpeedPolicy.cacheMode(isIncognito, network)
+        settings.blockNetworkImage = userPreferences.blockImagesEnabled || dataSaver
+        // Autoplay stays off in every mode, data saver or not.
+        settings.mediaPlaybackRequiresUserGesture = true
+        if (dataSaver) {
+            requestHeaders[HEADER_SAVEDATA] = "on"
+        } else {
+            requestHeaders.remove(HEADER_SAVEDATA)
+        }
+        smartCookieWebClient.dataSaverActive = dataSaver
+        runCatching {
+            val badge = activity.findViewById<android.widget.TextView>(
+                com.cookiegames.smartcookie.R.id.search_data_saver
+            )
+            badge?.visibility = if (dataSaver) View.VISIBLE else View.GONE
+        }
+    }
+
+    /**
      * Initialize the preference driven settings of the WebView. This method must be called whenever
      * the preferences are changed within SharedPreferences.
      */
@@ -329,11 +455,7 @@ class SmartCookieView(
             requestHeaders.remove(HEADER_DNT)
         }
 
-        if (userPreferences.saveDataEnabled) {
-            requestHeaders[HEADER_SAVEDATA] = "on"
-        } else {
-            requestHeaders.remove(HEADER_SAVEDATA)
-        }
+        applySpeedSettings()
 
         if (userPreferences.removeIdentifyingHeadersEnabled) {
             requestHeaders[HEADER_REQUESTED_WITH] = ""
@@ -356,6 +478,14 @@ class SmartCookieView(
         setUserAgentForPreference(userPreferences)
 
         settings.saveFormData = userPreferences.savePasswordsEnabled && !isIncognito
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            settings.mixedContentMode = if (isIncognito || userPreferences.blockMixedContentEnabled) {
+                WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            } else {
+                WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            }
+        }
 
         // Pinned on. The inspector, the notice card and the content scorer all run through
         // page script, so a stored "off" from an older install would silently disable them.
@@ -382,7 +512,8 @@ class SmartCookieView(
             settings.layoutAlgorithm = LayoutAlgorithm.NORMAL
         }
 
-        settings.blockNetworkImage = userPreferences.blockImagesEnabled
+        // blockNetworkImage is set in applySpeedSettings: the user's own block-images
+        // choice, or data saver deferring pictures behind a tap.
 
         // SafeWeb: a page that asks for a window gets one, as a tab. With this off the WebView
         // never asks at all and window.open returns null, so a sign-in page that opens its form
@@ -405,9 +536,68 @@ class SmartCookieView(
             else -> throw IllegalArgumentException("Unsupported text size")
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            CookieManager.getInstance().setAcceptThirdPartyCookies(webView,
-                    !userPreferences.blockThirdPartyCookiesEnabled)
+        applyThirdPartyCookiePolicy(webView?.url)
+        applyFingerprintProtection()
+    }
+
+    /**
+     * Third-party cookies for this tab, decided by the top-level site: refused while
+     * blocking is on, except on a site he excepted in Privacy settings. Called when
+     * preferences are applied and again at every page start, because the platform call
+     * is per-WebView and the top site is what changes. Applies in private tabs exactly
+     * as in normal ones; the exception list is the only part that is shared, and it is
+     * his own list, visible in settings.
+     */
+    fun applyThirdPartyCookiePolicy(topUrl: String?) {
+        val view = webView ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
+        val topHost = runCatching {
+            topUrl?.let { android.net.Uri.parse(it).host }
+        }.getOrNull()
+        val accept = com.safeweb.browser.privacy.PrivacyRules.acceptThirdPartyCookies(
+            blockEnabled = userPreferences.blockThirdPartyCookiesEnabled,
+            topHost = topHost,
+            exceptions = com.safeweb.browser.privacy.PrivacyRules.parseExceptions(
+                userPreferences.thirdPartyCookieExceptions
+            ),
+        )
+        runCatching {
+            CookieManager.getInstance().setAcceptThirdPartyCookies(view, accept)
+        }
+    }
+
+    /**
+     * Installs or removes the fingerprint guard to match the setting. Installed once
+     * per tab as a document-start script where supported; where it is not, the web
+     * client evaluates the same script at page start (see [injectFingerprintFallback]).
+     * A page already loaded keeps the guard it started with until it reloads — injected
+     * prototype wraps cannot be unwrapped from outside, and pretending otherwise would
+     * be the dishonest version of this switch.
+     */
+    private fun applyFingerprintProtection() {
+        val view = webView ?: return
+        if (userPreferences.fingerprintProtectionEnabled) {
+            if (fingerprintHandler == null && !fingerprintFallback) {
+                fingerprintHandler =
+                    com.safeweb.browser.privacy.FingerprintGuard.install(view)
+                fingerprintFallback = fingerprintHandler == null
+            }
+        } else {
+            runCatching { fingerprintHandler?.remove() }
+            fingerprintHandler = null
+            fingerprintFallback = false
+        }
+    }
+
+    /** Page-start injection for WebViews without document-start scripts. */
+    fun injectFingerprintFallback() {
+        if (!fingerprintFallback) return
+        if (!userPreferences.fingerprintProtectionEnabled) return
+        val view = webView ?: return
+        runCatching {
+            view.evaluateJavascript(
+                com.safeweb.browser.privacy.FingerprintGuard.script(), null
+            )
         }
     }
     
@@ -416,11 +606,15 @@ class SmartCookieView(
         settings.apply {
             mediaPlaybackRequiresUserGesture = true
 
-            if (API >= Build.VERSION_CODES.LOLLIPOP && !isIncognito) {
-                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            } else if (API >= Build.VERSION_CODES.LOLLIPOP) {
-                // We're in Incognito mode, reject
-                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (API >= Build.VERSION_CODES.LOLLIPOP) {
+                // An https page must not pull http parts in behind the padlock. Blocked by
+                // default and always in incognito; turning the switch off only relaxes to
+                // the platform compatibility mode, never to allow-all.
+                mixedContentMode = if (isIncognito || userPreferences.blockMixedContentEnabled) {
+                    WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                } else {
+                    WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                }
             }
 
             if (!isIncognito || DeviceCapabilities.FULL_INCOGNITO.isSupported) {
@@ -505,9 +699,192 @@ class SmartCookieView(
     /**
      * Save the state of the tab and return it as a [Bundle].
      */
-    fun saveState(): Bundle = Bundle(ClassLoader.getSystemClassLoader()).also {
-        webView?.saveState(it)
+    fun saveState(): Bundle =
+        frozenState?.let { Bundle(it) }
+            ?: Bundle(ClassLoader.getSystemClassLoader()).also {
+                webView?.saveState(it)
+            }
+
+    /** True while the page is still loading, so freezing waits for it to settle. */
+    val isLoading: Boolean
+        get() = webView != null && progress in 1..99
+
+    private fun freezeState(
+        hasPlayingMedia: Boolean,
+        hasUnsavedFormInput: Boolean,
+        hasActiveDownload: Boolean
+    ) = TabFreeze.TabState(
+        isForeground = isForegroundTab,
+        isAlreadyFrozen = isFrozen,
+        lastActiveAtMs = lastActiveAtMs,
+        isLoading = isLoading,
+        hasPlayingMedia = hasPlayingMedia,
+        hasUnsavedFormInput = hasUnsavedFormInput,
+        hasActiveDownload = hasActiveDownload,
+        isInternalPage = url.isSpecialUrl(),
+        url = url
+    )
+
+    /**
+     * Discards this tab's WebView if [TabFreeze] allows it, keeping a snapshot to restore
+     * from: the state bundle (history), URL, title and favicon (kept in [titleInfo]),
+     * scroll position and form values.
+     *
+     * The page itself is asked first, because only it knows whether media is playing or a
+     * form holds unsent typing. Either one keeps the tab alive, whatever the timeout or
+     * the memory pressure says. [onDone] reports whether the tab actually froze.
+     */
+    fun freezeIfEligible(
+        enabled: Boolean,
+        timeoutMinutes: Int,
+        memoryPressure: Boolean,
+        hasActiveDownload: Boolean,
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        val view = webView
+        if (view == null || isFrozen) {
+            onDone(false)
+            return
+        }
+        // The cheap checks first, so a foreground or too-recent tab is never even probed.
+        if (!TabFreeze.shouldFreeze(
+                freezeState(false, false, hasActiveDownload),
+                SystemClock.elapsedRealtime(), enabled, timeoutMinutes, memoryPressure
+            )
+        ) {
+            onDone(false)
+            return
+        }
+        view.evaluateJavascript(FREEZE_PROBE_JS) { raw ->
+            // The tab may have been brought forward, navigated or destroyed while the
+            // probe was in flight; freezing then would discard the wrong page.
+            if (webView !== view || isForegroundTab || isFrozen) {
+                onDone(false)
+                return@evaluateJavascript
+            }
+            val probe = runCatching {
+                JSONObject(JSONTokener(raw ?: "null").nextValue() as String)
+            }.getOrNull()
+            if (probe == null) {
+                // No answer from the page means its state is unknown, and unknown is
+                // treated as busy rather than frozen on a guess.
+                onDone(false)
+                return@evaluateJavascript
+            }
+            if (!TabFreeze.shouldFreeze(
+                    freezeState(
+                        hasPlayingMedia = probe.optBoolean("media"),
+                        hasUnsavedFormInput = probe.optBoolean("dirty"),
+                        hasActiveDownload = hasActiveDownload
+                    ),
+                    SystemClock.elapsedRealtime(), enabled, timeoutMinutes, memoryPressure
+                )
+            ) {
+                onDone(false)
+                return@evaluateJavascript
+            }
+
+            frozenState = Bundle(ClassLoader.getSystemClassLoader()).also { view.saveState(it) }
+            frozenUrl = view.url ?: url
+            frozenScrollX = probe.optInt("scrollX", view.scrollX)
+            frozenScrollY = probe.optInt("scrollY", view.scrollY)
+            frozenFormJson = probe.optJSONArray("fields")?.toString()
+            isFrozen = true
+            logger.log(TAG, "Freezing background tab: $frozenUrl")
+            destroyWebViewOnly(view)
+            onDone(true)
+        }
     }
+
+    /** Tears the WebView down without ending the tab: freezing's half of [onDestroy]. */
+    private fun destroyWebViewOnly(view: WebView) {
+        (view.parent as? ViewGroup)?.removeView(view)
+        view.stopLoading()
+        view.onPause()
+        view.visibility = View.GONE
+        view.removeAllViews()
+        view.destroyDrawingCache()
+        view.destroy()
+        if (webView === view) webView = null
+    }
+
+    /**
+     * Rebuilds a frozen tab's WebView and restores the snapshot: history first, scroll and
+     * form values once the page finishes (see [onPageFinishedRestore]). The restore goes
+     * through the same navigation refusal as any load, so a site that was blocked while
+     * the tab sat frozen stays blocked. Returns true when the tab was frozen.
+     */
+    fun thawIfFrozen(): Boolean {
+        if (!isFrozen) return false
+        val url = frozenUrl.orEmpty()
+        val state = frozenState
+        isFrozen = false
+        frozenState = null
+        pendingRestore = true
+        lastActiveAtMs = SystemClock.elapsedRealtime()
+        val view = createWebView()
+        logger.log(TAG, "Thawing frozen tab: $url")
+        val restore = {
+            val restored = state?.let { runCatching { view.restoreState(it) }.getOrNull() }
+            if (restored == null && url.isNotBlank()) {
+                applyUserAgent(url)
+                view.loadUrl(url, requestHeaders)
+            }
+        }
+        if (url.isBlank() || !refuseNavigation(url, restore)) {
+            restore()
+        } else {
+            // The gate refused this page while the tab sat frozen, so nothing is restored:
+            // the tab keeps showing the block page the refusal put there, with no pending
+            // restore left to fire on whatever loads next, and no snapshot kept.
+            pendingRestore = false
+            frozenScrollX = 0
+            frozenScrollY = 0
+            frozenFormJson = null
+        }
+        return true
+    }
+
+    /**
+     * Called by the web client when a page finishes. The first real page after a thaw gets
+     * its scroll position and form values back, then the snapshot is dropped.
+     */
+    fun onPageFinishedRestore(finishedUrl: String) {
+        if (!pendingRestore || finishedUrl == "about:blank") return
+        pendingRestore = false
+        lastActiveAtMs = SystemClock.elapsedRealtime()
+        val view = webView ?: return
+        val x = frozenScrollX
+        val y = frozenScrollY
+        val form = frozenFormJson
+        frozenUrl = null
+        frozenFormJson = null
+        view.postDelayed({
+            if (webView === view) {
+                view.evaluateJavascript(
+                    "window.scrollTo($x, $y);" +
+                        (form?.let { restoreFormJs(it) } ?: ""),
+                    null
+                )
+            }
+        }, 150)
+    }
+
+    private fun restoreFormJs(fieldsJson: String): String = """
+        (function() {
+          var fields = $fieldsJson;
+          var els = document.querySelectorAll('input,textarea,select');
+          fields.forEach(function(f) {
+            var el = null;
+            if (f.k && f.k.charAt(0) === '#') el = els[parseInt(f.k.slice(1), 10)];
+            if (!el && f.k) el = document.getElementById(f.k);
+            if (!el && f.k) el = document.querySelector('[name="' + f.k.replace(/"/g, '') + '"]');
+            if (!el) return;
+            if (f.t === 'checkbox' || f.t === 'radio') el.checked = (f.v === '1');
+            else el.value = f.v;
+          });
+        })();
+    """.trimIndent()
 
     /**
      * Pause the current WebView instance.
@@ -667,6 +1044,7 @@ class SmartCookieView(
      * proxy must start before the load occurs.
      */
     fun reload() {
+        if (thawIfFrozen()) return
         // Check if configured proxy is available
         if (!proxyUtils.isProxyReady(activity)) {
             // User has been notified
@@ -714,6 +1092,11 @@ class SmartCookieView(
     // is removed and would cause a memory leak if the parent check
     // was not in place.
     fun onDestroy() {
+        isFrozen = false
+        frozenState = null
+        frozenUrl = null
+        frozenFormJson = null
+        pendingRestore = false
         networkDisposable.dispose()
         webView?.let { tab ->
             // Check to make sure the WebView has been removed
@@ -726,6 +1109,13 @@ class SmartCookieView(
             tab.stopLoading()
             tab.onPause()
             tab.clearHistory()
+            if (isIncognito) {
+                // This tab's own traces go with it even when other private tabs keep
+                // the session (and its shared stores) alive.
+                runCatching { tab.clearFormData() }
+            }
+            runCatching { fingerprintHandler?.remove() }
+            fingerprintHandler = null
             tab.visibility = View.GONE
             tab.removeAllViews()
             tab.destroyDrawingCache()
@@ -762,6 +1152,9 @@ class SmartCookieView(
      */
     private fun setNetworkAvailable(isAvailable: Boolean) {
         webView?.setNetworkAvailable(isAvailable)
+        // Wi-Fi to mobile data (or back) is exactly when auto data saver and the
+        // offline cache mode have to change their answer.
+        runCatching { applySpeedSettings() }
     }
 
     fun createWebPagePrint(webView: WebView) {
@@ -856,6 +1249,17 @@ class SmartCookieView(
      * the WebView.
      */
     fun loadUrl(url: String) {
+        if (isFrozen) {
+            // A frozen tab asked to load something new: rebuild the WebView, drop the
+            // snapshot, and let the load below be the page. Restoring first would only
+            // fetch a page nobody is going to see.
+            isFrozen = false
+            frozenState = null
+            frozenUrl = null
+            frozenFormJson = null
+            pendingRestore = false
+            createWebView()
+        }
         // Check if configured proxy is available
         if (!proxyUtils.isProxyReady(activity)) {
             return
@@ -865,8 +1269,9 @@ class SmartCookieView(
         // user agent has to be right on the first request or the site answers with its phone
         // page and the mode only takes effect on a reload he did not ask for.
         applyUserAgent(url)
+        runCatching { applySpeedSettings() }
 
-        if (refuseNavigation(url) { webView?.loadUrl(url, requestHeaders) }) {
+        if (refuseNavigation(url) { effective -> webView?.loadUrl(effective, requestHeaders) }) {
             return
         }
 
@@ -877,7 +1282,7 @@ class SmartCookieView(
      * The one place the app asks before it loads a URL itself. The client holds the tables and
      * the card, so the decision stays in one place for menus, new tabs and the address bar.
      */
-    fun refuseNavigation(url: String, onProceed: () -> Unit): Boolean {
+    fun refuseNavigation(url: String, onProceed: (String) -> Unit): Boolean {
         val view = webView ?: return false
         val client = view.webViewClient as? SmartCookieWebClient ?: return false
         return client.refuseNavigation(view, url, onProceed)
@@ -905,6 +1310,8 @@ class SmartCookieView(
             y = arg1.y
             if (action == MotionEvent.ACTION_DOWN) {
                 location = y
+                // A real finger on the page, recorded for allowImagesFromPage.
+                lastUserTouchAt = System.currentTimeMillis()
             } else if (action == MotionEvent.ACTION_UP) {
                 val distance = y - location
                 // SafeWeb: the switch on the Browser screen decides whether the strip hides
@@ -1007,7 +1414,58 @@ class SmartCookieView(
 
     companion object {
 
+        /** How long after a real touch a page may lift the deferred-image block. */
+        private const val TOUCH_WINDOW_MS = 3_000L
+
+
         private const val TAG = "SmartCookieView"
+
+        /**
+         * Asks the page what freezing must not interrupt: playing media, and form input
+         * the user typed and has not sent (a value that differs from the one the page
+         * loaded with). Password, hidden and file fields are never read. The field values
+         * that are read ride along so a thaw can put them back.
+         */
+        private const val FREEZE_PROBE_JS = """
+            (function() {
+              var media = !!document.pictureInPictureElement;
+              document.querySelectorAll('video,audio').forEach(function(m) {
+                if (!m.paused && !m.ended && m.readyState > 2) media = true;
+              });
+              var dirty = false;
+              var fields = [];
+              document.querySelectorAll('input,textarea,select').forEach(function(el, i) {
+                var t = (el.type || '').toLowerCase();
+                if (t === 'password' || t === 'hidden' || t === 'file' ||
+                    t === 'submit' || t === 'button' || t === 'image' || t === 'reset') return;
+                var value, changed;
+                if (t === 'checkbox' || t === 'radio') {
+                  value = el.checked ? '1' : '0';
+                  changed = el.checked !== el.defaultChecked;
+                } else if (el.tagName === 'SELECT') {
+                  value = el.value;
+                  changed = false;
+                  for (var j = 0; j < el.options.length; j++) {
+                    if (el.options[j].selected !== el.options[j].defaultSelected) changed = true;
+                  }
+                } else {
+                  value = el.value;
+                  changed = value !== el.defaultValue;
+                }
+                if (changed && String(value).length > 0) dirty = true;
+                if (changed && t !== 'checkbox' && t !== 'radio' && el.tagName !== 'SELECT' &&
+                    String(value).length === 0 && el.defaultValue) dirty = true;
+                if (value) {
+                  fields.push({k: el.id || el.name || ('#' + i), t: t,
+                               v: String(value).slice(0, 2000)});
+                }
+              });
+              return JSON.stringify({
+                media: media, dirty: dirty, fields: fields.slice(0, 100),
+                scrollX: Math.round(window.scrollX), scrollY: Math.round(window.scrollY)
+              });
+            })();
+        """
 
         const val HEADER_REQUESTED_WITH = "X-Requested-With"
         const val HEADER_WAP_PROFILE = "X-Wap-Profile"
