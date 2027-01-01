@@ -2329,11 +2329,9 @@ class SmartCookieWebClient(
             url
         }
         val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: shownUrl
-        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: url
         val page = BlockPage.html(
             host = host,
             url = shownUrl,
-            url = url,
             reason = reason,
             countdownMs = 0L,
             hasPassword = gate.lock().hasPassword(),
