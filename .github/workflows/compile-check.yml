@@ -59,13 +59,13 @@ jobs:
           JSON
           {
             echo "=== compiler errors ==="
-            grep -nE '^e: ' build.log 2>/dev/null | head -60
+            grep -nE '^e: ' build.log 2>/dev/null | head -250
             echo
             echo "=== failure ==="
-            awk '/^FAILURE:/{f=1} f' build.log 2>/dev/null | head -c 4000
+            awk '/^FAILURE:/{f=1} f' build.log 2>/dev/null | head -c 2000
             echo
             echo "=== tail ==="
-            tail -c 2500 build.log 2>/dev/null
+            tail -c 8000 build.log 2>/dev/null
           } > compile-tail.log
           git add -f compile-status.json compile-tail.log
           git commit -m "compile status ${{ github.run_number }}" > /dev/null

@@ -709,10 +709,18 @@ class SmartCookieWebClient(
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-        // A new page gets the connection as it is now: auto data saver, the offline
-        // cache mode and the badge all follow from this.
-        runCatching { smartCookieView.applySpeedSettings() }
-        com.safeweb.browser.policy.CrashLog.note("browser", url)
+        // A private URL never reaches the crash breadcrumb: the crash file is shared
+        // storage that outlives the session, which is exactly what private mode erases.
+        if (smartCookieView.isIncognito) {
+            com.safeweb.browser.policy.CrashLog.note("browser-private")
+        } else {
+            com.safeweb.browser.policy.CrashLog.note("browser", url)
+        }
+        // The top site just changed, so the third-party cookie answer for this tab is
+        // re-decided before its subresources ask. The policy gate below is untouched: an
+        // excepted site is still judged like any other, frame by frame.
+        smartCookieView.applyThirdPartyCookiePolicy(url)
+        smartCookieView.injectFingerprintFallback()
         // A new page gets the connection as it is now: auto data saver, the offline
         // cache mode and the badge all follow from this.
         runCatching { smartCookieView.applySpeedSettings() }
@@ -767,6 +775,30 @@ class SmartCookieWebClient(
                 return
             }
         }
+        // A data: or blob: document as the page itself. shouldOverrideUrlLoading refuses
+        // those when a link is tapped, and refuseNavigation when the app loads an address,
+        // but neither is asked for a server redirect to one or for the first load of a popup
+        // window, and shouldInterceptRequest never sees them at all: they make no http
+        // request. This is the backstop for those routes. Our own pages never arrive this
+        // way (they are loaded with an http base or none, which reads as about:blank), and
+        // data:/blob: as a subresource (an image, a font, a download) is untouched.
+        // A blob: document is the ordinary way a page shows a preview it built itself: a
+        // bank statement, an invoice, a PDF. It carries no address, so the page that made it
+        // is the only thing to judge, and a document minted by a page nobody opened is the
+        // one that is refused.
+        val lowerUrl = url.lowercase()
+        if (lowerUrl.startsWith("data:") || lowerUrl.startsWith("blob:")) {
+            if (!previousPageAllowed()) {
+                view.stopLoading()
+                showPolicyPage(view, url, NavBlockReason.SCHEME, baseUrl = ASSET_BASE)
+                return
+            }
+        }
+        // The backstop for the routes refuseNavigation never sees — a server redirect chain,
+        // a form, a script navigation. The gate above has already had its say, so what is
+        // left is the lookalike warning and the https upgrade, in that order: a fake address
+        // is asked about before it is made secure-looking.
+        if (guardStartedPage(view, url)) return
         view.settings.javaScriptEnabled = userPreferences.javaScriptEnabled
 
         if(userPreferences.noAmp){
