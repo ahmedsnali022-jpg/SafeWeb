@@ -75,12 +75,20 @@ class PhishingHttpsGuardTest {
 
     @Test
     fun brandInFrontOfStrangerWarns() {
-        assertTrue(warns("https://paypal.secure-login.xyz/"))
-        assertTrue(warns("https://google.com.evil-example.com/"))
-        assertTrue(warns("https://apple.id-verify.top/"))
-        assertTrue(warns("https://paypal-secure.com/"))
-        assertTrue(warns("https://securepaypal-login.com/"))
-        assertTrue(warns("https://google.xyz/"))
+        for (url in listOf(
+            "https://paypal.secure-login.xyz/",
+            "https://google.com.evil-example.com/",
+            "https://apple.id-verify.top/",
+            "https://paypal-secure.com/",
+            "https://securepaypal-login.com/",
+            "https://google.xyz/",
+        )) {
+            val assessment = PhishingGuard.assess(url)
+            assertTrue(
+                "$url scored ${assessment.score} with ${assessment.reasons}",
+                assessment.warn,
+            )
+        }
     }
 
     @Test
