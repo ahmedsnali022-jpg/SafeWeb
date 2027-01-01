@@ -99,12 +99,22 @@ class DownloadSafetyTest {
 
     @Test
     fun scriptsAskWhileTheToggleIsOnAndMayBeQuieted() {
-        for (name in listOf("run.sh", "run.bat", "run.ps1", "run.js", "run.jar", "run.vbs")) {
+        for (name in listOf("run.sh", "run.bat", "run.ps1", "run.js", "run.vbs")) {
             val result = DownloadSafety.assess(name, "application/octet-stream", shebang)
             assertEquals(name, DownloadSafety.Tier.MEDIUM, result.tier)
             assertTrue(name, result.requiresConfirmation(checkEnabled = true))
             assertFalse(name, result.requiresConfirmation(checkEnabled = false))
         }
+        // A jar is a program, not a script, and a jar whose first bytes are a shell shebang
+        // is a jar that does not start like one: that is HIGH on its own (see the fixture
+        // below), so the quiet-able MEDIUM tier is tested on the file itself.
+        val jar = DownloadSafety.assess("run.jar", "application/java-archive", zip)
+        assertEquals(DownloadSafety.Tier.MEDIUM, jar.tier)
+        assertTrue(jar.requiresConfirmation(checkEnabled = true))
+        assertFalse(jar.requiresConfirmation(checkEnabled = false))
+        val jarWithShebang = DownloadSafety.assess("run.jar", "application/octet-stream", shebang)
+        assertEquals(DownloadSafety.Tier.HIGH, jarWithShebang.tier)
+
         val disguised = DownloadSafety.assess("invoice.pdf", "application/pdf", shebang)
         assertEquals(DownloadSafety.Detected.SCRIPT, disguised.detected)
         assertTrue(disguised.requiresConfirmation(checkEnabled = false))

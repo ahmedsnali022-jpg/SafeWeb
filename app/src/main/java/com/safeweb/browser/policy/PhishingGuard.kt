@@ -218,10 +218,12 @@ object PhishingGuard {
                     score = maxOf(score, 80)
                     brand = name
                 }
-                // The brand has to be a word of its own in the label, not letters buried
-                // inside a longer one: googletagmanager.com and facebookmail.com are the
-                // company's own infrastructure, not a lookalike of it.
-                foldedSld.split('-', '_').any { it == name } && name.length >= 4 -> {
+                // The brand has to end a word of the label, not sit inside one:
+                // securepaypal-login.com and paypal-secure.com are lookalikes, while
+                // googletagmanager.com and facebookmail.com are the company's own
+                // infrastructure, where the brand runs on into another word.
+                foldedSld.split('-', '_').any { it == name || (it.length > name.length && it.endsWith(name)) } &&
+                    name.length >= 4 -> {
                     reasons += Reason.BRAND_IN_LABEL
                     score = maxOf(score, 60)
                     brand = name
