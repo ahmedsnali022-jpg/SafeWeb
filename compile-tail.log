@@ -1,0 +1,74 @@
+=== compiler errors ===
+
+=== failure ===
+
+=== tail ===
+okie/view/SmartCookieView.kt:621:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:625:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:634:13 'var allowFileAccessFromFileURLs: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:635:13 'var allowUniversalAccessFromFileURLs: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:642:25 'fun setGeolocationDatabasePath(p0: String!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:805:14 'fun destroyDrawingCache(): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:1120:17 'fun destroyDrawingCache(): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:1163:58 'fun createPrintDocumentAdapter(): PrintDocumentAdapter!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:1169:55 'static field yes: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:1171:55 'static field no: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:1371:21 Condition is always 'true'.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieView.kt:1402:59 'constructor(): Handler' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieWebClient.kt:299:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieWebClient.kt:359:33 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieWebClient.kt:564:59 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieWebClient.kt:565:57 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieWebClient.kt:636:21 This is a delicate API and its use requires care. Make sure you fully read and understand documentation of the declaration that is marked as a delicate API.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieWebClient.kt:973:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/cookiegames/smartcookie/view/SmartCookieWebClient.kt:1167:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/DeviceIdentity.kt:51:21 Condition is always 'true'.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/LockState.kt:805:17 'fun getExternalMediaDirs(): Array<(out) File!>!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/LockState.kt:814:17 'fun getExternalMediaDirs(): Array<(out) File!>!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/RestoreVault.kt:67:21 Condition is always 'true'.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/StartPageActivity.kt:215:53 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/StartPageActivity.kt:218:51 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/StartPageActivity.kt:219:52 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/StateVault.kt:313:17 'fun getExternalMediaDirs(): Array<(out) File!>!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/StateVault.kt:448:21 Condition is always 'true'.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/WebDarkMode.kt:44:35 'static fun setForceDark(p0: WebSettings, p1: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/WebDarkMode.kt:46:47 'static field FORCE_DARK_ON: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/policy/WebDarkMode.kt:46:84 'static field FORCE_DARK_OFF: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/privacy/PrivateSession.kt:65:22 'fun clearFormData(): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/SafeWeb/SafeWeb/app/src/main/java/com/safeweb/browser/reader/ReaderExtractor.kt:144:31 Elvis operator (?:) always returns the left operand of non-nullable type 'Element'.
+
+> Task :app:compileScMainDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:dexBuilderScMainDebug
+> Task :app:processScMainDebugJavaRes
+> Task :app:mergeProjectDexScMainDebug
+> Task :app:mergeScMainDebugJavaResource
+
+> Task :app:compileBetaDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:processBetaDebugJavaRes
+> Task :app:mergeBetaDebugJavaResource
+> Task :app:dexBuilderBetaDebug
+> Task :app:packageScMainDebug
+> Task :app:createScMainDebugApkListingFileRedirect
+> Task :app:assembleScMainDebug
+> Task :app:mergeProjectDexBetaDebug
+> Task :app:packageBetaDebug
+> Task :app:createBetaDebugApkListingFileRedirect
+> Task :app:assembleBetaDebug
+
+[Incubating] Problems report is available at: file:///home/runner/work/SafeWeb/SafeWeb/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 25s
+80 actionable tasks: 80 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html
