@@ -322,7 +322,6 @@ class SmartCookieView(
             runCatching {
                 com.safeweb.browser.speed.WebCacheManager.maybeTrim(webView!!, activity)
             }
-            }
         }
     }
 
