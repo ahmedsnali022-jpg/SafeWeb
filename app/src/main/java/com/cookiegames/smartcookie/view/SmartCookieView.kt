@@ -830,7 +830,7 @@ class SmartCookieView(
                 view.loadUrl(url, requestHeaders)
             }
         }
-        if (url.isBlank() || !refuseNavigation(url, restore)) {
+        if (url.isBlank() || !refuseNavigation(url) { restore() }) {
             restore()
         } else {
             // The gate refused this page while the tab sat frozen, so nothing is restored:

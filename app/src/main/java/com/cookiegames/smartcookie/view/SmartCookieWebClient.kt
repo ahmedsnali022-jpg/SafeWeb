@@ -2124,7 +2124,6 @@ class SmartCookieWebClient(
         // address bar keeps saying about:blank. An empty one is just a new tab and
         // stays; one with content in it is judged like any other page.
         val blank = url == "about:blank"
-        if (!blank && !url.startsWith("http://") && !url.startsWith("https://")) return
         if (!url.startsWith("http://") && !url.startsWith("https://")) return
         if (!view.settings.javaScriptEnabled) return
         ensureBridge(view)
@@ -2167,7 +2166,6 @@ class SmartCookieWebClient(
                 // that has no address of its own. The rules a proxy cannot avoid, its globals
                 // and a frame hidden inside an opaque one, are asked below either way.
                 val reason = if (blank) null else PageInspector.shellReason(verdict, host, pageAllowed) { h ->
-                val reason = PageInspector.shellReason(verdict, host, pageAllowed) { h ->
                     policy.explicitlyAllowed(h, gate.lock().isAllowed(h))
                 }
                 if (reason != null) {
